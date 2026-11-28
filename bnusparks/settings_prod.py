@@ -9,6 +9,7 @@ BNU Sparks — 生产环境配置（无密钥模板版；真实值走环境变�
 本地调试请使用 bnusparks/settings.py（DEBUG=True），不要用本文件。
 """
 from .settings import *
+from .settings import _env_vars
 import os
 
 DEBUG = False

@@ -15,8 +15,9 @@ purpose: deployment backup and recovery source of truth
 - 部署后验证：`bash scripts/deploy_verify.sh https://站点域名`
 - 各校区使用相同代码 tag，但部署参数、域名、`.env`、数据库、上传目录和备份完全独立。
 - 不从个人功能分支部署，也不把服务器真实配置回传仓库。
-- 首次建站：空库 `python3 manage.py migrate` → `createcachetable django_cache` → `collectstatic` → Nginx 用 `deploy/nginx/bnusparks.conf.example` 模板 → gunicorn：
-  `gunicorn bnusparks.wsgi:application --env DJANGO_SETTINGS_MODULE=bnusparks.settings_prod --bind 127.0.0.1:8000 --workers 2 --timeout 120`
+- 首次建站：空库 `python3 manage.py migrate` → `createcachetable django_cache` → `collectstatic` → Nginx 用 `deploy/nginx/bnusparks.conf.example` 模板 → gunicorn（Supervisor 以 `www-data` 守护）：
+  `gunicorn bnusparks.wsgi:application --env DJANGO_SETTINGS_MODULE=bnusparks.settings_prod --bind 127.0.0.1:8000 --workers 2 --threads 4 --timeout 120`
+- Ubuntu 26.04 注意事项：系统默认 `uutils coreutils` 的 `install` 不支持 `/dev/stdin` 作为源文件，远程写入 Nginx 配置应使用 `cat > ... && chmod 644 ...`。
 
 ## 生产配置（settings_prod.py）
 
@@ -25,17 +26,9 @@ purpose: deployment backup and recovery source of truth
 - `SECRET_KEY`：必填（`bnusparks/settings.py` 强制校验）
 - `DJANGO_ALLOWED_HOSTS`：必填，逗号分隔；缺省只允许 localhost
 
-### 教务查询网络
+### 教务查询网络（已随教室查询废案停用）
 
-教室查询源必须从可访问教务网络的节点连接。云服务器不能直连时，可使用限定目标的
-SSH 反向转发；远端入口仅绑定 `127.0.0.1`，转发目标固定为教务主机的 HTTP 端口。
-在服务器 `.env` 配置 `BNUSPARKS_CLASSROOM_TUNNEL_PORT="回环监听端口"` 后重启应用；
-默认值 `0` 使用直连。此配置只改变连接地址，查询的 Host、路径、范围校验和限速保持不变，
-不转发用户登录凭据，也不接受请求指定代理地址。
-
-临时使用个人电脑转发时，该电脑必须持续在线且保持教务网络连通；退出转发后新的查询会失败，
-已有结果仍按其有效期显示。长期运行应改用稳定在线的校内节点或服务器校园网络连接。
-切回直连时将该配置设为 `0` 并重启应用。
+教室查询功能已全域禁用，生产 `.env` 保持 `BNUSPARKS_CLASSROOM_TUNNEL_PORT="0"`，无需部署或维护校园网 SSH 反向隧道。
 
 ## 定时任务（服务器 `crontab -e`）
 
