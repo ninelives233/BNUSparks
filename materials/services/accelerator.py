@@ -19,7 +19,7 @@ from datetime import datetime, timedelta
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 
 from ..models import Material, MaterialSyncTask
@@ -238,6 +238,43 @@ def task_eta_seconds(task):
     return int(math.ceil(remaining / rate))
 
 
+def reclaim_expired_leases():
+    """回收过期领取，并同步更新资料状态。"""
+    now = timezone.now()
+    expired = MaterialSyncTask.objects.filter(
+        status__in=(MaterialSyncTask.Status.TRANSFERRING, MaterialSyncTask.Status.VERIFYING),
+        lease_expires_at__lt=now,
+    )
+    candidates = list(expired.values_list("pk", "material_id", "attempts"))
+    if not candidates:
+        return
+    with transaction.atomic():
+        for task_id, material_id, attempts in candidates:
+            task = expired.filter(pk=task_id, attempts=attempts)
+            if attempts < MaterialSyncTask.MAX_ATTEMPTS:
+                updated = task.update(
+                    status=MaterialSyncTask.Status.PENDING,
+                    lease_owner="",
+                    lease_expires_at=None,
+                    last_error="领取超时，重新排队",
+                    updated_at=now,
+                )
+                material_status = Material.FileSyncStatus.PENDING
+            else:
+                updated = task.update(
+                    status=MaterialSyncTask.Status.ERROR,
+                    lease_owner="",
+                    lease_expires_at=None,
+                    next_retry_at=None,
+                    finished_at=now,
+                    last_error="达到最大尝试次数（领取超时）",
+                    updated_at=now,
+                )
+                material_status = Material.FileSyncStatus.ERROR
+            if updated:
+                Material.objects.filter(pk=material_id).update(file_sync_status=material_status)
+
+
 def revive_retryable_tasks():
     """把到期的 error 任务重新置为 pending，返回复活数量。"""
     now = timezone.now()
@@ -270,13 +307,14 @@ def mark_task_started(task, owner="campus-agent"):
     with transaction.atomic():
         updated = MaterialSyncTask.objects.filter(
             pk=task.pk, status=MaterialSyncTask.Status.PENDING,
+            attempts__lt=MaterialSyncTask.MAX_ATTEMPTS,
         ).update(
             status=MaterialSyncTask.Status.TRANSFERRING,
             lease_owner=owner,
             lease_expires_at=now + timedelta(minutes=30),
             started_at=now,
             updated_at=now,
-            attempts=task.attempts + 1,
+            attempts=F("attempts") + 1,
             last_error="",
             next_retry_at=None,
         )
@@ -376,7 +414,10 @@ def sync_payload(material, *, task=None):
 def manifest_rows():
     """公网权威 manifest；校内节点用它比对镜像与缓存。"""
     rows = []
-    qs = Material.objects.exclude(file_path="").select_related("course").order_by("id")
+    qs = Material.objects.exclude(file_path="").only(
+        "id", "file_path", "file_name", "file_size", "file_sha256", "review_status",
+        "file_sync_status", "file_sync_direction", "is_pinned", "download_count", "created_at",
+    ).order_by("id")
     for material in qs.iterator():
         rows.append({
             "id": material.id,

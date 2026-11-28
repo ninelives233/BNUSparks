@@ -285,6 +285,10 @@ def api_file_download(request, file_id):
     file_path = Path(settings.MEDIA_ROOT) / material.file_path
 
     aticket = request.GET.get("aticket")
+    is_preview = request.GET.get("preview") == "1"
+    if aticket and is_preview:
+        return _err("加速票据仅支持正式下载", 400)
+
     ticket_payload = None
     ticket_user = None
     # 302 回退与浏览器重试可能重复打到失效票据；用确定性事件 ID 去重，
@@ -300,7 +304,7 @@ def api_file_download(request, file_id):
             ticket_user = resolve_ticket_user(ticket_payload)
         if ticket_user is None:
             _record_download_result(
-                request, preview=request.GET.get("preview") == "1",
+                request, preview=is_preview,
                 success=False, request_id=failure_event_id,
             )
             return _err("下载票据无效或已过期", 403)
@@ -312,15 +316,13 @@ def api_file_download(request, file_id):
                     _check_moderator_access(ticket_user, material)
             except Exception:
                 _record_download_result(
-                    request, preview=request.GET.get("preview") == "1",
+                    request, preview=is_preview,
                     success=False, request_id=failure_event_id,
                 )
                 return _err("该资料未通过审核，暂不可下载", 403)
 
     if not file_path.exists():
-        _record_download_result(request, preview=request.GET.get("preview") == "1", success=False)
-        if aticket:
-            return _err("文件正在同步，请稍后重试", 409)
+        _record_download_result(request, preview=is_preview, success=False)
         return _err("文件不存在", 404)
 
     user = ticket_user if aticket else _get_user(request)
@@ -355,7 +357,6 @@ def api_file_download(request, file_id):
 
     display = material.file_name or material.title
 
-    is_preview = request.GET.get("preview") == "1"
     if is_preview:
         # PDF 预览：max_pages=N 裁剪前 N 页（节省带宽 + 客户端资源）
         # 切割结果按「文件指纹 + max_pages」缓存到 data/.pdf_cache/，命中免配额免计数

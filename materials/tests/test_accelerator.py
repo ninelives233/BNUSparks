@@ -179,6 +179,29 @@ class AcceleratorTicketTest(AcceleratorTestBase):
             DownloadRecord.objects.filter(user=self.user, material=mat).count(), 1,
         )
 
+    def test_public_aticket_missing_file_returns_404(self):
+        mat = self._material("approved")
+        ticket, _ = accel.issue_download_ticket(self.user, mat)
+        (Path(settings.MEDIA_ROOT) / mat.file_path).unlink()
+
+        resp = self.client.get(
+            f"/api/files/{mat.id}/download/", {"aticket": ticket}, HTTP_AUTHORIZATION="",
+        )
+        self.assertEqual(resp.status_code, 404)
+        self.assertEqual(resp.json()["error"], "文件不存在")
+
+    def test_public_aticket_rejects_preview(self):
+        mat = self._material("approved")
+        ticket, _ = accel.issue_download_ticket(self.user, mat)
+
+        resp = self.client.get(
+            f"/api/files/{mat.id}/download/", {"aticket": ticket, "preview": "1"},
+            HTTP_AUTHORIZATION="",
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.json()["error"], "加速票据仅支持正式下载")
+        self.assertFalse(DownloadRecord.objects.filter(material=mat).exists())
+
     def test_internal_source_download(self):
         mat = self._material("approved")
         resp = self.client.get(
@@ -190,6 +213,20 @@ class AcceleratorTicketTest(AcceleratorTestBase):
             b"".join(resp.streaming_content),
             (Path(settings.MEDIA_ROOT) / mat.file_path).read_bytes(),
         )
+
+    @override_settings(USE_X_ACCEL=True)
+    def test_internal_source_download_uses_x_accel(self):
+        mat = self._material("approved")
+        resp = self.client.get(
+            f"/api/internal/accelerator/files/{mat.id}/source/",
+            HTTP_X_ACCELERATOR_SECRET="test-accelerator-secret",
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp["X-Accel-Redirect"], f"/protected/{mat.file_path}")
+        self.assertFalse(resp.streaming)
+        self.assertTrue(resp["Content-Disposition"].startswith("attachment;"))
+        self.assertEqual(resp["Cache-Control"], "no-store")
+        self.assertEqual(resp["X-Content-Type-Options"], "nosniff")
 
 
 @override_settings(**ACCEL_SETTINGS)
@@ -262,6 +299,73 @@ class AcceleratorTaskTest(AcceleratorTestBase):
         self.assertIn(task.id, ids)
         task.refresh_from_db()
         self.assertEqual(task.status, MaterialSyncTask.Status.PENDING)
+
+    def test_reclaim_expired_lease_below_max_attempts(self):
+        mat, task = self._queued_task()
+        self.assertTrue(accel.mark_task_started(task))
+        attempts = MaterialSyncTask.MAX_ATTEMPTS - 1
+        MaterialSyncTask.objects.filter(pk=task.pk).update(
+            attempts=attempts,
+            lease_expires_at=timezone.now() - timedelta(minutes=1),
+        )
+
+        accel.reclaim_expired_leases()
+
+        task.refresh_from_db()
+        mat.refresh_from_db()
+        self.assertEqual(task.status, MaterialSyncTask.Status.PENDING)
+        self.assertEqual(mat.file_sync_status, Material.FileSyncStatus.PENDING)
+        self.assertEqual(task.attempts, attempts)
+        self.assertEqual(task.lease_owner, "")
+        self.assertIsNone(task.lease_expires_at)
+        self.assertEqual(task.last_error, "领取超时，重新排队")
+
+    def test_reclaim_expired_lease_at_max_attempts(self):
+        mat, task = self._queued_task()
+        now = timezone.now()
+        MaterialSyncTask.objects.filter(pk=task.pk).update(
+            status=MaterialSyncTask.Status.VERIFYING,
+            attempts=MaterialSyncTask.MAX_ATTEMPTS,
+            lease_owner="campus-agent",
+            lease_expires_at=now - timedelta(minutes=1),
+            next_retry_at=now + timedelta(minutes=1),
+        )
+        Material.objects.filter(pk=mat.pk).update(file_sync_status=Material.FileSyncStatus.VERIFYING)
+
+        accel.reclaim_expired_leases()
+        self.assertEqual(accel.revive_retryable_tasks(), 0)
+
+        task.refresh_from_db()
+        mat.refresh_from_db()
+        self.assertEqual(task.status, MaterialSyncTask.Status.ERROR)
+        self.assertEqual(mat.file_sync_status, Material.FileSyncStatus.ERROR)
+        self.assertEqual(task.lease_owner, "")
+        self.assertIsNone(task.lease_expires_at)
+        self.assertIsNone(task.next_retry_at)
+        self.assertIsNotNone(task.finished_at)
+        self.assertGreaterEqual(task.finished_at, now)
+        self.assertEqual(task.last_error, "达到最大尝试次数（领取超时）")
+
+    def test_start_increments_current_attempt_count(self):
+        _, task = self._queued_task()
+        MaterialSyncTask.objects.filter(pk=task.pk).update(
+            attempts=MaterialSyncTask.MAX_ATTEMPTS - 1,
+        )
+
+        self.assertTrue(accel.mark_task_started(task))
+
+        task.refresh_from_db()
+        self.assertEqual(task.attempts, MaterialSyncTask.MAX_ATTEMPTS)
+
+    def test_start_rejects_pending_task_at_max_attempts(self):
+        _, task = self._queued_task()
+        MaterialSyncTask.objects.filter(pk=task.pk).update(attempts=MaterialSyncTask.MAX_ATTEMPTS)
+
+        self.assertFalse(accel.mark_task_started(task))
+
+        task.refresh_from_db()
+        self.assertEqual(task.status, MaterialSyncTask.Status.PENDING)
+        self.assertEqual(task.attempts, MaterialSyncTask.MAX_ATTEMPTS)
 
     def test_error_backoff_and_revive(self):
         _, task = self._queued_task()
@@ -350,6 +454,41 @@ class AcceleratorQueueTest(AcceleratorTestBase):
         material = self._material("approved")
         adopt_course_code(self.course, "CHI99999")
         self.assertFalse(MaterialSyncTask.objects.filter(material=material).exists())
+
+    def test_folder_set_course_rename_self_queues_mirror(self):
+        material = self._material("approved")
+        self.client.set_token(self.admin)
+
+        resp = self.client.post_json(f"/api/folders/{self.leaf.id}/set-course/", {
+            "course_code": "CHI99999",
+            "action_id": "rename_self",
+        })
+
+        self.assertEqual(resp.status_code, 200, resp.content)
+        material.refresh_from_db()
+        self.assertEqual(material.file_path, "CHI99999/test.pdf")
+        task = MaterialSyncTask.objects.get(material=material)
+        self.assertEqual(task.direction, MaterialSyncTask.Direction.PUBLIC_TO_CAMPUS)
+        self.assertEqual(task.status, MaterialSyncTask.Status.PENDING)
+
+    def test_folder_set_course_merge_queues_mirror(self):
+        material = self._material("approved")
+        target = create_course("CHI99999", "目标课程", college=self.college, course_type="major")
+        self.client.set_token(self.admin)
+
+        resp = self.client.post_json(f"/api/folders/{self.leaf.id}/set-course/", {
+            "course_code": target.code,
+            "action_id": "merge",
+            "target_course_id": target.id,
+        })
+
+        self.assertEqual(resp.status_code, 200, resp.content)
+        material.refresh_from_db()
+        self.assertEqual(material.course_id, target.id)
+        self.assertEqual(material.file_path, "CHI99999/test.pdf")
+        task = MaterialSyncTask.objects.get(material=material)
+        self.assertEqual(task.direction, MaterialSyncTask.Direction.PUBLIC_TO_CAMPUS)
+        self.assertEqual(task.status, MaterialSyncTask.Status.PENDING)
 
     def test_restore_requeues_mirror(self):
         from ..models import DeletionRecord

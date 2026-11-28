@@ -15,9 +15,8 @@ import re
 from pathlib import Path
 
 from django.conf import settings
-from django.http import FileResponse, HttpResponse
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
 from ..models import DownloadRecord, Material, MaterialSyncTask
@@ -32,6 +31,7 @@ from ..services.accelerator import (
     mark_task_started,
     mark_task_synced,
     manifest_rows,
+    reclaim_expired_leases,
     revive_retryable_tasks,
     resolve_ticket_user,
     sync_payload,
@@ -44,6 +44,7 @@ from .files_download import (
     _content_disposition_header,
     _record_download_result,
     _record_file_activity,
+    _serve_file_response,
 )
 from .utils import (
     _check_download_quota,
@@ -223,19 +224,7 @@ def api_internal_sync_tasks(request):
     if not _internal_ok(request):
         return _internal_denied()
 
-    # agent 崩溃/断网后，过期领取的任务重新排队；否则会永久卡在 transferring。
-    MaterialSyncTask.objects.filter(
-        status__in=(
-            MaterialSyncTask.Status.TRANSFERRING,
-            MaterialSyncTask.Status.VERIFYING,
-        ),
-        lease_expires_at__lt=timezone.now(),
-    ).update(
-        status=MaterialSyncTask.Status.PENDING,
-        lease_owner="",
-        lease_expires_at=None,
-        last_error="领取超时，重新排队",
-    )
+    reclaim_expired_leases()
     # error 任务按退避时间复活；超过最大尝试次数后保持 error 等人工处理。
     revive_retryable_tasks()
 
@@ -360,7 +349,10 @@ def api_internal_sync_file_source(request, material_id):
     path = Path(settings.MEDIA_ROOT) / material.file_path
     if not path.is_file():
         return _err("源文件不存在", 404)
-    response = FileResponse(open(path, "rb"), as_attachment=True, filename=material.file_name or path.name)
+    response = _serve_file_response(
+        request, path, display_filename=material.file_name or path.name,
+        inline=False, preview_cache=False,
+    )
     response["Cache-Control"] = "no-store"
     response["X-Content-Type-Options"] = "nosniff"
     return response

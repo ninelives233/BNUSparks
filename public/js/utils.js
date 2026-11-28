@@ -756,9 +756,8 @@
   var _accelConfigPromise = null;
   var _accelBase = '';
   var _accelAvailable = false;
-  var _accelProbeAt = 0;
-  // 可用性缓存只保留 2 分钟：离开校园网/切换网络后尽快重新探测。
-  var _ACCEL_CACHE_TTL = 2 * 60 * 1000;
+  var _ACCEL_OK_CACHE_TTL = 2 * 60 * 1000;
+  var _ACCEL_FAILURE_CACHE_TTL = 60 * 1000;
 
   // Chrome Private Network Access 要求发起方为安全上下文（HTTPS 或 localhost）。
   // 从 http://<公网域名> 探测私网地址会被浏览器直接拦截，因此直接视为不可用，
@@ -772,7 +771,9 @@
       var raw = sessionStorage.getItem('bnusparks_accel_ok');
       if (!raw) return null;
       var data = JSON.parse(raw);
-      if (!data || !data.ok || !data.base || Date.now() - (data.at || 0) > _ACCEL_CACHE_TTL) return null;
+      if (!data || typeof data.ok !== 'boolean' || !data.base) return null;
+      var ttl = data.ok ? _ACCEL_OK_CACHE_TTL : _ACCEL_FAILURE_CACHE_TTL;
+      if (Date.now() - (data.at || 0) > ttl) return null;
       return data;
     } catch (e) { return null; }
   }
@@ -807,8 +808,8 @@
       }
       var cached = !force && _accelCached();
       if (cached && cached.base === _accelBase) {
-        _accelAvailable = true;
-        return true;
+        _accelAvailable = !!cached.ok;
+        return _accelAvailable;
       }
       var controller = new AbortController();
       var timer = setTimeout(function() { controller.abort(); }, 1500);
@@ -817,28 +818,23 @@
         cache: 'no-store',
         signal: controller.signal,
       }).then(function(resp) {
-        clearTimeout(timer);
         if (!resp.ok) return false;
         // 校园网未认证时 Captive Portal 会用 200 HTML 冒充成功，
         // 必须校验固定 JSON 标识后才认为加速站可用。
         return resp.json().then(function(data) {
           return !!(data && data.ok === true && data.service === 'bnusparks-accelerator');
-        }).catch(function() {
-          return false;
         });
+      }).catch(function() {
+        return false;
       }).then(function(ok) {
+        clearTimeout(timer);
         _accelAvailable = !!ok;
-        _accelProbeAt = Date.now();
         try {
           sessionStorage.setItem('bnusparks_accel_ok', JSON.stringify({
-            ok: _accelAvailable, base: _accelBase, at: _accelProbeAt,
+            ok: _accelAvailable, base: _accelBase, at: Date.now(),
           }));
         } catch (e) {}
         return _accelAvailable;
-      }).catch(function() {
-        clearTimeout(timer);
-        _accelAvailable = false;
-        return false;
       });
     });
   }
@@ -847,7 +843,7 @@
     var cached = _accelSecureContext() ? _accelCached() : null;
     if (cached && cached.base) {
       _accelBase = cached.base;
-      _accelAvailable = true;
+      _accelAvailable = !!cached.ok;
     }
     return probeAccelerator(false).then(function(ok) {
       return !!ok;
@@ -871,6 +867,9 @@
     isAvailable: isAcceleratorAvailable,
     forget: forgetAccelerator,
   };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', function() { probeAccelerator(true); });
+  }
 
   function _triggerDownloadUrl(url, fileName) {
     var a = document.createElement('a');
