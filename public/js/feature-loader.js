@@ -106,7 +106,8 @@
   //        各列设内容下限、2 列断点 1180→1340；缓存键同步推进。
   // v406：课表支持研究生课程目录关联补码与建课入口。
   // v408：占位码治理确认弹窗与冲突合并交互。
-  var VERSION = '412';
+  // v413：教室查询功能作为废案全域禁用，不再加载 classrooms.js / classrooms.css。
+  var VERSION = '413';
   var loadedScripts = Object.create(null);
   var loadedStyles = Object.create(null);
   var scriptPromises = Object.create(null);
@@ -144,7 +145,7 @@
       'qa-admin.js'
     ],
     timetable: [
-      'classrooms.js',
+      // [废案禁用] 'classrooms.js',
       'timetable.js'
     ],
     // v355：资料广场（/plaza）——当前目录范围的卡片、面包屑、课程树与筛选
@@ -175,7 +176,8 @@
     'admin-pending': ['admin.css'],
     'admin-records': ['admin.css'],
     'admin-qa': ['admin.css', 'qa.css'],
-    timetable: ['timetable.css', 'classrooms.css'],
+    // [废案禁用] 原包含 'classrooms.css'
+    timetable: ['timetable.css'],
     plaza: ['plaza.css'],
     search: ['search.css'],
     upload: ['upload.css'],

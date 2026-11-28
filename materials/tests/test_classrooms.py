@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unittest
 from pathlib import Path
 from unittest.mock import patch
 
@@ -156,6 +157,7 @@ class ClassroomSourceTests(SimpleTestCase):
             self.assertIsNone(source._SOURCE_FD.get())
 
 
+@unittest.skip('教室查询功能已作为废案全域禁用')
 class ClassroomApiTests(TestCase):
     def setUp(self):
         self.client = AuthClient()
@@ -208,3 +210,21 @@ class ClassroomApiTests(TestCase):
             self.assertEqual(r.status_code, status)
             self.assertFalse(r.json()['ok'])
             self.assertNotIn('rooms', r.json())
+
+
+class ClassroomDisabledTests(TestCase):
+    def test_classroom_endpoints_disabled_globally(self):
+        clients = [AuthClient()]
+        for idx, role in enumerate(('user', 'sub_moderator', 'moderator', 'super_admin')):
+            client = AuthClient()
+            client.set_token(create_user('20991190020%d' % idx, role=role))
+            clients.append(client)
+        with patch.object(source, 'lookup', side_effect=AssertionError('classroom disabled')):
+            for client in clients:
+                for path in (
+                    '/api/classrooms/context/',
+                    '/api/classrooms/catalog/?building=教七楼',
+                    '/api/classrooms/query/?date=2026-10-28&period=1&duration=1',
+                ):
+                    resp = client.get(path)
+                    self.assertNotIn('application/json', resp.get('Content-Type', ''))

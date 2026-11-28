@@ -37,6 +37,7 @@ ROOMS += [['教九楼', '九101', '多媒体教室', 60], ['教九楼', '九102'
 STAMP = '2026-10-28T14:00:00+08:00'
 
 
+@unittest.skip('教室查询功能已作为废案全域禁用')
 @unittest.skipUnless(os.environ.get('BNU_BROWSER_TESTS') == '1' and importlib.util.find_spec('playwright'),
                      '设置 BNU_BROWSER_TESTS=1 并安装 Playwright 后运行浏览器验收')
 class ClassroomIntegrationBrowserTest(StaticLiveServerTestCase):

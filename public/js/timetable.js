@@ -47,9 +47,10 @@ function ttTimeKey() {
   return 'bnusparks_timetable_time_u' + (currentUser && currentUser.id ? currentUser.id : 'anon');
 }
 
-// 教室查询内测：仅总管理员/版主/小版主可见；普通用户无入口，接口同样受限（materials/views/classrooms.py）
+// [废案禁用] 教室查询已全域禁用
 function ttClassroomsAllowed() {
-  return !!(currentUser && currentUser.role && currentUser.role !== 'user');
+  // return !!(currentUser && currentUser.role && currentUser.role !== 'user');
+  return false;
 }
 
 // 配色方案（默认「暖秋」即 CSS 基础变量）。每套 = 暖组 w（有资料）× 冷组 c
@@ -1248,13 +1249,13 @@ function ttInitShell(viewerUserId) {
       '<div class="pc-seg" id="ttViewSeg" role="tablist" aria-label="视图切换">' +
         '<button type="button" class="pc-seg-btn" data-view="list" aria-pressed="true"><span class="seg-l">课程列表</span><span class="seg-s">列表</span></button>' +
         '<button type="button" class="pc-seg-btn" data-view="grid" aria-pressed="false"><span class="seg-l">周课表</span><span class="seg-s">课表</span></button>' +
-        '<button type="button" class="pc-seg-btn" data-view="classrooms" aria-pressed="false">教室查询</button>' +
+        // [废案禁用] '<button type="button" class="pc-seg-btn" data-view="classrooms" aria-pressed="false">教室查询</button>' +
       '</div>' +
       '<div class="tt-view-select"><button type="button" class="tt-btn" id="ttViewPicker" aria-haspopup="menu" aria-expanded="false" aria-controls="ttViewMenu">课程列表 ▾</button>' +
         '<div id="ttViewMenu" class="tt-view-menu" role="menu" aria-label="切换我的课程视图" hidden>' +
           '<button type="button" role="menuitemradio" tabindex="-1" data-view="list">课程列表</button>' +
           '<button type="button" role="menuitemradio" tabindex="-1" data-view="grid">周课表</button>' +
-          '<button type="button" role="menuitemradio" tabindex="-1" data-view="classrooms">教室查询</button>' +
+          // [废案禁用] '<button type="button" role="menuitemradio" tabindex="-1" data-view="classrooms">教室查询</button>' +
         '</div></div>' +
       // 周次导航的顶栏镜像：桌面隐藏；移动端与视图分段同排，周条整行让位给课表画布
       '<div class="tt-weeknav tt-weeknav-top" id="ttWeekNavTop">' +
