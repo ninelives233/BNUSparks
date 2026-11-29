@@ -6,6 +6,13 @@ purpose: public-side campus download mirror contract
 
 # 校内文件加速站（公网侧）
 
+> **分校区维护者必读（非通用特性说明）**：
+> 校内文件加速站是为**北京校区内网环境**定制的旁路缓存方案（依赖独立维护的校内香橙派节点、配套仓库 `JingHT-BNU/bnusparks_accelerator`、校园网内网域名及 WireGuard 隧道），**并不具有跨校区普适性**。
+> **珠海校区等其他分校区维护者同步代码时请注意**：
+> 1. **默认关闭、零入侵**：只要保持服务器 `.env` 中的 `BNUSPARKS_ACCELERATOR_URL` 与 `BNUSPARKS_ACCELERATOR_SECRET` 留空，全站行为与单机模式完全一致，不会触发任何校内探测、票据签发或同步任务（迁移 `0065` 为纯新增字段与辅助表，默认 `none/synced`，可安全执行 `migrate`）。
+> 2. **Nginx 模板不要直接照搬北京加速配置**：`deploy/nginx/bnusparks.conf.example` 中演示了北京校区示例域名 `https://bnu.jort.top` 与 `/api/internal/` 放行块；珠海等未部署自有加速节点的校区，请保持 CSP 为 `connect-src 'self'`（不要放入他人校内域名），并将 `/api/internal/` 保持 `deny all;`。
+> 3. **如需在分校区启用**：必须在对应校区内网独立部署加速节点与专用域名，并独立配置密钥与白名单，严禁跨校区共用加速节点、密钥或域名。
+
 公网主站始终是唯一业务数据库、审核入口和权威文件源。校内节点只保存**已过审
 资料**的镜像，用于校园局域网下载加速，不承担上传和在线预览。
 

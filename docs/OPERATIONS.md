@@ -14,6 +14,7 @@ purpose: deployment backup and recovery source of truth
 - 部署参数：`source deploy.sh.template` 后按需导出 `BNUSPARKS_DEPLOY_HOST` / `BNUSPARKS_DEPLOY_ROOT` / `BNUSPARKS_KNOWN_HOSTS`
 - 部署后验证：`bash scripts/deploy_verify.sh https://站点域名`
 - 各校区使用相同代码 tag，但部署参数、域名、`.env`、数据库、上传目录和备份完全独立。
+- 校内下载加速站（见 `docs/ACCELERATOR.md`）**仅适配北京校区内网节点，不具有跨校区普适性**；珠海等未独立部署校内加速节点的校区同步代码时，保持 `.env` 中 `BNUSPARKS_ACCELERATOR_*` 留空、Nginx CSP 保持 `connect-src 'self'` 且 `/api/internal/` 设为 `deny all;` 即可维持单机模式。
 - 不从个人功能分支部署，也不把服务器真实配置回传仓库。
 - 首次建站：空库 `python3 manage.py migrate` → `createcachetable django_cache` → `collectstatic` → Nginx 用 `deploy/nginx/bnusparks.conf.example` 模板 → gunicorn（Supervisor 以 `www-data` 守护）：
   `gunicorn bnusparks.wsgi:application --env DJANGO_SETTINGS_MODULE=bnusparks.settings_prod --bind 127.0.0.1:8000 --workers 2 --threads 4 --timeout 120`
