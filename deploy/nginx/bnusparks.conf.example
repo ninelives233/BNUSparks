@@ -89,7 +89,7 @@ server {
     }
 
     location ~ ^/api/files/[0-9]+/download/ {
-        limit_conn dl_conn 5;
+        limit_conn dl_conn 20;
         limit_conn_status 429;
         limit_req zone=dl_zone burst=30 nodelay;
         limit_req_status 429;
