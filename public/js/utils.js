@@ -756,8 +756,11 @@
   var _accelConfigPromise = null;
   var _accelBase = '';
   var _accelAvailable = false;
+  var _accelLastOkAt = 0;
+  var _accelQuickProbePromise = null;
   var _ACCEL_OK_CACHE_TTL = 2 * 60 * 1000;
   var _ACCEL_FAILURE_CACHE_TTL = 60 * 1000;
+  var _ACCEL_FRESH_MS = 15 * 1000;
 
   // Chrome Private Network Access 要求发起方为安全上下文（HTTPS 或 localhost）。
   // 从 http://<公网域名> 探测私网地址会被浏览器直接拦截，因此直接视为不可用，
@@ -776,6 +779,41 @@
       if (Date.now() - (data.at || 0) > ttl) return null;
       return data;
     } catch (e) { return null; }
+  }
+
+  function _saveAccelCache(ok) {
+    var now = Date.now();
+    _accelAvailable = !!ok;
+    _accelLastOkAt = ok ? now : 0;
+    try {
+      sessionStorage.setItem('bnusparks_accel_ok', JSON.stringify({
+        ok: _accelAvailable, base: _accelBase, at: now,
+      }));
+    } catch (e) {}
+    return _accelAvailable;
+  }
+
+  function _probeHealthzQuick(timeoutMs) {
+    if (!_accelBase || !_accelSecureContext()) return Promise.resolve(false);
+    var controller = new AbortController();
+    var timer = setTimeout(function() { controller.abort(); }, timeoutMs || 1500);
+    return fetch(_accelBase + '/healthz', {
+      mode: 'cors',
+      cache: 'no-store',
+      signal: controller.signal,
+    }).then(function(resp) {
+      if (!resp.ok) return false;
+      // 校园网未认证时 Captive Portal 会用 200 HTML 冒充成功，
+      // 必须校验固定 JSON 标识后才认为加速站可用。
+      return resp.json().then(function(data) {
+        return !!(data && data.ok === true && data.service === 'bnusparks-accelerator');
+      });
+    }).catch(function() {
+      return false;
+    }).then(function(ok) {
+      clearTimeout(timer);
+      return !!ok;
+    });
   }
 
   function loadAcceleratorConfig() {
@@ -798,45 +836,39 @@
 
   function probeAccelerator(force) {
     return loadAcceleratorConfig().then(function(config) {
-      if (!config || !config.enabled || !_accelBase) {
+      if (!config || !config.enabled || !_accelBase || !_accelSecureContext()) {
         _accelAvailable = false;
-        return false;
-      }
-      if (!_accelSecureContext()) {
-        _accelAvailable = false;
+        _accelLastOkAt = 0;
         return false;
       }
       var cached = !force && _accelCached();
       if (cached && cached.base === _accelBase) {
         _accelAvailable = !!cached.ok;
+        _accelLastOkAt = cached.ok ? (cached.at || 0) : 0;
         return _accelAvailable;
       }
-      var controller = new AbortController();
-      var timer = setTimeout(function() { controller.abort(); }, 1500);
-      return fetch(_accelBase + '/healthz', {
-        mode: 'cors',
-        cache: 'no-store',
-        signal: controller.signal,
-      }).then(function(resp) {
-        if (!resp.ok) return false;
-        // 校园网未认证时 Captive Portal 会用 200 HTML 冒充成功，
-        // 必须校验固定 JSON 标识后才认为加速站可用。
-        return resp.json().then(function(data) {
-          return !!(data && data.ok === true && data.service === 'bnusparks-accelerator');
-        });
-      }).catch(function() {
-        return false;
-      }).then(function(ok) {
-        clearTimeout(timer);
-        _accelAvailable = !!ok;
-        try {
-          sessionStorage.setItem('bnusparks_accel_ok', JSON.stringify({
-            ok: _accelAvailable, base: _accelBase, at: Date.now(),
-          }));
-        } catch (e) {}
-        return _accelAvailable;
+      return _probeHealthzQuick(1500).then(function(ok) {
+        return _saveAccelCache(ok);
       });
     });
+  }
+
+  function _ensureAcceleratorFresh() {
+    if (!isAcceleratorAvailable() || !_accelBase || !_accelSecureContext()) {
+      return Promise.resolve(false);
+    }
+    if (_accelLastOkAt && Date.now() - _accelLastOkAt < _ACCEL_FRESH_MS) {
+      return Promise.resolve(true);
+    }
+    if (_accelQuickProbePromise) return _accelQuickProbePromise;
+    _accelQuickProbePromise = _probeHealthzQuick(800).then(function(ok) {
+      _accelQuickProbePromise = null;
+      return _saveAccelCache(ok);
+    }, function() {
+      _accelQuickProbePromise = null;
+      return _saveAccelCache(false);
+    });
+    return _accelQuickProbePromise;
   }
 
   function initAccelerator() {
@@ -844,6 +876,7 @@
     if (cached && cached.base) {
       _accelBase = cached.base;
       _accelAvailable = !!cached.ok;
+      _accelLastOkAt = cached.ok ? (cached.at || 0) : 0;
     }
     return probeAccelerator(false).then(function(ok) {
       return !!ok;
@@ -858,6 +891,7 @@
 
   function forgetAccelerator() {
     _accelAvailable = false;
+    _accelLastOkAt = 0;
     try { sessionStorage.removeItem('bnusparks_accel_ok'); } catch (e) {}
   }
 
@@ -868,7 +902,10 @@
     forget: forgetAccelerator,
   };
   if (typeof window !== 'undefined') {
-    window.addEventListener('online', function() { probeAccelerator(true); });
+    window.addEventListener('online', function() { _accelLastOkAt = 0; probeAccelerator(true); });
+    if (typeof navigator !== 'undefined' && navigator.connection && typeof navigator.connection.addEventListener === 'function') {
+      navigator.connection.addEventListener('change', function() { _accelLastOkAt = 0; probeAccelerator(true); });
+    }
   }
 
   function _triggerDownloadUrl(url, fileName) {
@@ -928,13 +965,23 @@
     var token = getAuthToken();
     if (!token) { showLoginModal(); return; }
 
-    // 校内可用时优先走校内票据；失败/文件不在校内时回退普通下载。
+    // 校内可用时并发验证 /healthz 与取票（避免刚切出校园网时跳往不可达校内地址）；
+    // 若探活失败，直接复用同一 ticket 的 public_url 走主站下载，零额外往返。
     if (isAcceleratorAvailable()) {
       try {
-        var ticket = await api('/api/files/' + fileId + '/accelerate-ticket/', { method: 'POST' });
+        var ticketPromise = api('/api/files/' + fileId + '/accelerate-ticket/', { method: 'POST' });
+        var healthPromise = _ensureAcceleratorFresh();
+        var ticket = await ticketPromise;
+        var accelOk = await healthPromise;
         if (ticket && ticket.url) {
-          _triggerDownloadUrl(ticket.url, fileName);
-          return;
+          if (accelOk) {
+            _triggerDownloadUrl(ticket.url, fileName);
+            return;
+          }
+          if (ticket.public_url) {
+            _triggerDownloadUrl(ticket.public_url, fileName);
+            return;
+          }
         }
       } catch (ticketErr) {
         if (ticketErr && ticketErr.status === 401) { showLoginModal(); return; }
