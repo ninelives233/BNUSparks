@@ -26,10 +26,13 @@ function _qaComposeCanManage() {
 
 // S02：守卫改异步——普通用户等待配置状态（loading 等待 / closed 准确提示 /
 // error 提示加载失败），管理端直接放行。返回 Promise<boolean>。
-function _qaComposeGuard() {
-  if (!currentUser) { showLoginModal(); return Promise.resolve(false); }
-  if (_qaComposeCanManage()) return Promise.resolve(true);
-  if (typeof _qaEnsureConfig !== 'function') return Promise.resolve(false);
+async function _qaComposeGuard() {
+  if (!currentUser && typeof getAuthToken === 'function' && getAuthToken() && window._bnusparksAuthReady) {
+    try { await window._bnusparksAuthReady; } catch (e) {}
+  }
+  if (!currentUser) { showLoginModal(); return false; }
+  if (_qaComposeCanManage()) return true;
+  if (typeof _qaEnsureConfig !== 'function') return false;
   return _qaEnsureConfig().then(function(state) {
     if (state === 'open') return true;
     alert(state === 'error' ? '问答设置加载失败，请刷新重试' : '提问/回答功能暂未开放');

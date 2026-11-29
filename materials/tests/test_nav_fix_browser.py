@@ -387,3 +387,52 @@ class NavFixBrowserTest(StaticLiveServerTestCase):
         self.assertTrue(snap['url'].startswith('/explorer/专业课'), '深链 URL 不得被首页面板改写')
         self.assertEqual((snap['state'] or {}).get('view'), 'explorer', '历史条目视图不得被改写为 home')
         self.assertIsNone((snap['state'] or {}).get('homeHotKind'), '非首页条目不得混入首页面板字段')
+
+    def test_qa_double_refresh_and_auth_delay_no_spurious_login(self):
+        """问答区连续刷新且 /api/auth/me/ 慢于 qa 模块加载时，不得误弹登录弹窗。"""
+        import time
+
+        self._login(self.reader)
+        self.page.goto(self.live_server_url + '/qa')
+        self.page.wait_for_function('window._bnusparksReady === true')
+        self.page.wait_for_selector('#qaView.active')
+        self.page.wait_for_selector('#qaContent .qa-empty, #qaContent .qa-list')
+
+        def slow_me(route):
+            time.sleep(0.35)
+            route.continue_()
+
+        self.page.route('**/api/auth/me/', slow_me)
+        try:
+            for idx in range(2):
+                self.page.reload()
+                self.page.wait_for_function('window._bnusparksReady === true')
+                self.page.wait_for_selector('#qaView.active')
+                self.page.wait_for_selector('#qaContent .qa-empty, #qaContent .qa-list')
+                self.assertFalse(
+                    self.page.evaluate("document.getElementById('loginModal').style.display === 'flex'"),
+                    f'第 {idx + 1} 次刷新问答区不得弹出登录弹窗',
+                )
+                self.assertTrue(
+                    self.page.evaluate('!!currentUser && !!document.getElementById("userAvatarTrigger")'),
+                    f'第 {idx + 1} 次刷新后登录状态与头像应保持正常',
+                )
+
+            # 非受保护页启动后认证尚未落定时立即切入问答区，同样不得误弹登录弹窗
+            self.page.goto(self.live_server_url + '/about')
+            self.page.wait_for_selector('#aboutView.active')
+            self.page.locator('#mobileBottomNav [data-mobile-view="qa"]').click()
+            self._wait_path('/qa')
+            self.page.wait_for_selector('#qaContent .qa-empty, #qaContent .qa-list')
+            self.assertFalse(
+                self.page.evaluate("document.getElementById('loginModal').style.display === 'flex'"),
+                '认证尚在途时切入问答区不得弹出登录弹窗',
+            )
+        finally:
+            self.page.unroute('**/api/auth/me/', slow_me)
+
+        # 未登录访客访问 /qa 仍应弹出登录弹窗
+        self.page.evaluate('localStorage.clear(); sessionStorage.clear();')
+        self.page.goto(self.live_server_url + '/qa')
+        self.page.wait_for_function('window._bnusparksReady === true')
+        self.page.wait_for_selector('#loginModal', state='visible')

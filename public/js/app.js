@@ -520,8 +520,9 @@ document.addEventListener('DOMContentLoaded', () => {
   var initialView = saved && saved._bnusparks ? saved.view : 'home';
   var authViews = ['profile', 'notif', 'admin', 'myuploads', 'mydownloads', 'myfavorites', 'newCourse', 'upload', 'qaCompose', 'timetable'];
   var needsAuth = authViews.indexOf(initialView) !== -1;
-  // 搜索页不是受保护视图，但渲染需等认证完成（访客深链显示需登录态，不误判）
-  var needsAuthWait = needsAuth || initialView === 'search' || initialView === 'plaza';
+  // 搜索页、资料广场与问答区不是传统个人页，但渲染依赖登录态；
+  // 有会话时必须等认证完成再首渲，避免模块先就绪而把已登录用户误判为未登录。
+  var needsAuthWait = needsAuth || initialView === 'search' || initialView === 'plaza' || initialView === 'qa';
   var isRootLanding = location.pathname === '/';
   var hasToken = getAuthToken();
   // 根路径是“打开网站”的默认入口；有会话时等认证完成，才能按账号偏好决定首页或我的课程。

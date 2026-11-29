@@ -107,7 +107,8 @@
   // v406：课表支持研究生课程目录关联补码与建课入口。
   // v408：占位码治理确认弹窗与冲突合并交互。
   // v413：教室查询功能作为废案全域禁用，不再加载 classrooms.js / classrooms.css。
-  var VERSION = '413';
+  // v414：问答区首渲及入口等待认证态落定，修复刷新时误弹登录弹窗。
+  var VERSION = '414';
   var loadedScripts = Object.create(null);
   var loadedStyles = Object.create(null);
   var scriptPromises = Object.create(null);

@@ -64,7 +64,8 @@ window._qaLoginPending = false;
 window._qaLoginPromptDismissed = false;
 // 当前详情问题 id（采纳/删除后重渲用）
 var _qaCurrentDetailId = null;
-// S03：列表/详情请求序号——只有最新一次请求允许提交渲染结果
+// S03：列表/详情/视图入口请求序号——只有最新一次请求允许提交渲染结果
+var _qaViewSeq = 0;
 var _qaListSeq = 0;
 var _qaDetailSeq = 0;
 
@@ -114,16 +115,36 @@ function _initQaPlaceholder() {
   }).observe(el, { attributes: true, attributeFilter: ['class'] });
 }
 
+// 启动期若仍有未决的认证请求，先等其落定再判断登录态，避免误弹登录框
+async function _qaWaitForAuthIfPending() {
+  if (!currentUser && typeof getAuthToken === 'function' && getAuthToken() && window._bnusparksAuthReady) {
+    try {
+      await window._bnusparksAuthReady;
+    } catch (e) { /* 认证等待失败按当前登录态继续 */ }
+  }
+  return !!currentUser;
+}
+
 // ── 视图入口 ──
 async function renderQaView(restoreScrollY) {
   _initQaPlaceholder();
+  var viewSeq = ++_qaViewSeq;
+  if (!currentUser && typeof getAuthToken === 'function' && getAuthToken() && window._bnusparksAuthReady) {
+    var container = document.getElementById('qaContent');
+    if (container && !container.querySelector('.qa-list, .qa-detail')) {
+      container.innerHTML = '<div class="qa-loading">加载中…</div>';
+    }
+    await _qaWaitForAuthIfPending();
+    if (viewSeq !== _qaViewSeq || !isQaViewActive()) return;
+  }
   if (!currentUser) {
     if (window._qaLoginPromptDismissed) {
       window._qaLoginPromptDismissed = false;
       return;
     }
     window._qaLoginPending = true;
-    showLoginModal();
+    var loginModal = document.getElementById('loginModal');
+    if (!loginModal || loginModal.style.display !== 'flex') showLoginModal();
     return;
   }
   window._qaLoginPending = false;
@@ -517,6 +538,10 @@ async function renderQaDetail(id, opts) {
   var seq = ++_qaDetailSeq; // S03：同题快速重渲时旧响应不得覆盖
   _qaCurrentDetailId = id;
   container.innerHTML = '<div class="qa-loading">加载中…</div>';
+  if (!currentUser && typeof getAuthToken === 'function' && getAuthToken() && window._bnusparksAuthReady) {
+    await _qaWaitForAuthIfPending();
+    if (seq !== _qaDetailSeq || !isQaViewActive() || (view && !view.classList.contains('qa-detail-mode'))) return;
+  }
   try {
     var data = await api('/api/qa/questions/' + id + '/');
     if (seq !== _qaDetailSeq) return;
@@ -756,7 +781,8 @@ async function qaToggleAnswerLike(id, btn) {
 }
 
 // ── 「我要提问」按钮 ──
-function qaAskClick() {
+async function qaAskClick() {
+  if (!currentUser) await _qaWaitForAuthIfPending();
   if (!currentUser) { showLoginModal(); return; }
   // 问答区版主 / 超管 → 管理端独立发布视图
   if (_qaIsManager()) {

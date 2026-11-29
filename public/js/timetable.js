@@ -2005,7 +2005,7 @@ function ttRenderEmpty(body) {
     '<div class="tt-empty">' +
       '<div class="glyph">课</div>' +
       '<h2>导入你的选课课表</h2>' +
-      '<p>从教务系统「学生选课」导出课程表文件（.xls），在这里生成整学期的周课表。文件仅在浏览器本地解析，课表数据会同步到你的账号，默认仅自己可见；为处理运维、安全或服务治理问题，授权总管理员可能只读查看。</p>' +
+      '<p>从教务系统「学生选课」导出课程表文件（.xls），在这里生成整学期的周课表。文件仅在浏览器本地解析，课表数据会同步到你的账号，默认仅自己可见。</p>' +
       '<div class="steps">' +
         '<span class="step"><b>①</b> 教务系统 → 选课 → 个人课表</span>' +
         '<span class="step"><b>②</b> 导出 / 另存为「学生选课课程表」</span>' +
@@ -2559,7 +2559,7 @@ function ttRenderConfirmModal(parsed) {
           '<span><b>' + courses.length + '</b> 门课程</span>' +
           (credits ? '<span>共 <b>' + esc(String(credits)) + '</b> 学分</span>' : '') +
         '</div>' +
-        '<div class="tt-privacy-note">' + iconSvg('lock') + ' 文件本地解析，课表默认仅自己可见：文件本身不会上传；解析出的课表数据会同步到你的账号，换设备登录即可查看。为处理运维、安全或服务治理问题，授权总管理员可能只读查看。</div>' +
+        '<div class="tt-privacy-note">' + iconSvg('lock') + ' 文件本地解析，课表默认仅自己可见：文件本身不会上传；解析出的课表数据会同步到你的账号，换设备登录即可查看。</div>' +
         (ttState.data && ttState.data.courses.length
           ? (ttState.data.courses.some(function (c) { return c.src === 'manual'; })
             ? '<div class="tt-privacy-note tt-manual-note">' + iconSvg('alert') + ' 导入将替换现有教务课程与手动编辑。检测到 <b>' +
@@ -4342,7 +4342,7 @@ function ttShowTutorial(reason) {
             img(3, '我的课表导出按钮') +
           '</li>' +
         '</ol>' +
-        '<p class="tt-tut-note">本地解析，课表默认仅自己可见：教务导出文件仅在你的浏览器里解析；只有解析出的课表数据会同步到你的账号，换设备登录同账号即可查看。为处理运维、安全或服务治理问题，授权总管理员可能只读查看。</p>' +
+        '<p class="tt-tut-note">本地解析，课表默认仅自己可见：教务导出文件仅在你的浏览器里解析；只有解析出的课表数据会同步到你的账号，换设备登录同账号即可查看。</p>' +
       '</div>' +
       '<footer><button type="button" class="tt-btn primary" data-close>知道了</button></footer>' +
     '</div>';
