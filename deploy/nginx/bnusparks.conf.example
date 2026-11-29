@@ -11,18 +11,19 @@
 #    internal location，由 Django 鉴权后转交 nginx 流式送出（需 settings_prod USE_X_ACCEL=True）
 #  - 移除公开 /media/ 直出（S2），仅保留 /media/avatars/；其余 /media/ 一律 deny
 #  - /admin/ 加 auth_basic 密码锁（P2.2）
-#  - /api/auth/ 与上传类限流（P1.7）
+#  - /api/auth/、上传与下载限流（P1.7）
 #  - 静态资源 expires 长缓存（P3.2）
 #  - server 级安全头 + CSP（P2.1/P2.3）
 #
-# 注意：本文件若被 include 于 nginx.conf 的 http{} 内，顶层 limit_req_zone 属 http 上下文；
-#       若放 sites-available，需把 limit_req_zone 两行移入 http{} 上下文。
+# 注意：顶层 limit_*_zone 指令属于 http{} 上下文，站点文件应在该上下文中 include。
 
 limit_req_zone $binary_remote_addr zone=auth_zone:10m rate=10r/m;
 # 上传限流：rate=60r/m + burst=30。过紧（如 10r/m+burst5）会把一次多文件批量上传
 # （每个文件一次 POST）打成 429 HTML，前端误报「Unexpected token '<'」。
 # 上传资料走人工审核，限流只需防极速刷量。
 limit_req_zone $binary_remote_addr zone=upload_zone:10m rate=60r/m;
+limit_conn_zone $binary_remote_addr zone=dl_conn:10m;
+limit_req_zone $binary_remote_addr zone=dl_zone:10m rate=120r/m;
 
 server {
     listen 80;
@@ -51,7 +52,9 @@ server {
     add_header Referrer-Policy strict-origin-when-cross-origin always;
     add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" always;
+    # connect-src 必须包含校内加速站 origin（bnu.jort.top），否则浏览器会
+    # 拦截健康探测；上传与预览都在主站，不需要放开 img-src/frame-src。
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://bnu.jort.top; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" always;
 
     # ── 文本资源压缩：课程树 JSON、首页 HTML、JS/CSS 均由边缘层压缩 ──
     gzip on;
@@ -85,11 +88,37 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
+    location ~ ^/api/files/[0-9]+/download/ {
+        limit_conn dl_conn 5;
+        limit_conn_status 429;
+        limit_req zone=dl_zone burst=30 nodelay;
+        limit_req_status 429;
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
     # ── Django admin 密码锁（P2.2）──
     location /admin/ {
         auth_basic "Restricted Admin Area";
         auth_basic_user_file /etc/nginx/.htpasswd_admin;
         proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # ── 校内加速站内部接口：仅允许校内/WireGuard 来源 ──
+    # 公网用户即使猜到路径也无法到达；应用层还会校验 X-Accelerator-Secret。
+    # 把 10.66.0.2 换成校内节点固定 IP/网段。
+    location ^~ /api/internal/ {
+        allow 10.66.0.2;
+        deny all;
+        proxy_pass http://127.0.0.1:8000;
+        proxy_read_timeout 300s;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
