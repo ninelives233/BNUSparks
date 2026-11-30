@@ -801,6 +801,10 @@
       mode: 'cors',
       cache: 'no-store',
       signal: controller.signal,
+      // Chrome 142+ / Edge 143+ 的 Local Network Access：公网域名解析到私网
+      // 地址时必须显式声明目标地址空间，否则会被当作 unknown 地址空间直接
+      // 拒绝，而且不会弹出授权提示。其它浏览器会忽略这个非标准选项。
+      targetAddressSpace: 'local',
     }).then(function(resp) {
       if (!resp.ok) return false;
       // 校园网未认证时 Captive Portal 会用 200 HTML 冒充成功，
@@ -853,17 +857,40 @@
     });
   }
 
+  // 本地网络访问授权状态：Chrome 145+ 使用 local-network；旧版合并名
+  // local-network-access 在部分版本查询会导致渲染进程崩溃，不能使用。
+  function _accelLocalNetworkState() {
+    if (typeof navigator === 'undefined' || !navigator.permissions ||
+        typeof navigator.permissions.query !== 'function') {
+      return Promise.resolve('unsupported');
+    }
+    try {
+      return navigator.permissions.query({ name: 'local-network' }).then(function(status) {
+        return status.state || 'unsupported';
+      }).catch(function() {
+        return 'unsupported';
+      });
+    } catch (e) {
+      return Promise.resolve('unsupported');
+    }
+  }
+
   function _ensureAcceleratorFresh() {
-    if (!isAcceleratorAvailable() || !_accelBase || !_accelSecureContext()) {
+    if (!_accelBase || !_accelSecureContext()) {
       return Promise.resolve(false);
     }
-    if (_accelLastOkAt && Date.now() - _accelLastOkAt < _ACCEL_FRESH_MS) {
+    if (isAcceleratorAvailable() && _accelLastOkAt && Date.now() - _accelLastOkAt < _ACCEL_FRESH_MS) {
       return Promise.resolve(true);
     }
     if (_accelQuickProbePromise) return _accelQuickProbePromise;
-    _accelQuickProbePromise = _probeHealthzQuick(800).then(function(ok) {
+    _accelQuickProbePromise = _accelLocalNetworkState().then(function(state) {
+      if (state === 'denied') return false;
+      // 首次点击下载会带上用户手势，浏览器可以弹出本地网络授权提示；
+      // 给用户留出决策时间。已授权或不支持 LNA 的浏览器沿用快速探活。
+      return _probeHealthzQuick(state === 'prompt' ? 10000 : 800);
+    }).then(function(ok) {
       _accelQuickProbePromise = null;
-      return _saveAccelCache(ok);
+      return _saveAccelCache(!!ok);
     }, function() {
       _accelQuickProbePromise = null;
       return _saveAccelCache(false);
@@ -878,8 +905,10 @@
       _accelAvailable = !!cached.ok;
       _accelLastOkAt = cached.ok ? (cached.at || 0) : 0;
     }
-    return probeAccelerator(false).then(function(ok) {
-      return !!ok;
+    // 页面加载时没有用户手势，Chrome/Edge 的本地网络授权会被静默拒绝；
+    // 这里只加载配置，首次点击下载时再探活（见 _ensureAcceleratorFresh）。
+    return loadAcceleratorConfig().then(function() {
+      return _accelAvailable;
     }, function() {
       return false;
     });
@@ -965,9 +994,9 @@
     var token = getAuthToken();
     if (!token) { showLoginModal(); return; }
 
-    // 校内可用时并发验证 /healthz 与取票（避免刚切出校园网时跳往不可达校内地址）；
-    // 若探活失败，直接复用同一 ticket 的 public_url 走主站下载，零额外往返。
-    if (isAcceleratorAvailable()) {
+    // 校内已启用时并发验证 /healthz 与取票（首次点击会触发本地网络授权）；
+    // 探活失败时复用同一 ticket 的 public_url 走主站下载，零额外往返。
+    if (_accelBase && _accelConfig && _accelConfig.enabled) {
       try {
         var ticketPromise = api('/api/files/' + fileId + '/accelerate-ticket/', { method: 'POST' });
         var healthPromise = _ensureAcceleratorFresh();
