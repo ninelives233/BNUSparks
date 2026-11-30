@@ -758,6 +758,8 @@
   var _accelAvailable = false;
   var _accelLastOkAt = 0;
   var _accelQuickProbePromise = null;
+  var _accelPermissionBlocked = false;
+  var _accelPermissionOverlay = null;
   var _ACCEL_OK_CACHE_TTL = 2 * 60 * 1000;
   var _ACCEL_FAILURE_CACHE_TTL = 60 * 1000;
   var _ACCEL_FRESH_MS = 15 * 1000;
@@ -801,6 +803,10 @@
       mode: 'cors',
       cache: 'no-store',
       signal: controller.signal,
+      // Chrome 142+ / Edge 143+ 的 Local Network Access：公网域名解析到私网
+      // 地址时必须显式声明目标地址空间，否则会被当作 unknown 地址空间直接
+      // 拒绝，而且不会弹出授权提示。其它浏览器会忽略这个非标准选项。
+      targetAddressSpace: 'local',
     }).then(function(resp) {
       if (!resp.ok) return false;
       // 校园网未认证时 Captive Portal 会用 200 HTML 冒充成功，
@@ -847,23 +853,71 @@
         _accelLastOkAt = cached.ok ? (cached.at || 0) : 0;
         return _accelAvailable;
       }
-      return _probeHealthzQuick(1500).then(function(ok) {
-        return _saveAccelCache(ok);
+      return _accelLocalNetworkState().then(function(state) {
+        // 没有用户手势时不在 LNA 浏览器里探测：既不会弹授权，也会污染失败缓存。
+        if (state === 'prompt' || state === 'denied') return false;
+        return _probeHealthzQuick(1500).then(function(ok) {
+          return _saveAccelCache(ok);
+        });
       });
     });
   }
 
+  // 本地网络访问授权状态：Chrome 145+ 使用 local-network；旧版合并名
+  // local-network-access 在部分版本查询会导致渲染进程崩溃，不能使用。
+  function _accelLocalNetworkState() {
+    if (typeof navigator === 'undefined' || !navigator.permissions ||
+        typeof navigator.permissions.query !== 'function') {
+      _accelPermissionBlocked = false;
+      return Promise.resolve('unsupported');
+    }
+    try {
+      return navigator.permissions.query({ name: 'local-network' }).then(function(status) {
+        var state = (status && status.state) || 'unsupported';
+        _accelPermissionBlocked = state === 'denied';
+        return state;
+      }).catch(function() {
+        _accelPermissionBlocked = false;
+        return 'unsupported';
+      });
+    } catch (e) {
+      _accelPermissionBlocked = false;
+      return Promise.resolve('unsupported');
+    }
+  }
+
   function _ensureAcceleratorFresh() {
-    if (!isAcceleratorAvailable() || !_accelBase || !_accelSecureContext()) {
+    if (!_accelBase || !_accelSecureContext()) {
+      _accelPermissionBlocked = false;
       return Promise.resolve(false);
     }
-    if (_accelLastOkAt && Date.now() - _accelLastOkAt < _ACCEL_FRESH_MS) {
-      return Promise.resolve(true);
-    }
     if (_accelQuickProbePromise) return _accelQuickProbePromise;
-    _accelQuickProbePromise = _probeHealthzQuick(800).then(function(ok) {
+    _accelQuickProbePromise = _accelLocalNetworkState().then(function(state) {
+      _accelPermissionBlocked = state === 'denied';
+      if (state === 'denied') return false;
+      if (isAcceleratorAvailable() && _accelLastOkAt &&
+          Date.now() - _accelLastOkAt < _ACCEL_FRESH_MS) {
+        return true;
+      }
+      if (state !== 'granted') {
+        var cachedFail = !isAcceleratorAvailable() ? _accelCached() : null;
+        if (cachedFail && cachedFail.base === _accelBase && !cachedFail.ok) {
+          return false;
+        }
+      }
+      // 首次点击下载会带上用户手势，浏览器可以弹出本地网络授权提示；
+      // 给用户留出决策时间。已授权或不支持 LNA 的浏览器沿用快速探活。
+      return _probeHealthzQuick(state === 'prompt' ? 10000 : 800).then(function(ok) {
+        if (ok) return true;
+        // 用户刚在授权弹窗里点“拒绝”时，重新读取状态，本次就弹出说明。
+        return _accelLocalNetworkState().then(function(latest) {
+          _accelPermissionBlocked = latest === 'denied';
+          return false;
+        });
+      });
+    }).then(function(ok) {
       _accelQuickProbePromise = null;
-      return _saveAccelCache(ok);
+      return _saveAccelCache(!!ok);
     }, function() {
       _accelQuickProbePromise = null;
       return _saveAccelCache(false);
@@ -878,8 +932,10 @@
       _accelAvailable = !!cached.ok;
       _accelLastOkAt = cached.ok ? (cached.at || 0) : 0;
     }
-    return probeAccelerator(false).then(function(ok) {
-      return !!ok;
+    // 页面加载时没有用户手势，Chrome/Edge 的本地网络授权会被静默拒绝；
+    // 这里只加载配置，首次点击下载时再探活（见 _ensureAcceleratorFresh）。
+    return loadAcceleratorConfig().then(function() {
+      return _accelAvailable;
     }, function() {
       return false;
     });
@@ -893,6 +949,205 @@
     _accelAvailable = false;
     _accelLastOkAt = 0;
     try { sessionStorage.removeItem('bnusparks_accel_ok'); } catch (e) {}
+  }
+
+  // ── 校园加速：本地网络权限提示 ──
+  // 只在浏览器明确把“本地网络访问”设为拒绝时弹出；不写“不再提示”，每次阻塞都提醒。
+  function _accelPermissionGuide() {
+    var ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+    var mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+    var chromium = /Chrome\//.test(ua) || /Chromium\//.test(ua) || /CriOS\//.test(ua);
+    // 用当前站点的真实 origin 生成站点设置地址，便于在其它域名部署。
+    var origin = 'https://bnusparks.cn';
+    try {
+      if (typeof location !== 'undefined' && location.origin && location.origin !== 'null') {
+        origin = location.origin;
+      }
+    } catch (e) {}
+    var encodedOrigin = encodeURIComponent(origin);
+
+    if (/Edg[A-Z]?\//.test(ua) || /EdgiOS\//.test(ua) || /EdgA\//.test(ua)) {
+      return {
+        name: 'Microsoft Edge',
+        url: mobile ? '' : 'edge://settings/privacy/sitePermissions/allSites/siteDetails?site=' + encodedOrigin,
+        steps: mobile ? [
+          '打开 Edge 设置 → 隐私和安全 → 网站权限 → 所有权限 → 本地网络访问。',
+          '找到 ' + origin + '，把权限改为“允许”。',
+          '回到本站，重新点击下载即可使用校园加速。',
+        ] : [
+          '复制下面的设置地址，粘贴到地址栏打开（已包含当前站点 ' + origin + '）。',
+          '划到页面最下方，找到“本地网络”，改为“允许”。',
+          '回到本站，重新点击下载即可使用校园加速。',
+        ],
+        note: mobile ? '' : '如果页面没有“本地网络”选项，请先升级 Edge 到最新版本。',
+      };
+    }
+    if (/OPR\//.test(ua) || /Vivaldi\//.test(ua) ||
+        (typeof navigator !== 'undefined' && navigator.brave && typeof navigator.brave.isBrave === 'function')) {
+      return {
+        name: '当前浏览器',
+        url: '',
+        steps: [
+          '打开浏览器设置 → 隐私与安全 → 网站设置。',
+          '找到“本地网络访问”，允许 ' + origin + '。',
+          '回到本站，重新点击下载即可。',
+        ],
+        note: '不同浏览器的入口名称可能略有差异；找不到时可改用 Edge 或 Chrome。',
+      };
+    }
+    if (/Firefox\//.test(ua)) {
+      return {
+        name: 'Firefox',
+        url: mobile ? '' : 'about:preferences#permissionsData',
+        steps: mobile ? [
+          'Firefox 移动版暂不提供这个设置页。',
+          '可改用桌面版 Firefox，或使用 Edge / Chrome 打开本站。',
+          '未开启时下载会自动使用公网，不影响正常使用。',
+        ] : [
+          '复制下面的设置地址，粘贴到地址栏打开；或进入 设置 → 隐私与安全 → 权限。',
+          '找到“本地网络设备”，在网站列表中找到 ' + origin + '，改为“允许”。',
+          '如果列表中没有该网站，先回到本站点击一次下载，再重新打开设置页。',
+        ],
+        note: mobile ? '' : 'Firefox 153 及以上版本才提供本地网络设备权限。',
+      };
+    }
+    if (/Safari\//.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR/.test(ua)) {
+      return {
+        name: 'Safari',
+        url: '',
+        steps: [
+          'Safari 暂不提供该权限入口。',
+          '下载会自动使用公网，不影响正常使用。',
+        ],
+        note: '',
+      };
+    }
+    if (/360SE|360EE|QIHU|QQBrowser|Maxthon|UCBrowser/i.test(ua)) {
+      return {
+        name: '当前浏览器',
+        url: '',
+        steps: [
+          '打开浏览器设置 → 隐私/网站设置。',
+          '找到“本地网络访问”，允许 ' + origin + '。',
+          '如果找不到该选项，可改用 Edge 或 Chrome 打开本站。',
+        ],
+        note: '国产浏览器的设置入口名称可能不同。',
+      };
+    }
+    if (chromium) {
+      return {
+        name: 'Google Chrome',
+        url: mobile ? '' : 'chrome://settings/content/siteDetails?site=' + encodedOrigin,
+        steps: mobile ? [
+          '打开 Chrome 设置 → 网站设置 → 本地网络访问。',
+          '找到 ' + origin + '，把权限改为“允许”。',
+          '回到本站，重新点击下载即可使用校园加速。',
+        ] : [
+          '复制下面的设置地址，粘贴到地址栏打开（已包含当前站点 ' + origin + '）。',
+          '划到页面最下方，找到“本地网络”，改为“允许”。',
+          '回到本站，重新点击下载即可使用校园加速。',
+        ],
+        note: '如果页面显示为“本地网络访问”或“访问设备上的应用”，那是同一项权限。',
+      };
+    }
+    return {
+      name: '当前浏览器',
+      url: '',
+      steps: [
+        '打开浏览器设置 → 隐私/网站设置。',
+        '找到“本地网络访问”，允许 ' + origin + '。',
+        '回到本站，重新点击下载即可。',
+      ],
+      note: '如果找不到该选项，可能是浏览器版本较旧或由学校/单位策略统一管理。',
+    };
+  }
+
+  function showAccelPermissionModal() {
+    if (_accelPermissionOverlay && _accelPermissionOverlay.isConnected) return;
+    var guide = _accelPermissionGuide();
+    var steps = guide.steps.map(function(text) {
+      return '<li>' + escapeHtml(text) + '</li>';
+    }).join('');
+    var displayUrl = guide.url ? escapeHtml(guide.url).replace(/\//g, '/<wbr>') : '';
+    var urlBox = guide.url
+      ? '<div class="accel-permission-url">' +
+          '<code>' + displayUrl + '</code>' +
+          '<button type="button" class="accel-permission-copy" data-url="' +
+            escapeHtml(guide.url) + '" onclick="copyAccelSettingsUrl(this)">复制</button>' +
+        '</div>'
+      : '';
+    var overlay = document.createElement('div');
+    overlay.className = 'modal-overlay accel-permission-overlay';
+    overlay.innerHTML =
+      '<div class="modal-card accel-permission-card">' +
+        '<button type="button" class="modal-close" aria-label="关闭" onclick="closeAccelPermissionModal()">✕</button>' +
+        '<h3 class="modal-title" id="accelPermissionTitle">开启校园加速，下载更快</h3>' +
+        '<p class="accel-permission-lead">检测到浏览器已禁止本站访问本地网络，本次只能从公网下载。允许后，校内下载会走校园局域网，速度更快，也不占用公网带宽。</p>' +
+        '<div class="accel-permission-guide">' +
+          '<h4>在 ' + escapeHtml(guide.name) + ' 中开启</h4>' +
+          '<ol>' + steps + '</ol>' +
+          urlBox +
+        '</div>' +
+        (guide.note ? '<p class="accel-permission-note">' + escapeHtml(guide.note) + '</p>' : '') +
+        '<div class="accel-permission-actions">' +
+          '<button type="button" class="accel-permission-skip" onclick="closeAccelPermissionModal()">跳过</button>' +
+        '</div>' +
+      '</div>';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'accelPermissionTitle');
+    overlay.addEventListener('click', function(event) {
+      if (event.target === overlay) closeAccelPermissionModal();
+    });
+    document.body.appendChild(overlay);
+    _accelPermissionOverlay = overlay;
+    lockScroll();
+    _pushModalHistory(overlay);
+  }
+
+  function closeAccelPermissionModal() {
+    var overlay = _accelPermissionOverlay;
+    if (!overlay || !overlay.isConnected) return;
+    _accelPermissionOverlay = null;
+    overlay.remove();
+    unlockScroll();
+    _popModalHistory(overlay);
+  }
+
+  function copyAccelSettingsUrl(btn) {
+    var url = btn && btn.getAttribute('data-url');
+    if (!url) return;
+    var done = function() {
+      var label = btn.textContent;
+      btn.textContent = '已复制';
+      btn.disabled = true;
+      setTimeout(function() {
+        btn.textContent = label;
+        btn.disabled = false;
+      }, 1600);
+    };
+    var fallback = function() {
+      try {
+        var area = document.createElement('textarea');
+        area.value = url;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand('copy');
+        document.body.removeChild(area);
+        done();
+      } catch (e) {
+        btn.textContent = '请手动复制';
+        setTimeout(function() { btn.textContent = '复制'; }, 1600);
+      }
+    };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(url).then(done, fallback);
+    } else {
+      fallback();
+    }
   }
 
   window.BnuAccelerator = {
@@ -965,23 +1220,24 @@
     var token = getAuthToken();
     if (!token) { showLoginModal(); return; }
 
-    // 校内可用时并发验证 /healthz 与取票（避免刚切出校园网时跳往不可达校内地址）；
-    // 若探活失败，直接复用同一 ticket 的 public_url 走主站下载，零额外往返。
-    if (isAcceleratorAvailable()) {
+    // 校内已启用时并发验证 /healthz 与取票（首次点击会触发本地网络授权）；
+    // 探活失败时复用同一 ticket 的 public_url 走主站下载，零额外往返。
+    if (_accelBase && _accelConfig && _accelConfig.enabled) {
       try {
         var ticketPromise = api('/api/files/' + fileId + '/accelerate-ticket/', { method: 'POST' });
         var healthPromise = _ensureAcceleratorFresh();
         var ticket = await ticketPromise;
         var accelOk = await healthPromise;
-        if (ticket && ticket.url) {
-          if (accelOk) {
-            _triggerDownloadUrl(ticket.url, fileName);
-            return;
-          }
-          if (ticket.public_url) {
-            _triggerDownloadUrl(ticket.public_url, fileName);
-            return;
-          }
+        var permissionBlocked = !!_accelPermissionBlocked;
+        if (ticket && ticket.url && accelOk) {
+          _triggerDownloadUrl(ticket.url, fileName);
+          return;
+        }
+        // 浏览器明确拒绝本地网络时，本次仍下载公网副本，同时提示如何开启加速。
+        if (permissionBlocked) showAccelPermissionModal();
+        if (ticket && ticket.public_url) {
+          _triggerDownloadUrl(ticket.public_url, fileName);
+          return;
         }
       } catch (ticketErr) {
         if (ticketErr && ticketErr.status === 401) { showLoginModal(); return; }
