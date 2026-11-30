@@ -891,14 +891,14 @@
       _accelPermissionBlocked = false;
       return Promise.resolve(false);
     }
-    if (isAcceleratorAvailable() && _accelLastOkAt && Date.now() - _accelLastOkAt < _ACCEL_FRESH_MS) {
-      _accelPermissionBlocked = false;
-      return Promise.resolve(true);
-    }
     if (_accelQuickProbePromise) return _accelQuickProbePromise;
     _accelQuickProbePromise = _accelLocalNetworkState().then(function(state) {
       _accelPermissionBlocked = state === 'denied';
       if (state === 'denied') return false;
+      if (isAcceleratorAvailable() && _accelLastOkAt &&
+          Date.now() - _accelLastOkAt < _ACCEL_FRESH_MS) {
+        return true;
+      }
       if (state !== 'granted') {
         var cachedFail = !isAcceleratorAvailable() ? _accelCached() : null;
         if (cachedFail && cachedFail.base === _accelBase && !cachedFail.ok) {
