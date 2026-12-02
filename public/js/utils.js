@@ -951,13 +951,31 @@
     try { sessionStorage.removeItem('bnusparks_accel_ok'); } catch (e) {}
   }
 
-  // ── 校园加速：本地网络权限提示 ──
-  // 只在浏览器明确把“本地网络访问”设为拒绝时弹出；不写“不再提示”，每次阻塞都提醒。
-  function _accelPermissionGuide() {
+  // 只有桌面版 Edge / Chrome / Firefox 提供可操作的本地网络权限入口；
+  // Safari、移动端和其他 Chromium 品牌按“连不上内网”处理，不弹提醒。
+  function _accelPermissionPromptKind() {
     var ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
-    var mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
-    var chromium = /Chrome\//.test(ua) || /Chromium\//.test(ua) || /CriOS\//.test(ua);
-    // 用当前站点的真实 origin 生成站点设置地址，便于在其它域名部署。
+    if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return '';
+    if (/Edg[A-Z]?\//.test(ua)) return 'edge';
+    if (/Firefox\//.test(ua)) return 'firefox';
+    if (/Chrome\//.test(ua)) {
+      if (/OPR\//.test(ua) || /Vivaldi\//.test(ua) ||
+          /360SE|360EE|QIHU|QQBrowser|Maxthon|UCBrowser|SamsungBrowser/i.test(ua) ||
+          (typeof navigator !== 'undefined' && navigator.brave &&
+           typeof navigator.brave.isBrave === 'function')) {
+        return '';
+      }
+      return 'chrome';
+    }
+    return '';
+  }
+
+  // ── 校园加速：本地网络权限提示 ──
+  // 仅桌面版 Edge / Chrome / Firefox 弹出；Safari、移动端和其他浏览器按“连不上内网”处理。
+  // 不写“不再提示”，每次阻塞都提醒。
+  function _accelPermissionGuide() {
+    var kind = _accelPermissionPromptKind();
+    if (!kind) return null;
     var origin = 'https://bnusparks.cn';
     try {
       if (typeof location !== 'undefined' && location.origin && location.origin !== 'null') {
@@ -965,106 +983,46 @@
       }
     } catch (e) {}
     var encodedOrigin = encodeURIComponent(origin);
-
-    if (/Edg[A-Z]?\//.test(ua) || /EdgiOS\//.test(ua) || /EdgA\//.test(ua)) {
+    if (kind === 'edge') {
       return {
         name: 'Microsoft Edge',
-        url: mobile ? '' : 'edge://settings/privacy/sitePermissions/allSites/siteDetails?site=' + encodedOrigin,
-        steps: mobile ? [
-          '打开 Edge 设置 → 隐私和安全 → 网站权限 → 所有权限 → 本地网络访问。',
-          '找到 ' + origin + '，把权限改为“允许”。',
-          '回到本站，重新点击下载即可使用校园加速。',
-        ] : [
+        url: 'edge://settings/privacy/sitePermissions/allSites/siteDetails?site=' + encodedOrigin,
+        steps: [
           '复制下面的设置地址，粘贴到地址栏打开（已包含当前站点 ' + origin + '）。',
           '划到页面最下方，找到“本地网络”，改为“允许”。',
           '回到本站，重新点击下载即可使用校园加速。',
         ],
-        note: mobile ? '' : '如果页面没有“本地网络”选项，请先升级 Edge 到最新版本。',
+        note: '如果页面没有“本地网络”选项，请先升级 Edge 到最新版本。',
       };
     }
-    if (/OPR\//.test(ua) || /Vivaldi\//.test(ua) ||
-        (typeof navigator !== 'undefined' && navigator.brave && typeof navigator.brave.isBrave === 'function')) {
-      return {
-        name: '当前浏览器',
-        url: '',
-        steps: [
-          '打开浏览器设置 → 隐私与安全 → 网站设置。',
-          '找到“本地网络访问”，允许 ' + origin + '。',
-          '回到本站，重新点击下载即可。',
-        ],
-        note: '不同浏览器的入口名称可能略有差异；找不到时可改用 Edge 或 Chrome。',
-      };
-    }
-    if (/Firefox\//.test(ua)) {
+    if (kind === 'firefox') {
       return {
         name: 'Firefox',
-        url: mobile ? '' : 'about:preferences#permissionsData',
-        steps: mobile ? [
-          'Firefox 移动版暂不提供这个设置页。',
-          '可改用桌面版 Firefox，或使用 Edge / Chrome 打开本站。',
-          '未开启时下载会自动使用公网，不影响正常使用。',
-        ] : [
+        url: 'about:preferences#permissionsData',
+        steps: [
           '复制下面的设置地址，粘贴到地址栏打开；或进入 设置 → 隐私与安全 → 权限。',
           '找到“本地网络设备”，在网站列表中找到 ' + origin + '，改为“允许”。',
           '如果列表中没有该网站，先回到本站点击一次下载，再重新打开设置页。',
         ],
-        note: mobile ? '' : 'Firefox 153 及以上版本才提供本地网络设备权限。',
-      };
-    }
-    if (/Safari\//.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR/.test(ua)) {
-      return {
-        name: 'Safari',
-        url: '',
-        steps: [
-          'Safari 暂不提供该权限入口。',
-          '下载会自动使用公网，不影响正常使用。',
-        ],
-        note: '',
-      };
-    }
-    if (/360SE|360EE|QIHU|QQBrowser|Maxthon|UCBrowser/i.test(ua)) {
-      return {
-        name: '当前浏览器',
-        url: '',
-        steps: [
-          '打开浏览器设置 → 隐私/网站设置。',
-          '找到“本地网络访问”，允许 ' + origin + '。',
-          '如果找不到该选项，可改用 Edge 或 Chrome 打开本站。',
-        ],
-        note: '国产浏览器的设置入口名称可能不同。',
-      };
-    }
-    if (chromium) {
-      return {
-        name: 'Google Chrome',
-        url: mobile ? '' : 'chrome://settings/content/siteDetails?site=' + encodedOrigin,
-        steps: mobile ? [
-          '打开 Chrome 设置 → 网站设置 → 本地网络访问。',
-          '找到 ' + origin + '，把权限改为“允许”。',
-          '回到本站，重新点击下载即可使用校园加速。',
-        ] : [
-          '复制下面的设置地址，粘贴到地址栏打开（已包含当前站点 ' + origin + '）。',
-          '划到页面最下方，找到“本地网络”，改为“允许”。',
-          '回到本站，重新点击下载即可使用校园加速。',
-        ],
-        note: '如果页面显示为“本地网络访问”或“访问设备上的应用”，那是同一项权限。',
+        note: 'Firefox 153 及以上版本才提供本地网络设备权限。',
       };
     }
     return {
-      name: '当前浏览器',
-      url: '',
+      name: 'Google Chrome',
+      url: 'chrome://settings/content/siteDetails?site=' + encodedOrigin,
       steps: [
-        '打开浏览器设置 → 隐私/网站设置。',
-        '找到“本地网络访问”，允许 ' + origin + '。',
-        '回到本站，重新点击下载即可。',
+        '复制下面的设置地址，粘贴到地址栏打开（已包含当前站点 ' + origin + '）。',
+        '划到页面最下方，找到“本地网络”，改为“允许”。',
+        '回到本站，重新点击下载即可使用校园加速。',
       ],
-      note: '如果找不到该选项，可能是浏览器版本较旧或由学校/单位策略统一管理。',
+      note: '如果页面显示为“本地网络访问”或“访问设备上的应用”，那是同一项权限。',
     };
   }
 
   function showAccelPermissionModal() {
     if (_accelPermissionOverlay && _accelPermissionOverlay.isConnected) return;
     var guide = _accelPermissionGuide();
+    if (!guide) return;
     var steps = guide.steps.map(function(text) {
       return '<li>' + escapeHtml(text) + '</li>';
     }).join('');
