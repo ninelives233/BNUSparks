@@ -905,8 +905,11 @@
         }
       }
       // 首次点击下载会带上用户手势，浏览器可以弹出本地网络授权提示；
-      // 给用户留出决策时间。已授权或不支持 LNA 的浏览器沿用快速探活。
-      return _probeHealthzQuick(state === 'prompt' ? 10000 : 800).then(function(ok) {
+      // 已授权或不支持 LNA 的浏览器沿用快速探活。prompt 态只等 5 秒：
+      // 授权框就在屏幕上，愿意批准的用户 1~3 秒内就会点；等太久只会让
+      // 首次下载长时间无反馈。超时先走公网把文件给到，授权持久生效，
+      // 下次点击（哪怕 60 秒失败缓存内）会以 granted 态快速探活并走加速。
+      return _probeHealthzQuick(state === 'prompt' ? 5000 : 800).then(function(ok) {
         if (ok) return true;
         // 用户刚在授权弹窗里点“拒绝”时，重新读取状态，本次就弹出说明。
         return _accelLocalNetworkState().then(function(latest) {
@@ -996,15 +999,16 @@
     var tr = el.closest('tr');
     if (tr) { var c = tr.querySelector('.ft-dlcount'); if (c) { var m = c.textContent.match(/(\d+)/); if (m) { c.textContent = parseInt(m[1]) + 1; } } }
 
-    // 即时反馈：按钮显示加载状态
-    _showDownloadFeedback(el);
+    // 即时反馈：按钮显示加载状态。加速站开启时首次点击要等探活（最长 5 秒），
+    // 反馈时长盖过探测窗口，避免等待中按钮恢复可点、诱发重复点击。
+    _showDownloadFeedback(el, (_accelBase && _accelConfig && _accelConfig.enabled) ? 6000 : 3000);
 
     // 直接触发浏览器原生下载（流式写入磁盘，无 fetch+blob 内存问题）
     doDirectDownload(fileId);
   }
 
   // ── 下载按钮即时反馈 ──
-  function _showDownloadFeedback(el) {
+  function _showDownloadFeedback(el, holdMs) {
     if (!el) return;
     var originalHtml = el.innerHTML;
     setIconText(el, 'clock', '');
@@ -1012,7 +1016,7 @@
     setTimeout(function() {
       el.innerHTML = originalHtml;
       el.style.pointerEvents = '';
-    }, 3000);
+    }, holdMs || 3000);
   }
 
   // ── 直接下载（短时令牌替代 JWT 放入 URL，避免 JWT 泄露到日志） ──
