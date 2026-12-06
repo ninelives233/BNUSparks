@@ -1,25 +1,32 @@
 """BNU Sparks — 用户交流群二维码。
 
-真码含真人头像且每周过期，不进仓库也不进静态目录：运维把图片和有效期放在
-``settings.GROUP_QR_DIR``（默认 ``data/group-qr/``），换码不需要改代码或发布。
+真码含真人头像且每周过期，不进仓库也不进静态目录：总管理员在管理后台上传新码
+并填写有效期，写入 ``settings.GROUP_QR_DIR``（默认 ``data/group-qr/``），
+换码不需要改代码、登录服务器或发布。
 缓存键取自图片修改时间；有效期缺失、格式错误或已过期时一律视为不可用，
 前端隐藏二维码并提示通过邮箱或 GitHub 索取新码。
 """
 
+import os
+import tempfile
 from datetime import datetime
+from io import BytesIO
 from pathlib import Path
 
 from django.conf import settings
 from django.http import FileResponse, Http404, HttpResponse
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET
 
-from .utils_auth import _ok
+from ..models import UserProfile
+from .utils_auth import _err, _ok, require_role
 
 
 IMAGE_NAME = "group-qr.png"
 EXPIRES_NAME = "expires.txt"
 _EXPIRES_FORMATS = ("%Y-%m-%d %H:%M", "%Y-%m-%d")
-PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+MAX_IMAGE_BYTES = 2 * 1024 * 1024
+_ACCEPTED_FORMATS = {"PNG", "JPEG", "WEBP"}
 
 
 def _qr_dir():
@@ -64,17 +71,83 @@ def _expires_label(expires_at):
     return label
 
 
-@require_GET
-def api_group_qr(request):
-    """GET /api/group-qr/ — 公开；只返回是否可展示、图片地址与有效期说明。"""
-    qr = current_group_qr()
+def _public_payload(qr):
     if qr is None:
-        return _ok({"available": False})
-    return _ok({
+        return {"available": False}
+    return {
         "available": True,
         "image_url": f"/api/group-qr/image/?v={qr['version']}",
         "expires_label": _expires_label(qr["expires_at"]),
-    })
+    }
+
+
+def _atomic_write(folder, name, data):
+    """先写临时文件再改名，读者永远看不到写了一半的图片。"""
+    fd, tmp = tempfile.mkstemp(dir=folder, prefix=f".{name}.", suffix=".part")
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, folder / name)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+
+def install_group_qr(upload, expires_text, now=None):
+    """校验并安装新二维码；成功返回 None，失败返回错误文案。
+
+    图片经 Pillow 解码后统一重编码为 PNG（去掉 EXIF 等元数据），
+    有效期必须晚于当前时刻，避免装上即过期的码。
+    """
+    expires_at = parse_expires(expires_text)
+    if expires_at is None:
+        return "有效期格式应为 YYYY-MM-DD"
+    if expires_at <= (now or datetime.now()):
+        return "有效期已经过去，请填写新码上的日期"
+    if upload.size > MAX_IMAGE_BYTES:
+        return "图片不能超过 2MB"
+    from PIL import Image
+
+    try:
+        img = Image.open(upload)
+        if img.format not in _ACCEPTED_FORMATS:
+            return "仅支持 PNG/JPG/WebP 图片"
+        img.load()
+        if img.mode not in ("RGB", "RGBA", "L", "P"):
+            img = img.convert("RGB")
+        buf = BytesIO()
+        img.save(buf, format="PNG")
+    except Exception:
+        return "图片无法识别，请上传 PNG/JPG/WebP 图片"
+
+    folder = _qr_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    fmt = "%Y-%m-%d %H:%M" if (expires_at.hour or expires_at.minute) else "%Y-%m-%d"
+    _atomic_write(folder, IMAGE_NAME, buf.getvalue())
+    _atomic_write(folder, EXPIRES_NAME, (expires_at.strftime(fmt) + "\n").encode("utf-8"))
+    return None
+
+
+@require_GET
+def api_group_qr(request):
+    """GET /api/group-qr/ — 公开；只返回是否可展示、图片地址与有效期说明。"""
+    return _ok(_public_payload(current_group_qr()))
+
+
+@csrf_exempt
+@require_role(UserProfile.Role.SUPER_ADMIN)
+def api_admin_group_qr(request):
+    """POST /api/admin/group-qr/ — 总管理员上传新码（multipart：image + expires）。"""
+    if request.method != "POST":
+        return _err("仅支持 POST", 405)
+    upload = request.FILES.get("image")
+    if upload is None:
+        return _err("未接收到图片", 400)
+    error = install_group_qr(upload, request.POST.get("expires", ""))
+    if error:
+        return _err(error, 400)
+    return _ok(_public_payload(current_group_qr()))
 
 
 @require_GET

@@ -135,7 +135,7 @@ STATICFILES_DIRS = [
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'data' / 'materials'
 
-# ── 用户交流群二维码（运维直接替换，不进仓库；见 docs/OPERATIONS.md）──
+# ── 用户交流群二维码（总管理员在后台上传，不进仓库；见 docs/OPERATIONS.md）──
 GROUP_QR_DIR = BASE_DIR / 'data' / 'group-qr'
 
 # ── X-Accel-Redirect：生产由 Nginx 内部转发直接送文件（释放 gunicorn 线程） ──

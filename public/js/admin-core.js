@@ -159,8 +159,61 @@
           '<button class="admin-btn ' + (isOn ? 'admin-btn-approve' : 'admin-btn-secondary') + '" onclick="toggleAutoApprove(this)">' + iconSvg(isOn ? 'check-circle' : 'pause') + (isOn ? ' 已开启' : ' 已关闭') + '</button>' +
         '</div></div>';
       }
+      if (currentUser && currentUser.role === 'super_admin') {
+        html += '<div class="pc-section-divider"></div><div class="ov-tool-card" id="groupQrAdminCard"></div>';
+      }
       content.innerHTML = html;
+      renderGroupQrAdminCard(document.getElementById('groupQrAdminCard'));
     }).catch(function(err) {
       content.innerHTML = '<div class="admin-empty">加载失败：' + esc(err.message) + '</div>';
+    });
+  }
+
+  // ── 用户交流群二维码（仅总管理员）：上传新码 + 码上的有效期，即时生效 ──
+  function _localDateValue(offsetDays) {
+    var d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function renderGroupQrAdminCard(host, notice) {
+    if (!host) return;
+    clearApiCache('/api/group-qr/');
+    api('/api/group-qr/').then(function(qr) {
+      if (!host.isConnected) return;
+      var current = qr && qr.available
+        ? '<a href="' + esc(qr.image_url) + '" target="_blank" rel="noopener"><img src="' + esc(qr.image_url) + '" width="96" height="96" alt="当前交流群二维码，点击查看大图" style="display:block;border-radius:var(--radius-sm);border:1px solid var(--border-light)"></a>' +
+          '<span>当前二维码 ' + esc(qr.expires_label) + '前有效</span>'
+        : '<span>当前没有可用的群二维码，首页和关于页显示“群二维码正在更新”。</span>';
+      host.innerHTML = '<div class="pc-title">' + iconSvg('users') + ' 用户交流群二维码</div>' +
+        '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px">' + current + '</div>' +
+        '<form style="display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap">' +
+          '<label>新二维码 <input type="file" name="image" accept="image/png,image/jpeg,image/webp" required></label>' +
+          '<label>码上写的有效期 <input type="date" name="expires" required min="' + _localDateValue(1) + '" value="' + _localDateValue(7) + '"></label>' +
+          '<button type="submit" class="admin-btn admin-btn-primary">' + iconSvg('upload') + ' 更换</button>' +
+          '<span class="at-hint" role="status" aria-live="polite">' + esc(notice || '') + '</span>' +
+        '</form>';
+      var form = host.querySelector('form');
+      form.onsubmit = function(e) {
+        e.preventDefault();
+        var status = form.querySelector('[role="status"]');
+        var button = form.querySelector('button[type="submit"]');
+        var file = form.elements.image.files[0];
+        if (!file) return;
+        if (file.size > 2 * 1024 * 1024) { status.textContent = '图片不能超过 2MB'; return; }
+        var fd = new FormData();
+        fd.append('image', file);
+        fd.append('expires', form.elements.expires.value);
+        button.disabled = true;
+        status.textContent = '上传中…';
+        api('/api/admin/group-qr/', { method: 'POST', body: fd, timeout: 30000 }).then(function() {
+          renderGroupQrAdminCard(host, '已更换，首页和关于页即时生效');
+        }).catch(function(err) {
+          button.disabled = false;
+          status.textContent = '更换失败：' + err.message;
+        });
+      };
+    }).catch(function(err) {
+      if (host.isConnected) host.innerHTML = '<div class="admin-empty">二维码状态加载失败：' + esc(err.message) + '</div>';
     });
   }

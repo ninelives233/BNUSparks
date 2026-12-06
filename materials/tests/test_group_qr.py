@@ -1,21 +1,25 @@
-"""用户交流群二维码：运维替换即生效、过期即隐藏、缓存键随图片变化。"""
+"""用户交流群二维码：后台换码即生效、过期即隐藏、缓存键随图片变化。"""
 import os
 import shutil
 import tempfile
 from datetime import datetime, timedelta
-from io import StringIO
+from io import BytesIO
 from pathlib import Path
 
-from django.core.management import CommandError, call_command
-from django.test import SimpleTestCase, override_settings
+from django.contrib.auth.models import User
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import SimpleTestCase, TestCase, override_settings
+from PIL import Image
 
+from ..models import UserProfile
 from ..views.group_qr import parse_expires
+from .helpers import _make_jwt
 
 
 PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
 
 
-class GroupQrTestBase(SimpleTestCase):
+class GroupQrSetupMixin:
     def setUp(self):
         self.data_root = Path(tempfile.mkdtemp(prefix="bnusparks_qr_"))
         self.qr_dir = self.data_root / "group-qr"
@@ -36,6 +40,10 @@ class GroupQrTestBase(SimpleTestCase):
     @staticmethod
     def future(days=3):
         return (datetime.now() + timedelta(days=days)).strftime("%Y-%m-%d")
+
+
+class GroupQrTestBase(GroupQrSetupMixin, SimpleTestCase):
+    pass
 
 
 class GroupQrApiTest(GroupQrTestBase):
@@ -109,30 +117,71 @@ class GroupQrApiTest(GroupQrTestBase):
         self.assertIsNone(parse_expires("12/12"))
 
 
-class SetGroupQrCommandTest(GroupQrTestBase):
-    def write_source(self, data=PNG_BYTES):
-        source = self.data_root / "new.png"
-        source.write_bytes(data)
-        return source
+def image_bytes(fmt="PNG", size=(40, 40)):
+    buf = BytesIO()
+    Image.new("RGB", size, "white").save(buf, format=fmt)
+    return buf.getvalue()
 
-    def test_command_installs_image_and_expiry(self):
+
+class AdminGroupQrUploadTest(GroupQrSetupMixin, TestCase):
+    URL = "/api/admin/group-qr/"
+
+    def setUp(self):
+        super().setUp()
+        self.admin = self.make_user("root", UserProfile.Role.SUPER_ADMIN)
+        self.moderator = self.make_user("mod", UserProfile.Role.MODERATOR)
+
+    @staticmethod
+    def make_user(name, role):
+        user = User.objects.create_user(username=name, email=f"{name}@example.com", password="x")
+        UserProfile.objects.create(user=user, role=role)
+        return user
+
+    def upload(self, user=None, data=None, name="qr.png", expires=None):
+        payload = {
+            "image": SimpleUploadedFile(name, image_bytes() if data is None else data),
+            "expires": self.future(7) if expires is None else expires,
+        }
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {_make_jwt(user.id)}"} if user else {}
+        return self.client.post(self.URL, payload, **headers)
+
+    def test_super_admin_upload_goes_live(self):
         expires = self.future(7)
-        out = StringIO()
-        call_command("set_group_qr", str(self.write_source()), expires=expires, stdout=out)
-        self.assertEqual((self.qr_dir / "group-qr.png").read_bytes(), PNG_BYTES)
+        resp = self.upload(self.admin, expires=expires)
+        self.assertEqual(resp.status_code, 200, resp.content)
+        self.assertTrue(resp.json()["data"]["available"])
         self.assertEqual((self.qr_dir / "expires.txt").read_text(encoding="utf-8").strip(), expires)
         self.assertEqual(list(self.qr_dir.glob("*.part")), [])
-        self.assertTrue(self.client.get("/api/group-qr/").json()["data"]["available"])
+        public = self.client.get("/api/group-qr/").json()["data"]
+        self.assertEqual(public["image_url"], resp.json()["data"]["image_url"])
 
-    def test_command_rejects_non_png(self):
-        with self.assertRaises(CommandError):
-            call_command("set_group_qr", str(self.write_source(b"GIF89a")), expires=self.future())
-        self.assertFalse((self.qr_dir / "group-qr.png").exists())
+    def test_jpeg_is_reencoded_as_png(self):
+        resp = self.upload(self.admin, data=image_bytes("JPEG"), name="qr.jpg")
+        self.assertEqual(resp.status_code, 200, resp.content)
+        with Image.open(self.qr_dir / "group-qr.png") as img:
+            self.assertEqual(img.format, "PNG")
 
-    def test_command_rejects_past_or_malformed_expiry(self):
-        source = str(self.write_source())
-        with self.assertRaises(CommandError):
-            call_command("set_group_qr", source, expires="2020-01-01")
-        with self.assertRaises(CommandError):
-            call_command("set_group_qr", source, expires="12月19日")
+    def test_only_super_admin_can_upload(self):
+        self.assertEqual(self.upload().status_code, 401)
+        self.assertEqual(self.upload(self.moderator).status_code, 403)
         self.assertFalse(self.qr_dir.exists())
+
+    def test_rejects_invalid_uploads_without_touching_current_qr(self):
+        self.install(self.future(), image=image_bytes())
+        before = (self.qr_dir / "group-qr.png").read_bytes()
+        cases = [
+            {"data": b"<svg xmlns='http://www.w3.org/2000/svg'/>", "name": "qr.png"},
+            {"data": image_bytes("GIF"), "name": "qr.gif"},
+            {"data": image_bytes() + b"\0" * (2 * 1024 * 1024), "name": "big.png"},
+            {"expires": "2020-01-01"},
+            {"expires": "12月19日"},
+        ]
+        for case in cases:
+            with self.subTest(case=case.get("name") or case.get("expires")):
+                self.assertEqual(self.upload(self.admin, **case).status_code, 400)
+        self.assertEqual((self.qr_dir / "group-qr.png").read_bytes(), before)
+
+    def test_missing_image_and_wrong_method(self):
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {_make_jwt(self.admin.id)}"}
+        self.assertEqual(self.client.post(self.URL, {"expires": self.future()}, **headers).status_code, 400)
+        self.assertEqual(self.client.get(self.URL, **headers).status_code, 405)

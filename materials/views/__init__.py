@@ -124,7 +124,7 @@ from .campus_links import (
 )
 
 # 用户交流群二维码
-from .group_qr import api_group_qr, api_group_qr_image
+from .group_qr import api_admin_group_qr, api_group_qr, api_group_qr_image
 
 # 可解释资料推荐
 from .recommendations import api_recommendations
