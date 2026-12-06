@@ -1,0 +1,240 @@
+{
+  "name": "qa-edit-history",
+  "role": "user",
+  "viewport": "1280",
+  "theme": "warm",
+  "path": "/qa/questions/1",
+  "selector": ".qa-history-overlay",
+  "pre_url": "/qa/questions/1",
+  "pre_view": "qaView",
+  "opener": "button[onclick*=\"showQaEditHistory\"]",
+  "status": "probed",
+  "aria": {
+    "root_role": "dialog",
+    "root_modal": "true",
+    "effective_role": "dialog",
+    "effective_modal": "true",
+    "name": "编辑历史 · 回答"
+  },
+  "focus_in": true,
+  "focus_in_element": {
+    "tag": "BUTTON",
+    "id": "",
+    "classes": "modal-close",
+    "text": "✕",
+    "path": "html > body.home-layout-compact.footer-pushed > div.modal-overlay.qa-history-overlay > div.modal-card.qa-history-card > button.modal-close"
+  },
+  "trap": {
+    "escaped": false,
+    "first_outside": null,
+    "presses": [
+      {
+        "i": 1,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "modal-close",
+          "text": "✕",
+          "path": "html > body.home-layout-compact.footer-pushed > div.modal-overlay.qa-history-overlay > div.modal-card.qa-history-card > button.modal-close"
+        }
+      },
+      {
+        "i": 2,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "modal-close",
+          "text": "✕",
+          "path": "html > body.home-layout-compact.footer-pushed > div.modal-overlay.qa-history-overlay > div.modal-card.qa-history-card > button.modal-close"
+        }
+      },
+      {
+        "i": 3,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "modal-close",
+          "text": "✕",
+          "path": "html > body.home-layout-compact.footer-pushed > div.modal-overlay.qa-history-overlay > div.modal-card.qa-history-card > button.modal-close"
+        }
+      },
+      {
+        "i": 4,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "modal-close",
+          "text": "✕",
+          "path": "html > body.home-layout-compact.footer-pushed > div.modal-overlay.qa-history-overlay > div.modal-card.qa-history-card > button.modal-close"
+        }
+      },
+      {
+        "i": 5,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "modal-close",
+          "text": "✕",
+          "path": "html > body.home-layout-compact.footer-pushed > div.modal-overlay.qa-history-overlay > div.modal-card.qa-history-card > button.modal-close"
+        }
+      },
+      {
+        "i": 6,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "modal-close",
+          "text": "✕",
+          "path": "html > body.home-layout-compact.footer-pushed > div.modal-overlay.qa-history-overlay > div.modal-card.qa-history-card > button.modal-close"
+        }
+      },
+      {
+        "i": 7,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "modal-close",
+          "text": "✕",
+          "path": "html > body.home-layout-compact.footer-pushed > div.modal-overlay.qa-history-overlay > div.modal-card.qa-history-card > button.modal-close"
+        }
+      },
+      {
+        "i": 8,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "modal-close",
+          "text": "✕",
+          "path": "html > body.home-layout-compact.footer-pushed > div.modal-overlay.qa-history-overlay > div.modal-card.qa-history-card > button.modal-close"
+        }
+      },
+      {
+        "i": 9,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "modal-close",
+          "text": "✕",
+          "path": "html > body.home-layout-compact.footer-pushed > div.modal-overlay.qa-history-overlay > div.modal-card.qa-history-card > button.modal-close"
+        }
+      },
+      {
+        "i": 10,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "modal-close",
+          "text": "✕",
+          "path": "html > body.home-layout-compact.footer-pushed > div.modal-overlay.qa-history-overlay > div.modal-card.qa-history-card > button.modal-close"
+        }
+      },
+      {
+        "i": 11,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "modal-close",
+          "text": "✕",
+          "path": "html > body.home-layout-compact.footer-pushed > div.modal-overlay.qa-history-overlay > div.modal-card.qa-history-card > button.modal-close"
+        }
+      },
+      {
+        "i": 12,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "modal-close",
+          "text": "✕",
+          "path": "html > body.home-layout-compact.footer-pushed > div.modal-overlay.qa-history-overlay > div.modal-card.qa-history-card > button.modal-close"
+        }
+      },
+      {
+        "i": 13,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "modal-close",
+          "text": "✕",
+          "path": "html > body.home-layout-compact.footer-pushed > div.modal-overlay.qa-history-overlay > div.modal-card.qa-history-card > button.modal-close"
+        }
+      },
+      {
+        "i": 14,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "modal-close",
+          "text": "✕",
+          "path": "html > body.home-layout-compact.footer-pushed > div.modal-overlay.qa-history-overlay > div.modal-card.qa-history-card > button.modal-close"
+        }
+      },
+      {
+        "i": 15,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "modal-close",
+          "text": "✕",
+          "path": "html > body.home-layout-compact.footer-pushed > div.modal-overlay.qa-history-overlay > div.modal-card.qa-history-card > button.modal-close"
+        }
+      }
+    ]
+  },
+  "scroll_lock": {
+    "body_overflow": "hidden",
+    "html_overflow": "visible",
+    "body_position": "fixed",
+    "locked": true
+  },
+  "esc": {
+    "closed": true
+  },
+  "backdrop": {
+    "closed": false,
+    "point": [
+      8,
+      8
+    ]
+  },
+  "focus_return": {
+    "close_button": {
+      "ok": true,
+      "selector": "modal-close",
+      "x": 862,
+      "y": 320.484375
+    },
+    "active_after_close": {
+      "tag": "BODY",
+      "id": "",
+      "classes": "home-layout-compact footer-pushed",
+      "text": "跳到主要内容\n木铎星火\n→\n审\n首页\n我的课程\n全部课程\n问答区\n排行榜\n关于\n← 返回问题列表\n审计学导论怎么复习？\n审计学部\n课程学习\n硕士同学\n12-06",
+      "path": "html > body.home-layout-compact.footer-pushed"
+    },
+    "returned_to_opener": false
+  },
+  "back_btn": {
+    "before_url": "/qa/questions/1",
+    "mid_url": "/qa/questions/1",
+    "after_url": "/qa/questions/1",
+    "before_view": "qaView",
+    "after_view": "qaView",
+    "closed": false,
+    "url_unchanged": true,
+    "view_unchanged": true
+  }
+}

@@ -1,0 +1,240 @@
+{
+  "name": "nav-drawer",
+  "role": "user",
+  "viewport": "390",
+  "theme": "warm",
+  "path": "/",
+  "selector": "#navDrawer",
+  "pre_url": "/",
+  "pre_view": "homeView",
+  "opener": "#hlBurger",
+  "status": "probed",
+  "aria": {
+    "root_role": "dialog",
+    "root_modal": "true",
+    "effective_role": "dialog",
+    "effective_modal": "true",
+    "name": "导航"
+  },
+  "focus_in": true,
+  "focus_in_element": {
+    "tag": "BUTTON",
+    "id": "",
+    "classes": "notif-drawer-close",
+    "text": "✕",
+    "path": "main#mainContent.main-content > div#navDrawer.nav-drawer-overlay > nav.nav-drawer > div.notif-drawer-header > button.notif-drawer-close"
+  },
+  "trap": {
+    "escaped": false,
+    "first_outside": null,
+    "presses": [
+      {
+        "i": 1,
+        "inside": true,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "dm-item is-active",
+          "text": "首页",
+          "path": "main#mainContent.main-content > div#navDrawer.nav-drawer-overlay > nav.nav-drawer > div#navDrawerBody.nav-drawer-body > a.dm-item.is-active"
+        }
+      },
+      {
+        "i": 2,
+        "inside": true,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "dm-item",
+          "text": "我的课程",
+          "path": "main#mainContent.main-content > div#navDrawer.nav-drawer-overlay > nav.nav-drawer > div#navDrawerBody.nav-drawer-body > a.dm-item"
+        }
+      },
+      {
+        "i": 3,
+        "inside": true,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "dm-item",
+          "text": "全部课程",
+          "path": "main#mainContent.main-content > div#navDrawer.nav-drawer-overlay > nav.nav-drawer > div#navDrawerBody.nav-drawer-body > a.dm-item"
+        }
+      },
+      {
+        "i": 4,
+        "inside": true,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "dm-item",
+          "text": "问答区",
+          "path": "main#mainContent.main-content > div#navDrawer.nav-drawer-overlay > nav.nav-drawer > div#navDrawerBody.nav-drawer-body > a.dm-item"
+        }
+      },
+      {
+        "i": 5,
+        "inside": true,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "dm-item",
+          "text": "排行榜",
+          "path": "main#mainContent.main-content > div#navDrawer.nav-drawer-overlay > nav.nav-drawer > div#navDrawerBody.nav-drawer-body > a.dm-item"
+        }
+      },
+      {
+        "i": 6,
+        "inside": true,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "dm-item",
+          "text": "关于",
+          "path": "main#mainContent.main-content > div#navDrawer.nav-drawer-overlay > nav.nav-drawer > div#navDrawerBody.nav-drawer-body > a.dm-item"
+        }
+      },
+      {
+        "i": 7,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "notif-drawer-close",
+          "text": "✕",
+          "path": "main#mainContent.main-content > div#navDrawer.nav-drawer-overlay > nav.nav-drawer > div.notif-drawer-header > button.notif-drawer-close"
+        }
+      },
+      {
+        "i": 8,
+        "inside": true,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "dm-item is-active",
+          "text": "首页",
+          "path": "main#mainContent.main-content > div#navDrawer.nav-drawer-overlay > nav.nav-drawer > div#navDrawerBody.nav-drawer-body > a.dm-item.is-active"
+        }
+      },
+      {
+        "i": 9,
+        "inside": true,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "dm-item",
+          "text": "我的课程",
+          "path": "main#mainContent.main-content > div#navDrawer.nav-drawer-overlay > nav.nav-drawer > div#navDrawerBody.nav-drawer-body > a.dm-item"
+        }
+      },
+      {
+        "i": 10,
+        "inside": true,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "dm-item",
+          "text": "全部课程",
+          "path": "main#mainContent.main-content > div#navDrawer.nav-drawer-overlay > nav.nav-drawer > div#navDrawerBody.nav-drawer-body > a.dm-item"
+        }
+      },
+      {
+        "i": 11,
+        "inside": true,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "dm-item",
+          "text": "问答区",
+          "path": "main#mainContent.main-content > div#navDrawer.nav-drawer-overlay > nav.nav-drawer > div#navDrawerBody.nav-drawer-body > a.dm-item"
+        }
+      },
+      {
+        "i": 12,
+        "inside": true,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "dm-item",
+          "text": "排行榜",
+          "path": "main#mainContent.main-content > div#navDrawer.nav-drawer-overlay > nav.nav-drawer > div#navDrawerBody.nav-drawer-body > a.dm-item"
+        }
+      },
+      {
+        "i": 13,
+        "inside": true,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "dm-item",
+          "text": "关于",
+          "path": "main#mainContent.main-content > div#navDrawer.nav-drawer-overlay > nav.nav-drawer > div#navDrawerBody.nav-drawer-body > a.dm-item"
+        }
+      },
+      {
+        "i": 14,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "notif-drawer-close",
+          "text": "✕",
+          "path": "main#mainContent.main-content > div#navDrawer.nav-drawer-overlay > nav.nav-drawer > div.notif-drawer-header > button.notif-drawer-close"
+        }
+      },
+      {
+        "i": 15,
+        "inside": true,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "dm-item is-active",
+          "text": "首页",
+          "path": "main#mainContent.main-content > div#navDrawer.nav-drawer-overlay > nav.nav-drawer > div#navDrawerBody.nav-drawer-body > a.dm-item.is-active"
+        }
+      }
+    ]
+  },
+  "scroll_lock": {
+    "body_overflow": "hidden",
+    "html_overflow": "visible",
+    "body_position": "fixed",
+    "locked": true
+  },
+  "esc": {
+    "closed": true
+  },
+  "backdrop": {
+    "closed": false,
+    "point": [
+      8,
+      8
+    ]
+  },
+  "focus_return": {
+    "close_button": {
+      "ok": true,
+      "selector": "notif-drawer-close",
+      "x": 296.359375,
+      "y": 20
+    },
+    "active_after_close": {
+      "tag": "MAIN",
+      "id": "mainContent",
+      "classes": "main-content",
+      "text": "上传文件\n新建课程\n126 份共享资料\n1 个学院 / 学部目录\n0 个通识分类\n公告\n全部公告 →\n反馈问卷\n意见反馈\n一分钟填完，问题和建议都会被认真看到。",
+      "path": "html > body.home-layout-compact > div.page-layout > main#mainContent.main-content"
+    },
+    "returned_to_opener": false
+  },
+  "back_btn": {
+    "before_url": "/",
+    "mid_url": "/",
+    "after_url": "/",
+    "before_view": "homeView",
+    "after_view": "homeView",
+    "closed": true,
+    "url_unchanged": true,
+    "view_unchanged": true
+  }
+}

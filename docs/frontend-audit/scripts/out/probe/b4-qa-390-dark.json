@@ -1,0 +1,76 @@
+{
+  "view": "qa",
+  "path": "/qa",
+  "role": "user",
+  "viewport": "390",
+  "theme": "dark",
+  "slow": {
+    "state": {
+      "active_view": "homeView",
+      "text_sample": "跳到主要内容 → 上传文件 新建课程 — 份共享资料 — 个学院 / 学部目录 — 个通识分类 公告 全部公告 → 正在读取最新公告… 校园入口 正在读取入口… 为你推荐 查看更多 → 资料动态 按上传日期排列 更多 → 最近上传 下载榜 收藏榜 BNU Sparks 木铎星火 为爱发电的校内资源共享网站，致力于贯彻开源精神，抹平信息差。 开源社区 GitHub 仓库 提交 Issue 贡献指南 更新日志 意见反馈 关于 平台介绍 使用帮助 ♥ 资助我们 用户协议 隐私政策 © 2026 BNU Sparks · 木铎星火 · 资料共享 鲁ICP备2026040195号 鲁公网安备37172502372130号",
+      "markers": [
+        {
+          "sel": "[class*=skeleton]",
+          "cls": "h8-skeleton-card",
+          "text": ""
+        },
+        {
+          "sel": "[class*=loading]",
+          "cls": "compact-loading",
+          "text": "正在读取最新公告…"
+        }
+      ],
+      "blankish": false,
+      "scroll_height": 2359
+    },
+    "screenshot": "screenshots/b4/qa-slow-390-dark.png"
+  },
+  "error": {
+    "state": {
+      "active_view": "qaView",
+      "text_sample": "跳到主要内容 → 审 首页 / 问答区 问答区 课程、选课与校园生活中的问题 我要提问 加载失败 网络似乎不太顺畅 重试 © 2026 BNU Sparks · 鲁ICP备2026040195号",
+      "markers": [],
+      "blankish": false,
+      "scroll_height": 957
+    },
+    "screenshot": "screenshots/b4/qa-error-390-dark.png",
+    "dialogs": [],
+    "intercepted": [
+      "/api/accelerator/config/",
+      "/api/announcements/?limit=3",
+      "/api/auth/notifications/?count_only=1",
+      "/api/campus-links/",
+      "/api/courses/tree/",
+      "/api/group-qr/",
+      "/api/qa/config/",
+      "/api/qa/tags/",
+      "/api/recommendations/?limit=4",
+      "/api/stats/?limit=8"
+    ],
+    "main_apis": [
+      "/api/accelerator/config/",
+      "/api/group-qr/",
+      "/api/stats/",
+      "/api/campus-links/",
+      "/api/announcements/",
+      "/api/recommendations/",
+      "/api/courses/tree/",
+      "/api/auth/notifications/",
+      "/api/qa/config/",
+      "/api/qa/tags/",
+      "/api/qa/questions/"
+    ]
+  },
+  "offline": {
+    "state": {
+      "active_view": "qaView",
+      "text_sample": "跳到主要内容 → 审 首页 / 问答区 问答区 课程、选课与校园生活中的问题 我要提问 全部问题 · 4 默认排序 最新提问 热度 筛选 待审核回答的母问题 这个问题下保留一条待审核回答。 审计学部 课程学习 0 回答 总管理审计 12-06 这是一个标题特别长的问题用于验证问答列表和详情页在窄屏下是否会溢出或遮挡重要操作按钮 长正文内容用于验证段落间距、文本换行、中文标点挤压以及阅读宽度。长正文内容用于验证段落间距、文本换行、中文标点挤压以及阅读宽度。长正文内容用于验证段落间距、文本 审计学部 课程学习 0 回答 前端审计专用超长昵称长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长 12-06 零回答问题是怎样展示的？ 这是一个暂时没有回答的问题。 审计学部 课程学习 0 回答",
+      "markers": [],
+      "blankish": false,
+      "scroll_height": 986
+    },
+    "screenshot": "screenshots/b4/qa-offline-390-dark.png",
+    "dialogs": [],
+    "action_result": "qa action"
+  }
+}

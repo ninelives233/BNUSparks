@@ -1,0 +1,80 @@
+{
+  "view": "qa-question",
+  "path": "/qa/questions/1",
+  "role": "user",
+  "viewport": "1280",
+  "theme": "warm",
+  "slow": {
+    "state": {
+      "active_view": "homeView",
+      "text_sample": "跳到主要内容 木铎星火 → 首页 我的课程 全部课程 问答区 排行榜 管理后台 关于 首页 课程、资料与校园入口 上传文件 新建课程 — 份共享资料 — 个学院 / 学部目录 — 个通识分类 公告 全部公告 → 正在读取最新公告… 校园入口 正在读取入口… 为你推荐 查看更多 → 热门资料 按下载量排序 下载榜 收藏榜 完整榜单 → 最近上传 全站已审核资料 · 按上传日期 更多 → BNU Sparks 木铎星火 为爱发电的校内资源共享网站，致力于贯彻开源精神，抹平信息差。 开源社区 GitHub 仓库 提交 Issue 贡献指南 更新日志 意见反馈 关于 平台介绍 使用帮助 ♥ 资助我们 用户协议 隐私政策 © 2026 BNU Sparks · 木铎星火 · 资料共享 鲁ICP备202",
+      "markers": [
+        {
+          "sel": "[class*=skeleton]",
+          "cls": "h8-skeleton-card",
+          "text": ""
+        },
+        {
+          "sel": "[class*=loading]",
+          "cls": "compact-loading",
+          "text": "正在读取最新公告…"
+        }
+      ],
+      "blankish": false,
+      "scroll_height": 1462
+    },
+    "screenshot": "screenshots/b4/qa-question-slow-1280-warm.png"
+  },
+  "error": {
+    "state": {
+      "active_view": "qaView",
+      "text_sample": "跳到主要内容 木铎星火 → 审 首页 我的课程 全部课程 问答区 排行榜 关于 ← 返回问题列表 加载失败 网络似乎不太顺畅 重试 © 2026 BNU Sparks · 鲁ICP备2026040195号",
+      "markers": [],
+      "blankish": false,
+      "scroll_height": 913
+    },
+    "screenshot": "screenshots/b4/qa-question-error-1280-warm.png",
+    "dialogs": [],
+    "intercepted": [
+      "/api/accelerator/config/",
+      "/api/announcements/?limit=3",
+      "/api/auth/notifications/?count_only=1",
+      "/api/campus-links/",
+      "/api/courses/tree/",
+      "/api/group-qr/",
+      "/api/qa/questions/1/",
+      "/api/recommendations/?limit=4",
+      "/api/stats/?limit=8"
+    ],
+    "main_apis": [
+      "/api/accelerator/config/",
+      "/api/group-qr/",
+      "/api/campus-links/",
+      "/api/stats/",
+      "/api/announcements/",
+      "/api/recommendations/",
+      "/api/courses/tree/",
+      "/api/auth/notifications/",
+      "/api/qa/questions/1/",
+      "/api/qa/questions/1/view/"
+    ]
+  },
+  "offline": {
+    "state": {
+      "active_view": "qaView",
+      "text_sample": "跳到主要内容 木铎星火 → 审 首页 我的课程 全部课程 问答区 排行榜 关于 ← 返回问题列表 审计学导论怎么复习？ 审计学部 课程学习 硕士同学 12-06 浏览量 322 期末考试临近，想知道怎样安排复习顺序。 收藏 0 举报 3 个回答 写回答 审 审计同学 12-06 已采纳 先按章节整理错题，再回看讲义。 赞 3 收藏 0 举报 编辑 编辑历史 删除 审 审计同学 12-06 建议结合课程笔记做思维导图；这个回答包含更多文本，用来观察回答卡片的高度、间距与操作按钮排布。建议结合课程笔记做思维导图；这个回答包含更多文本，用来观察回答卡片的高度、间距与操作按钮排布。 赞 9 收藏 0 举报 编辑 编辑历史 删除 硕 硕士同学 12-06 可以把历年试卷按题型归类，最后两天集中复盘。 ",
+      "markers": [
+        {
+          "sel": "[class*=error]",
+          "cls": "tutorial-shell is-error",
+          "text": "教程暂时没加载出来，可以重试，或先看文字使用说明。 重试文字使用说明关闭"
+        }
+      ],
+      "blankish": false,
+      "scroll_height": 800
+    },
+    "screenshot": "screenshots/b4/qa-question-offline-1280-warm.png",
+    "dialogs": [],
+    "action_result": "question action"
+  }
+}

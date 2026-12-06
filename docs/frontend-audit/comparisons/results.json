@@ -1,0 +1,457 @@
+[
+  {
+    "id": "f1-course-dark",
+    "route": "/explorer/%E4%B8%93%E4%B8%9A%E8%AF%BE/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E9%99%A2/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E4%B8%93%E4%B8%9A/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E5%AF%BC%E8%AE%BA?course=AUDIT101",
+    "role": "user",
+    "vp": "390",
+    "theme": "dark",
+    "layers": [
+      "S"
+    ],
+    "problems": [],
+    "applied": {
+      "admin_tabs": true,
+      "h8": true,
+      "primary_button": true,
+      "proto_wall": false,
+      "dark": "dark"
+    },
+    "before_url": "/explorer/%E4%B8%93%E4%B8%9A%E8%AF%BE/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E9%99%A2/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E4%B8%93%E4%B8%9A/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E5%AF%BC%E8%AE%BA?course=AUDIT101",
+    "before_view": "explorerView",
+    "image": "comparisons/f1-course-dark.png"
+  },
+  {
+    "id": "f1-admin-search-dark",
+    "route": "/manage",
+    "role": "admin",
+    "vp": "1280",
+    "theme": "dark",
+    "layers": [
+      "S"
+    ],
+    "setup": "(async()=>{document.querySelector('.admin-tab[data-tab=\"users\"]')?.click(); for(let i=0;i<60&&!window.switchAdminUserSection;i++)await new Promise(r=>setTimeout(r,100)); if(!window.switchAdminUserSection)return 'switchAdminUserSection-missing'; switchAdminUserSection('users'); for(let i=0;i<60&&!document.querySelector('.admin-search-box');i++)await new Promise(r=>setTimeout(r,100)); return document.querySelector('.admin-search-box')?'users-list-ready':'users-list-timeout'})()",
+    "setup_wait": 500,
+    "problems": [],
+    "applied": {
+      "admin_tabs": true,
+      "h8": true,
+      "primary_button": true,
+      "proto_wall": false,
+      "dark": "dark"
+    },
+    "setup_result": "users-list-ready",
+    "before_url": "/manage",
+    "before_view": "homeView",
+    "image": "comparisons/f1-admin-search-dark.png"
+  },
+  {
+    "id": "f1-confirm-dark",
+    "route": "/manage",
+    "role": "admin",
+    "vp": "1280",
+    "theme": "dark",
+    "layers": [
+      "S"
+    ],
+    "setup": "(()=>{document.querySelector('.admin-tab[data-tab=\"placeholders\"]')?.click(); setTimeout(()=>{if(window.adminPlaceholderConfirm)adminPlaceholderConfirm('合成确认操作：用于本地前端审计截图',document.body)},500); return 'placeholders+confirm'})()",
+    "setup_wait": 1600,
+    "problems": [],
+    "applied": {
+      "admin_tabs": true,
+      "h8": true,
+      "primary_button": true,
+      "proto_wall": false,
+      "dark": "dark"
+    },
+    "setup_result": "placeholders+confirm",
+    "before_url": "/manage",
+    "before_view": "homeView",
+    "image": "comparisons/f1-confirm-dark.png"
+  },
+  {
+    "id": "f1-uploads-dark",
+    "route": "/uploads",
+    "role": "user",
+    "vp": "1280",
+    "theme": "dark",
+    "layers": [
+      "S"
+    ],
+    "problems": [],
+    "applied": {
+      "admin_tabs": true,
+      "h8": true,
+      "primary_button": false,
+      "proto_wall": false,
+      "dark": "dark"
+    },
+    "before_url": "/uploads",
+    "before_view": "myUploadsView",
+    "image": "comparisons/f1-uploads-dark.png"
+  },
+  {
+    "id": "f1-newcourse-dark",
+    "route": "/new-course",
+    "role": "user",
+    "vp": "390",
+    "theme": "dark",
+    "layers": [
+      "S"
+    ],
+    "setup": "(()=>{if(window.switchNewCourseType)switchNewCourseType('general'); return 'general-active'})()",
+    "problems": [],
+    "applied": {
+      "admin_tabs": true,
+      "h8": true,
+      "primary_button": false,
+      "proto_wall": false,
+      "dark": "dark"
+    },
+    "setup_result": "general-active",
+    "before_url": "/new-course",
+    "before_view": "newCourseView",
+    "image": "comparisons/f1-newcourse-dark.png"
+  },
+  {
+    "id": "f2-admin-1280",
+    "route": "/manage",
+    "role": "admin",
+    "vp": "1280",
+    "theme": "warm",
+    "layers": [
+      "S"
+    ],
+    "setup": "(()=>{document.querySelector('.admin-tab[data-tab=\"overview\"]')?.click(); return 'overview'})()",
+    "setup_wait": 1200,
+    "problems": [],
+    "applied": {
+      "admin_tabs": true,
+      "h8": true,
+      "primary_button": true,
+      "proto_wall": false,
+      "dark": "warm"
+    },
+    "setup_result": "overview",
+    "before_url": "/manage",
+    "before_view": "homeView",
+    "image": "comparisons/f2-admin-1280.png"
+  },
+  {
+    "id": "f2-admin-390",
+    "route": "/manage",
+    "role": "admin",
+    "vp": "390",
+    "theme": "warm",
+    "layers": [
+      "S"
+    ],
+    "setup": "(()=>{document.querySelector('.admin-tab[data-tab=\"overview\"]')?.click(); return 'overview'})()",
+    "setup_wait": 1200,
+    "problems": [],
+    "applied": {
+      "admin_tabs": true,
+      "h8": true,
+      "primary_button": true,
+      "proto_wall": false,
+      "dark": "warm"
+    },
+    "setup_result": "overview",
+    "before_url": "/manage",
+    "before_view": "homeView",
+    "image": "comparisons/f2-admin-390.png"
+  },
+  {
+    "id": "f3-home-guest-390",
+    "route": "/",
+    "role": "guest",
+    "vp": "390",
+    "theme": "warm",
+    "layers": [
+      "S"
+    ],
+    "home": true,
+    "problems": [],
+    "applied": {
+      "admin_tabs": true,
+      "h8": true,
+      "primary_button": false,
+      "proto_wall": false,
+      "dark": "warm"
+    },
+    "before_url": "/",
+    "before_view": "homeView",
+    "image": "comparisons/f3-home-guest-390.png"
+  },
+  {
+    "id": "f3-home-user-390-dark",
+    "route": "/",
+    "role": "user",
+    "vp": "390",
+    "theme": "dark",
+    "layers": [
+      "S"
+    ],
+    "home": true,
+    "problems": [],
+    "applied": {
+      "admin_tabs": true,
+      "h8": true,
+      "primary_button": false,
+      "proto_wall": false,
+      "dark": "dark"
+    },
+    "before_url": "/",
+    "before_view": "homeView",
+    "image": "comparisons/f3-home-user-390-dark.png"
+  },
+  {
+    "id": "s01-file-guest-1280",
+    "route": "/file/2",
+    "role": "guest",
+    "vp": "1280",
+    "theme": "warm",
+    "layers": [
+      "S",
+      "J:fileWall(2)"
+    ],
+    "problems": [],
+    "applied": {
+      "admin_tabs": true,
+      "h8": true,
+      "primary_button": false,
+      "proto_wall": true,
+      "dark": "warm"
+    },
+    "before_url": "/",
+    "before_view": "homeView",
+    "image": "comparisons/s01-file-guest-1280.png"
+  },
+  {
+    "id": "s01-file-guest-390",
+    "route": "/file/2",
+    "role": "guest",
+    "vp": "390",
+    "theme": "warm",
+    "layers": [
+      "S",
+      "J:fileWall(2)"
+    ],
+    "problems": [],
+    "applied": {
+      "admin_tabs": true,
+      "h8": true,
+      "primary_button": false,
+      "proto_wall": true,
+      "dark": "warm"
+    },
+    "before_url": "/",
+    "before_view": "homeView",
+    "image": "comparisons/s01-file-guest-390.png"
+  },
+  {
+    "id": "s11-campus-user",
+    "route": "/",
+    "role": "user",
+    "vp": "1280",
+    "theme": "warm",
+    "layers": [
+      "S",
+      "J:campusCopy()"
+    ],
+    "home": true,
+    "problems": [],
+    "applied": {
+      "admin_tabs": true,
+      "h8": true,
+      "primary_button": false,
+      "proto_wall": false,
+      "dark": "warm"
+    },
+    "before_url": "/",
+    "before_view": "homeView",
+    "image": "comparisons/s11-campus-user.png"
+  },
+  {
+    "id": "p1-home-guest-1280",
+    "route": "/",
+    "role": "guest",
+    "vp": "1280",
+    "theme": "warm",
+    "layers": [
+      "S",
+      "F"
+    ],
+    "home": true,
+    "problems": [],
+    "applied": {
+      "admin_tabs": true,
+      "h8": true,
+      "primary_button": false,
+      "proto_wall": false,
+      "dark": "warm"
+    },
+    "before_url": "/",
+    "before_view": "homeView",
+    "image": "comparisons/p1-home-guest-1280.png"
+  },
+  {
+    "id": "p1-home-user-1280",
+    "route": "/",
+    "role": "user",
+    "vp": "1280",
+    "theme": "warm",
+    "layers": [
+      "S",
+      "F"
+    ],
+    "home": true,
+    "problems": [],
+    "applied": {
+      "admin_tabs": true,
+      "h8": true,
+      "primary_button": false,
+      "proto_wall": false,
+      "dark": "warm"
+    },
+    "before_url": "/",
+    "before_view": "homeView",
+    "image": "comparisons/p1-home-user-1280.png"
+  },
+  {
+    "id": "p1-home-user-390",
+    "route": "/",
+    "role": "user",
+    "vp": "390",
+    "theme": "warm",
+    "layers": [
+      "S",
+      "F"
+    ],
+    "home": true,
+    "problems": [],
+    "applied": {
+      "admin_tabs": true,
+      "h8": true,
+      "primary_button": false,
+      "proto_wall": false,
+      "dark": "warm"
+    },
+    "before_url": "/",
+    "before_view": "homeView",
+    "image": "comparisons/p1-home-user-390.png"
+  },
+  {
+    "id": "p1-home-user-1280-dark",
+    "route": "/",
+    "role": "user",
+    "vp": "1280",
+    "theme": "dark",
+    "layers": [
+      "S",
+      "F"
+    ],
+    "home": true,
+    "problems": [],
+    "applied": {
+      "admin_tabs": true,
+      "h8": true,
+      "primary_button": false,
+      "proto_wall": false,
+      "dark": "dark"
+    },
+    "before_url": "/",
+    "before_view": "homeView",
+    "image": "comparisons/p1-home-user-1280-dark.png"
+  },
+  {
+    "id": "p2-course-1280",
+    "route": "/explorer/%E4%B8%93%E4%B8%9A%E8%AF%BE/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E9%99%A2/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E4%B8%93%E4%B8%9A/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E5%AF%BC%E8%AE%BA?course=AUDIT101",
+    "role": "user",
+    "vp": "1280",
+    "theme": "warm",
+    "layers": [
+      "S",
+      "F"
+    ],
+    "problems": [],
+    "applied": {
+      "admin_tabs": true,
+      "h8": true,
+      "primary_button": false,
+      "proto_wall": false,
+      "dark": "warm"
+    },
+    "before_url": "/explorer/%E4%B8%93%E4%B8%9A%E8%AF%BE/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E9%99%A2/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E4%B8%93%E4%B8%9A/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E5%AF%BC%E8%AE%BA?course=AUDIT101",
+    "before_view": "explorerView",
+    "image": "comparisons/p2-course-1280.png"
+  },
+  {
+    "id": "p2-upload-1280",
+    "route": "/upload",
+    "role": "user",
+    "vp": "1280",
+    "theme": "warm",
+    "layers": [
+      "S",
+      "F"
+    ],
+    "problems": [],
+    "applied": {
+      "admin_tabs": true,
+      "h8": true,
+      "primary_button": false,
+      "proto_wall": false,
+      "dark": "warm"
+    },
+    "before_url": "/upload",
+    "before_view": "uploadView",
+    "image": "comparisons/p2-upload-1280.png"
+  },
+  {
+    "id": "p2-profile-1280",
+    "route": "/profile",
+    "role": "user",
+    "vp": "1280",
+    "theme": "warm",
+    "layers": [
+      "S",
+      "F"
+    ],
+    "problems": [],
+    "applied": {
+      "admin_tabs": true,
+      "h8": true,
+      "primary_button": false,
+      "proto_wall": false,
+      "dark": "warm"
+    },
+    "before_url": "/profile",
+    "before_view": "profileView",
+    "image": "comparisons/p2-profile-1280.png"
+  },
+  {
+    "id": "p3-admin-overview-1280",
+    "route": "/manage",
+    "role": "admin",
+    "vp": "1280",
+    "theme": "warm",
+    "layers": [
+      "S",
+      "F"
+    ],
+    "setup": "(()=>{document.querySelector('.admin-tab[data-tab=\"overview\"]')?.click(); return 'overview'})()",
+    "setup_wait": 1200,
+    "problems": [],
+    "applied": {
+      "admin_tabs": true,
+      "h8": true,
+      "primary_button": true,
+      "proto_wall": false,
+      "dark": "warm"
+    },
+    "setup_result": "overview",
+    "before_url": "/manage",
+    "before_view": "homeView",
+    "image": "comparisons/p3-admin-overview-1280.png"
+  }
+]

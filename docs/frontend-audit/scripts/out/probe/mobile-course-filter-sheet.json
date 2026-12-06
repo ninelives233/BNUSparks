@@ -1,0 +1,240 @@
+{
+  "name": "mobile-course-filter-sheet",
+  "role": "user",
+  "viewport": "390",
+  "theme": "warm",
+  "path": "/explorer/%E4%B8%93%E4%B8%9A%E8%AF%BE/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E9%99%A2/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E4%B8%93%E4%B8%9A/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E5%AF%BC%E8%AE%BA?course=AUDIT101",
+  "selector": ".mf-sheet-overlay",
+  "pre_url": "/explorer/%E4%B8%93%E4%B8%9A%E8%AF%BE/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E9%99%A2/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E4%B8%93%E4%B8%9A/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E5%AF%BC%E8%AE%BA?course=AUDIT101",
+  "pre_view": "explorerView",
+  "opener": "#mobileFilterBtn",
+  "status": "probed",
+  "aria": {
+    "root_role": null,
+    "root_modal": null,
+    "effective_role": "dialog",
+    "effective_modal": "true",
+    "name": "筛选与排序"
+  },
+  "focus_in": true,
+  "focus_in_element": {
+    "tag": "BUTTON",
+    "id": "",
+    "classes": "mf-sheet-close",
+    "text": "关闭",
+    "path": "body.home-layout-compact.footer-pushed > div.mf-sheet-overlay > div.mf-sheet > div.mf-sheet-head > button.mf-sheet-close"
+  },
+  "trap": {
+    "escaped": false,
+    "first_outside": null,
+    "presses": [
+      {
+        "i": 1,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "mf-sheet-option",
+          "text": "全部类型",
+          "path": "body.home-layout-compact.footer-pushed > div.mf-sheet-overlay > div.mf-sheet > div#mfSheetTypeOpts.mf-sheet-options > button.mf-sheet-option"
+        }
+      },
+      {
+        "i": 2,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "mf-sheet-option",
+          "text": "课本",
+          "path": "body.home-layout-compact.footer-pushed > div.mf-sheet-overlay > div.mf-sheet > div#mfSheetTypeOpts.mf-sheet-options > button.mf-sheet-option"
+        }
+      },
+      {
+        "i": 3,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "mf-sheet-option",
+          "text": "习题",
+          "path": "body.home-layout-compact.footer-pushed > div.mf-sheet-overlay > div.mf-sheet > div#mfSheetTypeOpts.mf-sheet-options > button.mf-sheet-option"
+        }
+      },
+      {
+        "i": 4,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "mf-sheet-option",
+          "text": "真题",
+          "path": "body.home-layout-compact.footer-pushed > div.mf-sheet-overlay > div.mf-sheet > div#mfSheetTypeOpts.mf-sheet-options > button.mf-sheet-option"
+        }
+      },
+      {
+        "i": 5,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "mf-sheet-option",
+          "text": "课件",
+          "path": "body.home-layout-compact.footer-pushed > div.mf-sheet-overlay > div.mf-sheet > div#mfSheetTypeOpts.mf-sheet-options > button.mf-sheet-option"
+        }
+      },
+      {
+        "i": 6,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "mf-sheet-option",
+          "text": "笔记",
+          "path": "body.home-layout-compact.footer-pushed > div.mf-sheet-overlay > div.mf-sheet > div#mfSheetTypeOpts.mf-sheet-options > button.mf-sheet-option"
+        }
+      },
+      {
+        "i": 7,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "mf-sheet-option",
+          "text": "汇总",
+          "path": "body.home-layout-compact.footer-pushed > div.mf-sheet-overlay > div.mf-sheet > div#mfSheetTypeOpts.mf-sheet-options > button.mf-sheet-option"
+        }
+      },
+      {
+        "i": 8,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "mf-sheet-option",
+          "text": "其他",
+          "path": "body.home-layout-compact.footer-pushed > div.mf-sheet-overlay > div.mf-sheet > div#mfSheetTypeOpts.mf-sheet-options > button.mf-sheet-option"
+        }
+      },
+      {
+        "i": 9,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "mf-sheet-option",
+          "text": "最新上传",
+          "path": "body.home-layout-compact.footer-pushed > div.mf-sheet-overlay > div.mf-sheet > div#mfSheetSortOpts.mf-sheet-options > button.mf-sheet-option"
+        }
+      },
+      {
+        "i": 10,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "mf-sheet-option",
+          "text": "下载最多",
+          "path": "body.home-layout-compact.footer-pushed > div.mf-sheet-overlay > div.mf-sheet > div#mfSheetSortOpts.mf-sheet-options > button.mf-sheet-option"
+        }
+      },
+      {
+        "i": 11,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "mf-sheet-option",
+          "text": "收藏最多",
+          "path": "body.home-layout-compact.footer-pushed > div.mf-sheet-overlay > div.mf-sheet > div#mfSheetSortOpts.mf-sheet-options > button.mf-sheet-option"
+        }
+      },
+      {
+        "i": 12,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "mf-sheet-option",
+          "text": "任课教师",
+          "path": "body.home-layout-compact.footer-pushed > div.mf-sheet-overlay > div.mf-sheet > div#mfSheetSortOpts.mf-sheet-options > button.mf-sheet-option"
+        }
+      },
+      {
+        "i": 13,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "mf-sheet-btn mf-sheet-reset",
+          "text": "重置",
+          "path": "body.home-layout-compact.footer-pushed > div.mf-sheet-overlay > div.mf-sheet > div.mf-sheet-footer > button.mf-sheet-btn.mf-sheet-reset"
+        }
+      },
+      {
+        "i": 14,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "mf-sheet-btn mf-sheet-apply",
+          "text": "应用",
+          "path": "body.home-layout-compact.footer-pushed > div.mf-sheet-overlay > div.mf-sheet > div.mf-sheet-footer > button.mf-sheet-btn.mf-sheet-apply"
+        }
+      },
+      {
+        "i": 15,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "mf-sheet-close",
+          "text": "关闭",
+          "path": "body.home-layout-compact.footer-pushed > div.mf-sheet-overlay > div.mf-sheet > div.mf-sheet-head > button.mf-sheet-close"
+        }
+      }
+    ]
+  },
+  "scroll_lock": {
+    "body_overflow": "hidden",
+    "html_overflow": "visible",
+    "body_position": "fixed",
+    "locked": true
+  },
+  "esc": {
+    "closed": true
+  },
+  "backdrop": {
+    "closed": true,
+    "point": [
+      8,
+      8
+    ]
+  },
+  "focus_return": {
+    "close_button": {
+      "ok": true,
+      "selector": "mf-sheet-close",
+      "x": 336,
+      "y": 516.0625
+    },
+    "active_after_close": {
+      "tag": "BODY",
+      "id": "",
+      "classes": "home-layout-compact footer-pushed",
+      "text": "跳到主要内容\n→\n审\n首页\n/\n⋯\n/\n审计学导论\n审计学导论\n6 份资料\n＋ 上传资料\n全部类型 · 最新上传\n▾\n批量下载\nTXT\n待审核资料甲审核中\n20",
+      "path": "html > body.home-layout-compact.footer-pushed"
+    },
+    "returned_to_opener": false
+  },
+  "back_btn": {
+    "before_url": "/explorer/%E4%B8%93%E4%B8%9A%E8%AF%BE/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E9%99%A2/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E4%B8%93%E4%B8%9A/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E5%AF%BC%E8%AE%BA?course=AUDIT101",
+    "mid_url": "/explorer/%E4%B8%93%E4%B8%9A%E8%AF%BE/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E9%99%A2/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E4%B8%93%E4%B8%9A/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E5%AF%BC%E8%AE%BA?course=AUDIT101",
+    "after_url": "/explorer/%E4%B8%93%E4%B8%9A%E8%AF%BE/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E9%99%A2/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E4%B8%93%E4%B8%9A/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E5%AF%BC%E8%AE%BA?course=AUDIT101",
+    "before_view": "explorerView",
+    "after_view": "explorerView",
+    "closed": true,
+    "url_unchanged": true,
+    "view_unchanged": true
+  }
+}

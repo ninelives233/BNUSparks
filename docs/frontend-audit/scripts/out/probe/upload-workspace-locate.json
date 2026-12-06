@@ -1,0 +1,240 @@
+{
+  "name": "upload-workspace-locate",
+  "role": "user",
+  "viewport": "1280",
+  "theme": "warm",
+  "path": "/upload",
+  "selector": "#upTreeLocateOverlay",
+  "pre_url": "/upload",
+  "pre_view": "uploadView",
+  "opener": "#upLocateIdleBtn",
+  "status": "probed",
+  "aria": {
+    "root_role": "dialog",
+    "root_modal": "true",
+    "effective_role": "dialog",
+    "effective_modal": "true",
+    "name": "在课程树中精准定位"
+  },
+  "focus_in": true,
+  "focus_in_element": {
+    "tag": "INPUT",
+    "id": "upLocateSearchInput",
+    "classes": "up-input",
+    "text": "",
+    "path": "html > body.home-layout-compact.footer-pushed > div#upTreeLocateOverlay.modal-overlay > div.modal-dialog.up-tree-dialog > input#upLocateSearchInput.up-input"
+  },
+  "trap": {
+    "escaped": false,
+    "first_outside": null,
+    "presses": [
+      {
+        "i": 1,
+        "inside": true,
+        "active": {
+          "tag": "DIV",
+          "id": "",
+          "classes": "up-tree-node is-folder",
+          "text": "▸\n审计学院",
+          "path": "div#upTreeLocateOverlay.modal-overlay > div.modal-dialog.up-tree-dialog > div#upLocateTreeBox.up-tree-box > div.up-tree-group > div.up-tree-node.is-folder"
+        }
+      },
+      {
+        "i": 2,
+        "inside": true,
+        "active": {
+          "tag": "DIV",
+          "id": "",
+          "classes": "up-tree-node is-folder",
+          "text": "▸\n名字特别长的交叉学科与未来发展审计学院",
+          "path": "div#upTreeLocateOverlay.modal-overlay > div.modal-dialog.up-tree-dialog > div#upLocateTreeBox.up-tree-box > div.up-tree-group > div.up-tree-node.is-folder"
+        }
+      },
+      {
+        "i": 3,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "upLocateCancelBtn",
+          "classes": "up-btn-ghost",
+          "text": "关闭",
+          "path": "body.home-layout-compact.footer-pushed > div#upTreeLocateOverlay.modal-overlay > div.modal-dialog.up-tree-dialog > div.lp-actions > button#upLocateCancelBtn.up-btn-ghost"
+        }
+      },
+      {
+        "i": 4,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "upLocateCloseBtn",
+          "classes": "modal-close",
+          "text": "✕",
+          "path": "body.home-layout-compact.footer-pushed > div#upTreeLocateOverlay.modal-overlay > div.modal-dialog.up-tree-dialog > div.modal-header > button#upLocateCloseBtn.modal-close"
+        }
+      },
+      {
+        "i": 5,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "up-tree-tab is-active",
+          "text": "专业课",
+          "path": "body.home-layout-compact.footer-pushed > div#upTreeLocateOverlay.modal-overlay > div.modal-dialog.up-tree-dialog > div.up-tree-tabs > button.up-tree-tab.is-active"
+        }
+      },
+      {
+        "i": 6,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "up-tree-tab",
+          "text": "通识课",
+          "path": "body.home-layout-compact.footer-pushed > div#upTreeLocateOverlay.modal-overlay > div.modal-dialog.up-tree-dialog > div.up-tree-tabs > button.up-tree-tab"
+        }
+      },
+      {
+        "i": 7,
+        "inside": true,
+        "active": {
+          "tag": "INPUT",
+          "id": "upLocateSearchInput",
+          "classes": "up-input",
+          "text": "",
+          "path": "html > body.home-layout-compact.footer-pushed > div#upTreeLocateOverlay.modal-overlay > div.modal-dialog.up-tree-dialog > input#upLocateSearchInput.up-input"
+        }
+      },
+      {
+        "i": 8,
+        "inside": true,
+        "active": {
+          "tag": "DIV",
+          "id": "",
+          "classes": "up-tree-node is-folder",
+          "text": "▸\n审计学院",
+          "path": "div#upTreeLocateOverlay.modal-overlay > div.modal-dialog.up-tree-dialog > div#upLocateTreeBox.up-tree-box > div.up-tree-group > div.up-tree-node.is-folder"
+        }
+      },
+      {
+        "i": 9,
+        "inside": true,
+        "active": {
+          "tag": "DIV",
+          "id": "",
+          "classes": "up-tree-node is-folder",
+          "text": "▸\n名字特别长的交叉学科与未来发展审计学院",
+          "path": "div#upTreeLocateOverlay.modal-overlay > div.modal-dialog.up-tree-dialog > div#upLocateTreeBox.up-tree-box > div.up-tree-group > div.up-tree-node.is-folder"
+        }
+      },
+      {
+        "i": 10,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "upLocateCancelBtn",
+          "classes": "up-btn-ghost",
+          "text": "关闭",
+          "path": "body.home-layout-compact.footer-pushed > div#upTreeLocateOverlay.modal-overlay > div.modal-dialog.up-tree-dialog > div.lp-actions > button#upLocateCancelBtn.up-btn-ghost"
+        }
+      },
+      {
+        "i": 11,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "upLocateCloseBtn",
+          "classes": "modal-close",
+          "text": "✕",
+          "path": "body.home-layout-compact.footer-pushed > div#upTreeLocateOverlay.modal-overlay > div.modal-dialog.up-tree-dialog > div.modal-header > button#upLocateCloseBtn.modal-close"
+        }
+      },
+      {
+        "i": 12,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "up-tree-tab is-active",
+          "text": "专业课",
+          "path": "body.home-layout-compact.footer-pushed > div#upTreeLocateOverlay.modal-overlay > div.modal-dialog.up-tree-dialog > div.up-tree-tabs > button.up-tree-tab.is-active"
+        }
+      },
+      {
+        "i": 13,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "up-tree-tab",
+          "text": "通识课",
+          "path": "body.home-layout-compact.footer-pushed > div#upTreeLocateOverlay.modal-overlay > div.modal-dialog.up-tree-dialog > div.up-tree-tabs > button.up-tree-tab"
+        }
+      },
+      {
+        "i": 14,
+        "inside": true,
+        "active": {
+          "tag": "INPUT",
+          "id": "upLocateSearchInput",
+          "classes": "up-input",
+          "text": "",
+          "path": "html > body.home-layout-compact.footer-pushed > div#upTreeLocateOverlay.modal-overlay > div.modal-dialog.up-tree-dialog > input#upLocateSearchInput.up-input"
+        }
+      },
+      {
+        "i": 15,
+        "inside": true,
+        "active": {
+          "tag": "DIV",
+          "id": "",
+          "classes": "up-tree-node is-folder",
+          "text": "▸\n审计学院",
+          "path": "div#upTreeLocateOverlay.modal-overlay > div.modal-dialog.up-tree-dialog > div#upLocateTreeBox.up-tree-box > div.up-tree-group > div.up-tree-node.is-folder"
+        }
+      }
+    ]
+  },
+  "scroll_lock": {
+    "body_overflow": "hidden",
+    "html_overflow": "visible",
+    "body_position": "fixed",
+    "locked": true
+  },
+  "esc": {
+    "closed": true
+  },
+  "backdrop": {
+    "closed": true,
+    "point": [
+      8,
+      8
+    ]
+  },
+  "focus_return": {
+    "close_button": {
+      "ok": true,
+      "selector": "modal-close",
+      "x": 1222,
+      "y": 14
+    },
+    "active_after_close": {
+      "tag": "BODY",
+      "id": "",
+      "classes": "home-layout-compact footer-pushed",
+      "text": "跳到主要内容\n木铎星火\n→\n审\n首页\n我的课程\n全部课程\n问答区\n排行榜\n关于\n首页\n/\n上传资料\n木铎星火 · 课程资料汇集\n上传课程资料\n\n当前可见目录：通",
+      "path": "html > body.home-layout-compact.footer-pushed"
+    },
+    "returned_to_opener": false
+  },
+  "back_btn": {
+    "before_url": "/upload",
+    "mid_url": "/upload",
+    "after_url": "/",
+    "before_view": "uploadView",
+    "after_view": "homeView",
+    "closed": true,
+    "url_unchanged": false,
+    "view_unchanged": false
+  }
+}

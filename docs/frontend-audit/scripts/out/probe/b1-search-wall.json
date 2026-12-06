@@ -1,0 +1,71 @@
+{
+  "id": "b1-search-wall",
+  "initial": {
+    "wall": "modal:loginModal",
+    "open_ids": [
+      "loginModal"
+    ],
+    "active_view": "searchView",
+    "url": "/search?q=%E5%AE%A1%E8%AE%A1",
+    "body_sample": "跳到主要内容 木铎星火 → 外观 登录 首页 全部课程 问答区 排行榜 关于 首页 / 搜索 「审计」的搜索结果 全部 课程 … 资料 … 问答 … <svg class=\"ui-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#ui-icon-lock\"></use></svg> 登录后搜索 登录后可搜索课程、资料与问答内容 登录 © 2026 BNU Sparks · 鲁ICP备2026040195号 ✕ 登录 学号 @mail.bnu.edu.cn @bnu.edu.cn 学生邮箱后缀一般为 @mail.bnu.edu.cn，登录前请核对后缀是否正确 密码 记住我（30天免登录） 登录 还没有账号？注册 · 忘记密码？"
+  },
+  "action_error": null,
+  "before_wall": {
+    "wall": "modal:loginModal",
+    "open_ids": [
+      "loginModal"
+    ],
+    "active_view": "searchView",
+    "url": "/search?q=%E5%AE%A1%E8%AE%A1",
+    "body_sample": "跳到主要内容 木铎星火 → 外观 登录 首页 全部课程 问答区 排行榜 关于 首页 / 搜索 「审计」的搜索结果 全部 课程 … 资料 … 问答 … <svg class=\"ui-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#ui-icon-lock\"></use></svg> 登录后搜索 登录后可搜索课程、资料与问答内容 登录 © 2026 BNU Sparks · 鲁ICP备2026040195号 ✕ 登录 学号 @mail.bnu.edu.cn @bnu.edu.cn 学生邮箱后缀一般为 @mail.bnu.edu.cn，登录前请核对后缀是否正确 密码 记住我（30天免登录） 登录 还没有账号？注册 · 忘记密码？"
+  },
+  "wall_screenshot": "screenshots/b1/b1-search-wall-wall.png",
+  "login": {
+    "attempted": true,
+    "error": "",
+    "logged_in": true
+  },
+  "after": {
+    "wall": "none-or-inline",
+    "open_ids": [],
+    "active_view": "searchView",
+    "url": "/search?q=%E5%AE%A1%E8%AE%A1",
+    "body_sample": "跳到主要内容 木铎星火 → 审 首页 我的课程 全部课程 问答区 排行榜 关于 首页 / 搜索 「审计」的搜索结果 全部 课程 3 资料 126 问答 1 课程 3 审计学导论 专业课 AUDIT101 审计学院 5 份资料 → 大学审计通识 通识课 AUDITGEN 暂无资料 → 超长名称审计课程长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长 专业课 AUDITLONG 审计学院 暂无资料 → 资料 126 查看全部 126 份资料 分页压力测试资料第 120 号 合成描述：用于排版、溢出、分页、对比度与焦点可见性审计。 其他 TXT 分页测试课程 命中教师：姓名特别特别长的审计课程任课教师 12-06 → 分页压力测试资料第 119 号 合成描述：用于排版、溢出、分页、对比度与焦点可见性审计。 真题 TXT 分页测试课程 命中教师：审计教师 12-06 → 分页压力测试资料第 118 号 合成描述：用于排版、溢出、分页、对比度与焦点可见性审计。 课件 TXT 分页测试课程 命中教师：审计教师 12-06 → 查看全部 126 份资料 问答 1 审计学导论"
+  },
+  "api_requests_after_action": [
+    "/api/auth/login/",
+    "/api/auth/tutorial/",
+    "/api/courses/tree/",
+    "/api/search/?v=2&type=course&q=%E5%AE%A1%E8%AE%A1&page=1&page_size=3",
+    "/api/search/?v=2&type=material&q=%E5%AE%A1%E8%AE%A1&page=1&page_size=3",
+    "/api/qa/search/?v=2&q=%E5%AE%A1%E8%AE%A1&page=1&pageSize=2"
+  ],
+  "downloads": [],
+  "resumed_heuristic": true,
+  "after_screenshot": "screenshots/b1/b1-search-wall-after.png",
+  "dismissal": {
+    "before": {
+      "wall": "modal:loginModal",
+      "open_ids": [
+        "loginModal"
+      ],
+      "active_view": "searchView",
+      "url": "/search?q=%E5%AE%A1%E8%AE%A1",
+      "body_sample": "跳到主要内容 木铎星火 → 外观 登录 首页 全部课程 问答区 排行榜 关于 首页 / 搜索 「审计」的搜索结果 全部 课程 … 资料 … 问答 … <svg class=\"ui-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#ui-icon-lock\"></use></svg> 登录后搜索 登录后可搜索课程、资料与问答内容 登录 © 2026 BNU Sparks · 鲁ICP备2026040195号 ✕ 登录 学号 @mail.bnu.edu.cn @bnu.edu.cn 学生邮箱后缀一般为 @mail.bnu.edu.cn，登录前请核对后缀是否正确 密码 记住我（30天免登录） 登录 还没有账号？注册 · 忘记密码？"
+    },
+    "after_escape": {
+      "wall": "none-or-inline",
+      "open_ids": [],
+      "active_view": "searchView",
+      "url": "/search?q=%E5%AE%A1%E8%AE%A1",
+      "body_sample": "跳到主要内容 木铎星火 → 外观 登录 首页 全部课程 问答区 排行榜 关于 首页 / 搜索 「审计」的搜索结果 全部 课程 … 资料 … 问答 … <svg class=\"ui-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#ui-icon-lock\"></use></svg> 登录后搜索 登录后可搜索课程、资料与问答内容 登录 © 2026 BNU Sparks · 鲁ICP备2026040195号"
+    },
+    "after_close": {
+      "wall": "none-or-inline",
+      "open_ids": [],
+      "active_view": "searchView",
+      "url": "/search?q=%E5%AE%A1%E8%AE%A1",
+      "body_sample": "跳到主要内容 木铎星火 → 外观 登录 首页 全部课程 问答区 排行榜 关于 首页 / 搜索 「审计」的搜索结果 全部 课程 … 资料 … 问答 … <svg class=\"ui-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#ui-icon-lock\"></use></svg> 登录后搜索 登录后可搜索课程、资料与问答内容 登录 © 2026 BNU Sparks · 鲁ICP备2026040195号"
+    }
+  }
+}

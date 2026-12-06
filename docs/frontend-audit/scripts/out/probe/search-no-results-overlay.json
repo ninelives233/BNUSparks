@@ -1,0 +1,10 @@
+{
+  "name": "search-no-results-overlay",
+  "role": "guest",
+  "viewport": "1280",
+  "theme": "warm",
+  "path": "/search?q=zzzz-no-results",
+  "selector": ".search-overlay",
+  "status": "unreachable",
+  "reason": "no overlay found/specified for zero search results; the route renders an in-page empty state"
+}

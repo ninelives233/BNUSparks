@@ -1,0 +1,249 @@
+{
+  "name": "admin-reassign-dialog",
+  "role": "admin",
+  "viewport": "1280",
+  "theme": "warm",
+  "path": "/manage",
+  "selector": ".reassign-overlay",
+  "pre_url": "/manage",
+  "pre_view": "homeView",
+  "opener": "button[onclick*=\"showReassignDialog\"]",
+  "status": "probed",
+  "aria": {
+    "root_role": null,
+    "root_modal": null,
+    "effective_role": null,
+    "effective_modal": null,
+    "name": "指派审核人"
+  },
+  "focus_in": false,
+  "focus_in_element": {
+    "tag": "BODY",
+    "id": "",
+    "classes": "home-layout-compact footer-pushed",
+    "text": "跳到主要内容\n木铎星火\n→\n总\n首页\n我的课程\n全部课程\n问答区\n排行榜\n管理后台\n关于\n概览\n待审核\n审核历史\n删除记录\n操作记录\n举报记录\n论坛记录\n用户管",
+    "path": "html > body.home-layout-compact.footer-pushed"
+  },
+  "trap": {
+    "escaped": true,
+    "first_outside": {
+      "press": 1,
+      "active": {
+        "tag": "A",
+        "id": "",
+        "classes": "skip-link",
+        "text": "跳到主要内容",
+        "path": "html > body.home-layout-compact.footer-pushed > a.skip-link"
+      }
+    },
+    "presses": [
+      {
+        "i": 1,
+        "inside": false,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "skip-link",
+          "text": "跳到主要内容",
+          "path": "html > body.home-layout-compact.footer-pushed > a.skip-link"
+        }
+      },
+      {
+        "i": 2,
+        "inside": false,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "header-logo-area",
+          "text": "木铎星火",
+          "path": "html > body.home-layout-compact.footer-pushed > header#siteHeader.site-header > div.header-inner > a.header-logo-area"
+        }
+      },
+      {
+        "i": 3,
+        "inside": false,
+        "active": {
+          "tag": "INPUT",
+          "id": "",
+          "classes": "",
+          "text": "搜索课程、资料或课程代码",
+          "path": "header#siteHeader.site-header > div.header-inner > div.search-hero-wrap > div.search-box > input"
+        }
+      },
+      {
+        "i": 4,
+        "inside": false,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "",
+          "text": "→",
+          "path": "header#siteHeader.site-header > div.header-inner > div.search-hero-wrap > div.search-box > button"
+        }
+      },
+      {
+        "i": 5,
+        "inside": false,
+        "active": {
+          "tag": "BUTTON",
+          "id": "userAvatarTrigger",
+          "classes": "user-avatar-trigger",
+          "text": "总",
+          "path": "body.home-layout-compact.footer-pushed > header#siteHeader.site-header > div.header-inner > div#headerLogin.header-login > button#userAvatarTrigger.user-avatar-trigger"
+        }
+      },
+      {
+        "i": 6,
+        "inside": false,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "",
+          "text": "首页",
+          "path": "html > body.home-layout-compact.footer-pushed > div.page-layout > nav.side-nav > a"
+        }
+      },
+      {
+        "i": 7,
+        "inside": false,
+        "active": {
+          "tag": "A",
+          "id": "sideTimetableLink",
+          "classes": "",
+          "text": "我的课程",
+          "path": "html > body.home-layout-compact.footer-pushed > div.page-layout > nav.side-nav > a#sideTimetableLink"
+        }
+      },
+      {
+        "i": 8,
+        "inside": false,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "",
+          "text": "全部课程",
+          "path": "html > body.home-layout-compact.footer-pushed > div.page-layout > nav.side-nav > a"
+        }
+      },
+      {
+        "i": 9,
+        "inside": false,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "",
+          "text": "问答区",
+          "path": "html > body.home-layout-compact.footer-pushed > div.page-layout > nav.side-nav > a"
+        }
+      },
+      {
+        "i": 10,
+        "inside": false,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "",
+          "text": "排行榜",
+          "path": "html > body.home-layout-compact.footer-pushed > div.page-layout > nav.side-nav > a"
+        }
+      },
+      {
+        "i": 11,
+        "inside": false,
+        "active": {
+          "tag": "A",
+          "id": "sideAdminLink",
+          "classes": "active",
+          "text": "管理后台",
+          "path": "html > body.home-layout-compact.footer-pushed > div.page-layout > nav.side-nav > a#sideAdminLink.active"
+        }
+      },
+      {
+        "i": 12,
+        "inside": false,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "sn-spacer",
+          "text": "关于",
+          "path": "html > body.home-layout-compact.footer-pushed > div.page-layout > nav.side-nav > a.sn-spacer"
+        }
+      },
+      {
+        "i": 13,
+        "inside": false,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-tab",
+          "text": "概览",
+          "path": "main#mainContent.main-content > div#adminView.view-section > div.admin-panel > div.admin-tabs > button.admin-tab"
+        }
+      },
+      {
+        "i": 14,
+        "inside": false,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-tab active",
+          "text": "待审核",
+          "path": "main#mainContent.main-content > div#adminView.view-section > div.admin-panel > div.admin-tabs > button.admin-tab.active"
+        }
+      },
+      {
+        "i": 15,
+        "inside": false,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-tab",
+          "text": "审核历史",
+          "path": "main#mainContent.main-content > div#adminView.view-section > div.admin-panel > div.admin-tabs > button.admin-tab"
+        }
+      }
+    ]
+  },
+  "scroll_lock": {
+    "body_overflow": "hidden",
+    "html_overflow": "visible",
+    "body_position": "fixed",
+    "locked": true
+  },
+  "esc": {
+    "closed": false
+  },
+  "backdrop": {
+    "closed": true,
+    "point": [
+      8,
+      8
+    ]
+  },
+  "focus_return": {
+    "close_button": {
+      "ok": true,
+      "selector": "admin-btn admin-btn-secondary",
+      "x": 788.796875,
+      "y": 446.03125
+    },
+    "active_after_close": {
+      "tag": "BODY",
+      "id": "",
+      "classes": "home-layout-compact footer-pushed",
+      "text": "跳到主要内容\n木铎星火\n→\n总\n首页\n我的课程\n全部课程\n问答区\n排行榜\n管理后台\n关于\n概览\n待审核\n审核历史\n删除记录\n操作记录\n举报记录\n论坛记录\n用户管",
+      "path": "html > body.home-layout-compact.footer-pushed"
+    },
+    "returned_to_opener": false
+  },
+  "back_btn": {
+    "before_url": "/manage",
+    "mid_url": "/manage",
+    "after_url": "/",
+    "before_view": "homeView",
+    "after_view": "homeView",
+    "closed": true,
+    "url_unchanged": false,
+    "view_unchanged": true
+  }
+}

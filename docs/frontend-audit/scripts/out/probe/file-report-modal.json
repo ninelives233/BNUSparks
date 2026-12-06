@@ -1,0 +1,249 @@
+{
+  "name": "file-report-modal",
+  "role": "user",
+  "viewport": "1280",
+  "theme": "warm",
+  "path": "/file/260",
+  "selector": ".report-overlay",
+  "pre_url": "/file/260",
+  "pre_view": "fileDetailView",
+  "opener": "#fdRepBtn",
+  "status": "probed",
+  "aria": {
+    "root_role": null,
+    "root_modal": null,
+    "effective_role": "dialog",
+    "effective_modal": "true",
+    "name": "资料举报"
+  },
+  "focus_in": false,
+  "focus_in_element": {
+    "tag": "BODY",
+    "id": "",
+    "classes": "home-layout-compact",
+    "text": "跳到主要内容\n木铎星火\n→\n审\n首页\n我的课程\n全部课程\n问答区\n排行榜\n关于\n首页\n/\n专业课\n/\n审计学院\n/\n审计学专业\n/\n审计学导论\n/\n文件详情\n可",
+    "path": "html > body.home-layout-compact"
+  },
+  "trap": {
+    "escaped": true,
+    "first_outside": {
+      "press": 1,
+      "active": {
+        "tag": "A",
+        "id": "",
+        "classes": "skip-link",
+        "text": "跳到主要内容",
+        "path": "html > body.home-layout-compact > a.skip-link"
+      }
+    },
+    "presses": [
+      {
+        "i": 1,
+        "inside": false,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "skip-link",
+          "text": "跳到主要内容",
+          "path": "html > body.home-layout-compact > a.skip-link"
+        }
+      },
+      {
+        "i": 2,
+        "inside": false,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "header-logo-area",
+          "text": "木铎星火",
+          "path": "html > body.home-layout-compact > header#siteHeader.site-header > div.header-inner > a.header-logo-area"
+        }
+      },
+      {
+        "i": 3,
+        "inside": false,
+        "active": {
+          "tag": "INPUT",
+          "id": "",
+          "classes": "",
+          "text": "搜索课程、资料或课程代码",
+          "path": "header#siteHeader.site-header > div.header-inner > div.search-hero-wrap > div.search-box > input"
+        }
+      },
+      {
+        "i": 4,
+        "inside": false,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "",
+          "text": "→",
+          "path": "header#siteHeader.site-header > div.header-inner > div.search-hero-wrap > div.search-box > button"
+        }
+      },
+      {
+        "i": 5,
+        "inside": false,
+        "active": {
+          "tag": "BUTTON",
+          "id": "userAvatarTrigger",
+          "classes": "user-avatar-trigger",
+          "text": "审",
+          "path": "body.home-layout-compact > header#siteHeader.site-header > div.header-inner > div#headerLogin.header-login > button#userAvatarTrigger.user-avatar-trigger"
+        }
+      },
+      {
+        "i": 6,
+        "inside": false,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "active",
+          "text": "首页",
+          "path": "html > body.home-layout-compact > div.page-layout > nav.side-nav > a.active"
+        }
+      },
+      {
+        "i": 7,
+        "inside": false,
+        "active": {
+          "tag": "A",
+          "id": "sideTimetableLink",
+          "classes": "",
+          "text": "我的课程",
+          "path": "html > body.home-layout-compact > div.page-layout > nav.side-nav > a#sideTimetableLink"
+        }
+      },
+      {
+        "i": 8,
+        "inside": false,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "",
+          "text": "全部课程",
+          "path": "html > body.home-layout-compact > div.page-layout > nav.side-nav > a"
+        }
+      },
+      {
+        "i": 9,
+        "inside": false,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "",
+          "text": "问答区",
+          "path": "html > body.home-layout-compact > div.page-layout > nav.side-nav > a"
+        }
+      },
+      {
+        "i": 10,
+        "inside": false,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "",
+          "text": "排行榜",
+          "path": "html > body.home-layout-compact > div.page-layout > nav.side-nav > a"
+        }
+      },
+      {
+        "i": 11,
+        "inside": false,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "sn-spacer",
+          "text": "关于",
+          "path": "html > body.home-layout-compact > div.page-layout > nav.side-nav > a.sn-spacer"
+        }
+      },
+      {
+        "i": 12,
+        "inside": false,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "fd-pen",
+          "text": "编辑",
+          "path": "div#fdLayout.fd-layout > div#fdInfoArea.fd-info-area > div.fd-title-area > h1#fdTitle.fd-title > button.fd-pen"
+        }
+      },
+      {
+        "i": 13,
+        "inside": false,
+        "active": {
+          "tag": "SELECT",
+          "id": "",
+          "classes": "fd-type-select",
+          "text": "课本\n习题\n真题\n课件\n笔记\n汇总\n其他",
+          "path": "div.fd-meta1 > div.fd-meta-row > span.fd-meta-item > span.fd-type-dropdown-wrap > select.fd-type-select"
+        }
+      },
+      {
+        "i": 14,
+        "inside": false,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "fd-pen",
+          "text": "编辑",
+          "path": "div#fdInfoArea.fd-info-area > div.fd-meta1 > div.fd-meta-row > span.fd-meta-item > button.fd-pen"
+        }
+      },
+      {
+        "i": 15,
+        "inside": false,
+        "active": {
+          "tag": "DIV",
+          "id": "",
+          "classes": "fdu-card",
+          "text": "审\n审计同学\n上传者",
+          "path": "div#fdLayout.fd-layout > div#fdInfoArea.fd-info-area > div.fd-social-area > div.fd-uploader-card > div.fdu-card"
+        }
+      }
+    ]
+  },
+  "scroll_lock": {
+    "body_overflow": "hidden",
+    "html_overflow": "visible",
+    "body_position": "fixed",
+    "locked": true
+  },
+  "esc": {
+    "closed": true
+  },
+  "backdrop": {
+    "closed": true,
+    "point": [
+      8,
+      8
+    ]
+  },
+  "focus_return": {
+    "close_button": {
+      "ok": true,
+      "selector": "rd-close",
+      "x": 872.796875,
+      "y": 57
+    },
+    "active_after_close": {
+      "tag": "BODY",
+      "id": "",
+      "classes": "home-layout-compact footer-pushed",
+      "text": "跳到主要内容\n木铎星火\n→\n审\n首页\n我的课程\n全部课程\n问答区\n排行榜\n关于\n首页\n/\n专业课\n/\n审计学院\n/\n审计学专业\n/\n审计学导论\n/\n文件详情\n可",
+      "path": "html > body.home-layout-compact.footer-pushed"
+    },
+    "returned_to_opener": false
+  },
+  "back_btn": {
+    "before_url": "/file/260",
+    "mid_url": "/file/260",
+    "after_url": "/file/260",
+    "before_view": "fileDetailView",
+    "after_view": "fileDetailView",
+    "closed": false,
+    "url_unchanged": true,
+    "view_unchanged": true
+  }
+}

@@ -1,0 +1,240 @@
+{
+  "name": "register",
+  "role": "guest",
+  "viewport": "1280",
+  "theme": "warm",
+  "path": "/",
+  "selector": "#registerModal",
+  "pre_url": "/",
+  "pre_view": "homeView",
+  "opener": "#loginModal a[onclick*=showRegister]",
+  "status": "probed",
+  "aria": {
+    "root_role": "dialog",
+    "root_modal": "true",
+    "effective_role": "dialog",
+    "effective_modal": "true",
+    "name": "注册"
+  },
+  "focus_in": true,
+  "focus_in_element": {
+    "tag": "INPUT",
+    "id": "regSid",
+    "classes": "mf-input mf-email-prefix",
+    "text": "",
+    "path": "div.modal-card > form#registerForm > div.mf-group > div.mf-email-wrap > input#regSid.mf-input.mf-email-prefix"
+  },
+  "trap": {
+    "escaped": false,
+    "first_outside": null,
+    "presses": [
+      {
+        "i": 1,
+        "inside": true,
+        "active": {
+          "tag": "SELECT",
+          "id": "regEmailSuffix",
+          "classes": "mf-email-suffix-select",
+          "text": "@mail.bnu.edu.cn\n@bnu.edu.cn",
+          "path": "div.modal-card > form#registerForm > div.mf-group > div.mf-email-wrap > select#regEmailSuffix.mf-email-suffix-select"
+        }
+      },
+      {
+        "i": 2,
+        "inside": true,
+        "active": {
+          "tag": "INPUT",
+          "id": "regNickname",
+          "classes": "mf-input",
+          "text": "",
+          "path": "div#registerModal.modal-overlay > div.modal-card > form#registerForm > div.mf-group > input#regNickname.mf-input"
+        }
+      },
+      {
+        "i": 3,
+        "inside": true,
+        "active": {
+          "tag": "SELECT",
+          "id": "regEducation",
+          "classes": "mf-input",
+          "text": "培养层次\n本科\n硕士\n博士\n其他",
+          "path": "div.modal-card > form#registerForm > div.mf-group > div.mf-ident-row > select#regEducation.mf-input"
+        }
+      },
+      {
+        "i": 4,
+        "inside": true,
+        "active": {
+          "tag": "SELECT",
+          "id": "regCollege",
+          "classes": "mf-input",
+          "text": "学院\n审计学院\n名字特别长的交叉学科与未来发展审计学院\n空数据学院\n其他",
+          "path": "div.modal-card > form#registerForm > div.mf-group > div.mf-ident-row > select#regCollege.mf-input"
+        }
+      },
+      {
+        "i": 5,
+        "inside": true,
+        "active": {
+          "tag": "INPUT",
+          "id": "regPassword",
+          "classes": "mf-input mf-pwd-input",
+          "text": "",
+          "path": "div.modal-card > form#registerForm > div.mf-group > div.mf-pwd-wrap > input#regPassword.mf-input.mf-pwd-input"
+        }
+      },
+      {
+        "i": 6,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "mf-pwd-toggle",
+          "text": "显示密码",
+          "path": "div.modal-card > form#registerForm > div.mf-group > div.mf-pwd-wrap > button.mf-pwd-toggle"
+        }
+      },
+      {
+        "i": 7,
+        "inside": true,
+        "active": {
+          "tag": "INPUT",
+          "id": "regPasswordConfirm",
+          "classes": "mf-input mf-pwd-input",
+          "text": "",
+          "path": "div.modal-card > form#registerForm > div.mf-group > div.mf-pwd-wrap > input#regPasswordConfirm.mf-input.mf-pwd-input"
+        }
+      },
+      {
+        "i": 8,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "mf-pwd-toggle",
+          "text": "显示密码",
+          "path": "div.modal-card > form#registerForm > div.mf-group > div.mf-pwd-wrap > button.mf-pwd-toggle"
+        }
+      },
+      {
+        "i": 9,
+        "inside": true,
+        "active": {
+          "tag": "INPUT",
+          "id": "regLegalConsent",
+          "classes": "",
+          "text": "on",
+          "path": "div#registerModal.modal-overlay > div.modal-card > form#registerForm > label.mf-remember.register-legal-consent > input#regLegalConsent"
+        }
+      },
+      {
+        "i": 10,
+        "inside": true,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "",
+          "text": "用户协议",
+          "path": "div.modal-card > form#registerForm > label.mf-remember.register-legal-consent > span > a"
+        }
+      },
+      {
+        "i": 11,
+        "inside": true,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "",
+          "text": "隐私政策",
+          "path": "div.modal-card > form#registerForm > label.mf-remember.register-legal-consent > span > a"
+        }
+      },
+      {
+        "i": 12,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "mf-btn",
+          "text": "注册",
+          "path": "body.home-layout-compact > div#registerModal.modal-overlay > div.modal-card > form#registerForm > button.mf-btn"
+        }
+      },
+      {
+        "i": 13,
+        "inside": true,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "",
+          "text": "登录",
+          "path": "div#registerModal.modal-overlay > div.modal-card > form#registerForm > p.mf-switch > a"
+        }
+      },
+      {
+        "i": 14,
+        "inside": true,
+        "active": {
+          "tag": "A",
+          "id": "",
+          "classes": "external-access-btn",
+          "text": "校外人员访问申请 →",
+          "path": "body.home-layout-compact > div#registerModal.modal-overlay > div.modal-card > div.external-access > a.external-access-btn"
+        }
+      },
+      {
+        "i": 15,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "modal-close",
+          "text": "✕",
+          "path": "html > body.home-layout-compact > div#registerModal.modal-overlay > div.modal-card > button.modal-close"
+        }
+      }
+    ]
+  },
+  "scroll_lock": {
+    "body_overflow": "hidden",
+    "html_overflow": "visible",
+    "body_position": "fixed",
+    "locked": true
+  },
+  "esc": {
+    "closed": true
+  },
+  "backdrop": {
+    "closed": false,
+    "point": [
+      8,
+      8
+    ]
+  },
+  "focus_return": {
+    "close_button": {
+      "ok": true,
+      "selector": "modal-close",
+      "x": 782,
+      "y": 74
+    },
+    "active_after_close": {
+      "tag": "BODY",
+      "id": "",
+      "classes": "home-layout-compact",
+      "text": "跳到主要内容\n木铎星火\n→\n外观\n登录\n首页\n全部课程\n问答区\n排行榜\n关于\n首页\n\n课程、资料与校园入口\n\n上传文件\n新建课程\n126 份共享资料\n1 个学院",
+      "path": "html > body.home-layout-compact"
+    },
+    "returned_to_opener": false
+  },
+  "back_btn": {
+    "before_url": "/",
+    "mid_url": "/",
+    "after_url": "/",
+    "before_view": "homeView",
+    "after_view": "homeView",
+    "closed": true,
+    "url_unchanged": true,
+    "view_unchanged": true
+  }
+}

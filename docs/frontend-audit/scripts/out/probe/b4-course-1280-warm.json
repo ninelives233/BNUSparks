@@ -1,0 +1,75 @@
+{
+  "view": "course",
+  "path": "/explorer/%E4%B8%93%E4%B8%9A%E8%AF%BE/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E9%99%A2/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E4%B8%93%E4%B8%9A/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E5%AF%BC%E8%AE%BA?course=AUDIT101",
+  "role": "user",
+  "viewport": "1280",
+  "theme": "warm",
+  "slow": {
+    "state": {
+      "active_view": "homeView",
+      "text_sample": "跳到主要内容 木铎星火 → 首页 我的课程 全部课程 问答区 排行榜 管理后台 关于 首页 课程、资料与校园入口 上传文件 新建课程 — 份共享资料 — 个学院 / 学部目录 — 个通识分类 公告 全部公告 → 正在读取最新公告… 校园入口 正在读取入口… 为你推荐 查看更多 → 热门资料 按下载量排序 下载榜 收藏榜 完整榜单 → 最近上传 全站已审核资料 · 按上传日期 更多 → BNU Sparks 木铎星火 为爱发电的校内资源共享网站，致力于贯彻开源精神，抹平信息差。 开源社区 GitHub 仓库 提交 Issue 贡献指南 更新日志 意见反馈 关于 平台介绍 使用帮助 ♥ 资助我们 用户协议 隐私政策 © 2026 BNU Sparks · 木铎星火 · 资料共享 鲁ICP备202",
+      "markers": [
+        {
+          "sel": "[class*=skeleton]",
+          "cls": "h8-skeleton-card",
+          "text": ""
+        },
+        {
+          "sel": "[class*=loading]",
+          "cls": "compact-loading",
+          "text": "正在读取最新公告…"
+        }
+      ],
+      "blankish": false,
+      "scroll_height": 1462
+    },
+    "screenshot": "screenshots/b4/course-slow-1280-warm.png"
+  },
+  "error": {
+    "state": {
+      "active_view": "explorerView",
+      "text_sample": "跳到主要内容 木铎星火 → 审 首页 我的课程 全部课程 问答区 排行榜 关于 首页 / 专业课 / 审计学院 / 审计学专业 / 审计学导论 审计学导论 — 资料列表 0 个文件 每页 10 15 20 条 类型 全部 全部 课本 习题 真题 课件 笔记 汇总 其他 排序 最新上传 最新上传 下载最多 收藏最多 任课教师 + 上传资料 批量下载 文件名 类型 大小 上传者 任课教师 收藏量 下载量 下载 暂无资料，欢迎上传 © 2026 BNU Sparks · 鲁ICP备2026040195号",
+      "markers": [],
+      "blankish": false,
+      "scroll_height": 913
+    },
+    "screenshot": "screenshots/b4/course-error-1280-warm.png",
+    "dialogs": [],
+    "intercepted": [
+      "/api/accelerator/config/",
+      "/api/announcements/?limit=3",
+      "/api/auth/notifications/?count_only=1",
+      "/api/campus-links/",
+      "/api/courses/AUDIT101/files/",
+      "/api/courses/tree/",
+      "/api/group-qr/",
+      "/api/recommendations/?limit=4",
+      "/api/stats/?limit=8",
+      "/api/user/course-favorites/"
+    ],
+    "main_apis": [
+      "/api/accelerator/config/",
+      "/api/group-qr/",
+      "/api/stats/",
+      "/api/announcements/",
+      "/api/campus-links/",
+      "/api/recommendations/",
+      "/api/courses/tree/",
+      "/api/auth/notifications/",
+      "/api/user/course-favorites/",
+      "/api/courses/AUDIT101/files/"
+    ]
+  },
+  "offline": {
+    "state": {
+      "active_view": "explorerView",
+      "text_sample": "跳到主要内容 木铎星火 → 审 首页 我的课程 全部课程 问答区 排行榜 关于 首页 / 专业课 / 审计学院 / 审计学专业 / 审计学导论 审计学导论 — 资料列表 6 个文件 每页 10 15 20 条 类型 全部 全部 课本 习题 真题 课件 笔记 汇总 其他 排序 最新上传 最新上传 下载最多 收藏最多 任课教师 + 上传资料 批量下载 文件名 类型 大小 上传者 任课教师 收藏量 下载量 下载 TXT 待审核资料甲 审核中 笔记 204 B 审计同学 姓名特别特别长的审计课程任课教师 0 0 下载 预览 TXT Unbroken English filename 笔记 225 B 硕士同学 审计教师 0 12345 下载 预览 TXT 超长中文文件名资料 其他 231 B 审计同",
+      "markers": [],
+      "blankish": false,
+      "scroll_height": 913
+    },
+    "screenshot": "screenshots/b4/course-offline-1280-warm.png",
+    "dialogs": [],
+    "action_result": "course action"
+  }
+}

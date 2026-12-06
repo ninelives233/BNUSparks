@@ -1,0 +1,44 @@
+{
+  "id": "b1-qa-answer-report",
+  "initial": {
+    "wall": "none-or-inline",
+    "open_ids": [],
+    "active_view": "qaView",
+    "url": "/qa/questions/1",
+    "body_sample": "跳到主要内容 木铎星火 → 外观 登录 首页 全部课程 问答区 排行榜 关于 ← 返回问题列表 审计学导论怎么复习？ 审计学部 课程学习 硕士同学 12-06 浏览量 322 期末考试临近，想知道怎样安排复习顺序。 收藏 0 举报 3 个回答 写回答 审 审计同学 12-06 已采纳 先按章节整理错题，再回看讲义。 赞 3 收藏 0 举报 审 审计同学 12-06 建议结合课程笔记做思维导图；这个回答包含更多文本，用来观察回答卡片的高度、间距与操作按钮排布。建议结合课程笔记做思维导图；这个回答包含更多文本，用来观察回答卡片的高度、间距与操作按钮排布。 赞 9 收藏 0 举报 硕 硕士同学 12-06 可以把历年试卷按题型归类，最后两天集中复盘。 赞 6 收藏 0 举报 © 2026 BNU Sparks · 鲁ICP备2026040195号"
+  },
+  "action_error": null,
+  "action_result": "click report/favorite",
+  "before_wall": {
+    "wall": "modal:loginModal",
+    "open_ids": [
+      "loginModal"
+    ],
+    "active_view": "qaView",
+    "url": "/qa/questions/1",
+    "body_sample": "跳到主要内容 木铎星火 → 外观 登录 首页 全部课程 问答区 排行榜 关于 ← 返回问题列表 审计学导论怎么复习？ 审计学部 课程学习 硕士同学 12-06 浏览量 322 期末考试临近，想知道怎样安排复习顺序。 收藏 0 举报 3 个回答 写回答 审 审计同学 12-06 已采纳 先按章节整理错题，再回看讲义。 赞 3 收藏 0 举报 审 审计同学 12-06 建议结合课程笔记做思维导图；这个回答包含更多文本，用来观察回答卡片的高度、间距与操作按钮排布。建议结合课程笔记做思维导图；这个回答包含更多文本，用来观察回答卡片的高度、间距与操作按钮排布。 赞 9 收藏 0 举报 硕 硕士同学 12-06 可以把历年试卷按题型归类，最后两天集中复盘。 赞 6 收藏 0 举报 © 2026 BNU Sparks · 鲁ICP备2026040195号 ✕ 登录 学号 @mail.bnu.edu.cn @bnu.edu.cn 学生邮箱后缀一般为 @mail.bnu.edu.cn，登录前请核对后缀是否正确 密码 记住我（30天免登录） 登录 还没有账号？注册 · 忘记密码？"
+  },
+  "wall_screenshot": "screenshots/b1/b1-qa-answer-report-wall.png",
+  "login": {
+    "attempted": true,
+    "error": "",
+    "logged_in": true
+  },
+  "after": {
+    "wall": "none-or-inline",
+    "open_ids": [],
+    "active_view": "qaView",
+    "url": "/qa/questions/1",
+    "body_sample": "跳到主要内容 木铎星火 → 审 首页 我的课程 全部课程 问答区 排行榜 关于 ← 返回问题列表 审计学导论怎么复习？ 审计学部 课程学习 硕士同学 12-06 浏览量 322 期末考试临近，想知道怎样安排复习顺序。 收藏 0 举报 3 个回答 写回答 审 审计同学 12-06 已采纳 先按章节整理错题，再回看讲义。 赞 3 收藏 0 举报 编辑 编辑历史 删除 审 审计同学 12-06 建议结合课程笔记做思维导图；这个回答包含更多文本，用来观察回答卡片的高度、间距与操作按钮排布。建议结合课程笔记做思维导图；这个回答包含更多文本，用来观察回答卡片的高度、间距与操作按钮排布。 赞 9 收藏 0 举报 编辑 编辑历史 删除 硕 硕士同学 12-06 可以把历年试卷按题型归类，最后两天集中复盘。 赞 6 收藏 0 举报 © 2026 BNU Sparks · 鲁ICP备2026040195号"
+  },
+  "api_requests_after_action": [
+    "/api/auth/login/",
+    "/api/auth/tutorial/",
+    "/api/courses/tree/",
+    "/api/qa/questions/1/",
+    "/api/qa/questions/1/view/"
+  ],
+  "downloads": [],
+  "resumed_heuristic": false,
+  "after_screenshot": "screenshots/b1/b1-qa-answer-report-after.png"
+}

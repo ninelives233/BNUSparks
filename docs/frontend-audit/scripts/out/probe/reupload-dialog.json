@@ -1,0 +1,240 @@
+{
+  "name": "reupload-dialog",
+  "role": "user",
+  "viewport": "1280",
+  "theme": "warm",
+  "path": "/uploads",
+  "selector": "#uploadModal",
+  "pre_url": "/uploads",
+  "pre_view": "myUploadsView",
+  "opener": ".reupload-btn",
+  "status": "probed",
+  "aria": {
+    "root_role": "dialog",
+    "root_modal": "true",
+    "effective_role": "dialog",
+    "effective_modal": "true",
+    "name": "上传资料"
+  },
+  "focus_in": true,
+  "focus_in_element": {
+    "tag": "INPUT",
+    "id": "uploadCourse",
+    "classes": "mf-input",
+    "text": "审计学导论 (AUDIT101)",
+    "path": "div#uploadModal.modal-overlay > div.modal-card.modal-card-wide > form#uploadForm > div.mf-group > input#uploadCourse.mf-input"
+  },
+  "trap": {
+    "escaped": false,
+    "first_outside": null,
+    "presses": [
+      {
+        "i": 1,
+        "inside": true,
+        "active": {
+          "tag": "INPUT",
+          "id": "uploadFile",
+          "classes": "mf-input",
+          "text": "",
+          "path": "div.modal-card.modal-card-wide > form#uploadForm > div#uploadModeFile.upload-mode-pane > div.mf-group > input#uploadFile.mf-input"
+        }
+      },
+      {
+        "i": 2,
+        "inside": true,
+        "active": {
+          "tag": "INPUT",
+          "id": "uploadTitle",
+          "classes": "mf-input",
+          "text": "被驳回资料",
+          "path": "div#uploadModal.modal-overlay > div.modal-card.modal-card-wide > form#uploadForm > div.mf-group > input#uploadTitle.mf-input"
+        }
+      },
+      {
+        "i": 3,
+        "inside": true,
+        "active": {
+          "tag": "SELECT",
+          "id": "uploadMaterialType",
+          "classes": "mf-input",
+          "text": "请选择类型…\n课本\n习题\n真题\n课件\n笔记\n汇总\n其他",
+          "path": "div#uploadModal.modal-overlay > div.modal-card.modal-card-wide > form#uploadForm > div.mf-group > select#uploadMaterialType.mf-input"
+        }
+      },
+      {
+        "i": 4,
+        "inside": true,
+        "active": {
+          "tag": "INPUT",
+          "id": "uploadTeacher",
+          "classes": "mf-input",
+          "text": "审计教师",
+          "path": "div#uploadModal.modal-overlay > div.modal-card.modal-card-wide > form#uploadForm > div.mf-group > input#uploadTeacher.mf-input"
+        }
+      },
+      {
+        "i": 5,
+        "inside": true,
+        "active": {
+          "tag": "TEXTAREA",
+          "id": "uploadDesc",
+          "classes": "mf-input mf-textarea",
+          "text": "",
+          "path": "div#uploadModal.modal-overlay > div.modal-card.modal-card-wide > form#uploadForm > div.mf-group > textarea#uploadDesc.mf-input.mf-textarea"
+        }
+      },
+      {
+        "i": 6,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "mf-btn",
+          "text": "开始上传",
+          "path": "body.home-layout-compact.footer-pushed > div#uploadModal.modal-overlay > div.modal-card.modal-card-wide > form#uploadForm > button.mf-btn"
+        }
+      },
+      {
+        "i": 7,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "modal-close",
+          "text": "✕",
+          "path": "html > body.home-layout-compact.footer-pushed > div#uploadModal.modal-overlay > div.modal-card.modal-card-wide > button.modal-close"
+        }
+      },
+      {
+        "i": 8,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "um-tab um-tab-active",
+          "text": "上传文件",
+          "path": "body.home-layout-compact.footer-pushed > div#uploadModal.modal-overlay > div.modal-card.modal-card-wide > div.upload-mode-tabs > button.um-tab.um-tab-active"
+        }
+      },
+      {
+        "i": 9,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "um-tab",
+          "text": "文字录入",
+          "path": "body.home-layout-compact.footer-pushed > div#uploadModal.modal-overlay > div.modal-card.modal-card-wide > div.upload-mode-tabs > button.um-tab"
+        }
+      },
+      {
+        "i": 10,
+        "inside": true,
+        "active": {
+          "tag": "INPUT",
+          "id": "uploadCourse",
+          "classes": "mf-input",
+          "text": "审计学导论 (AUDIT101)",
+          "path": "div#uploadModal.modal-overlay > div.modal-card.modal-card-wide > form#uploadForm > div.mf-group > input#uploadCourse.mf-input"
+        }
+      },
+      {
+        "i": 11,
+        "inside": true,
+        "active": {
+          "tag": "INPUT",
+          "id": "uploadFile",
+          "classes": "mf-input",
+          "text": "",
+          "path": "div.modal-card.modal-card-wide > form#uploadForm > div#uploadModeFile.upload-mode-pane > div.mf-group > input#uploadFile.mf-input"
+        }
+      },
+      {
+        "i": 12,
+        "inside": true,
+        "active": {
+          "tag": "INPUT",
+          "id": "uploadTitle",
+          "classes": "mf-input",
+          "text": "被驳回资料",
+          "path": "div#uploadModal.modal-overlay > div.modal-card.modal-card-wide > form#uploadForm > div.mf-group > input#uploadTitle.mf-input"
+        }
+      },
+      {
+        "i": 13,
+        "inside": true,
+        "active": {
+          "tag": "SELECT",
+          "id": "uploadMaterialType",
+          "classes": "mf-input",
+          "text": "请选择类型…\n课本\n习题\n真题\n课件\n笔记\n汇总\n其他",
+          "path": "div#uploadModal.modal-overlay > div.modal-card.modal-card-wide > form#uploadForm > div.mf-group > select#uploadMaterialType.mf-input"
+        }
+      },
+      {
+        "i": 14,
+        "inside": true,
+        "active": {
+          "tag": "INPUT",
+          "id": "uploadTeacher",
+          "classes": "mf-input",
+          "text": "审计教师",
+          "path": "div#uploadModal.modal-overlay > div.modal-card.modal-card-wide > form#uploadForm > div.mf-group > input#uploadTeacher.mf-input"
+        }
+      },
+      {
+        "i": 15,
+        "inside": true,
+        "active": {
+          "tag": "TEXTAREA",
+          "id": "uploadDesc",
+          "classes": "mf-input mf-textarea",
+          "text": "",
+          "path": "div#uploadModal.modal-overlay > div.modal-card.modal-card-wide > form#uploadForm > div.mf-group > textarea#uploadDesc.mf-input.mf-textarea"
+        }
+      }
+    ]
+  },
+  "scroll_lock": {
+    "body_overflow": "hidden",
+    "html_overflow": "visible",
+    "body_position": "fixed",
+    "locked": true
+  },
+  "esc": {
+    "closed": true
+  },
+  "backdrop": {
+    "closed": false,
+    "point": [
+      8,
+      8
+    ]
+  },
+  "focus_return": {
+    "close_button": {
+      "ok": true,
+      "selector": "modal-close",
+      "x": 842,
+      "y": 72
+    },
+    "active_after_close": {
+      "tag": "BODY",
+      "id": "",
+      "classes": "home-layout-compact footer-pushed",
+      "text": "跳到主要内容\n木铎星火\n→\n审\n首页\n我的课程\n全部课程\n问答区\n排行榜\n关于\n\n© 2026 BNU Sparks · 鲁ICP备2026040195号",
+      "path": "html > body.home-layout-compact.footer-pushed"
+    },
+    "returned_to_opener": false
+  },
+  "back_btn": {
+    "before_url": "/uploads",
+    "mid_url": "/uploads",
+    "after_url": "/uploads",
+    "before_view": "",
+    "after_view": "",
+    "closed": true,
+    "url_unchanged": true,
+    "view_unchanged": true
+  }
+}

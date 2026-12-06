@@ -1,0 +1,240 @@
+{
+  "name": "admin-custom-confirm",
+  "role": "admin",
+  "viewport": "1280",
+  "theme": "warm",
+  "path": "/manage",
+  "selector": ".ap-confirm-overlay",
+  "pre_url": "/manage",
+  "pre_view": "homeView",
+  "opener": "function:adminPlaceholderConfirm",
+  "status": "probed",
+  "aria": {
+    "root_role": null,
+    "root_modal": null,
+    "effective_role": "dialog",
+    "effective_modal": "true",
+    "name": "确认操作"
+  },
+  "focus_in": true,
+  "focus_in_element": {
+    "tag": "BUTTON",
+    "id": "",
+    "classes": "admin-btn admin-btn-secondary ap-confirm-cancel",
+    "text": "取消",
+    "path": "body.home-layout-compact.footer-pushed > div.ap-confirm-overlay > div.ap-confirm-dialog > div.ap-confirm-actions > button.admin-btn.admin-btn-secondary"
+  },
+  "trap": {
+    "escaped": false,
+    "first_outside": null,
+    "presses": [
+      {
+        "i": 1,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-btn admin-btn-primary ap-confirm-submit",
+          "text": "确认",
+          "path": "body.home-layout-compact.footer-pushed > div.ap-confirm-overlay > div.ap-confirm-dialog > div.ap-confirm-actions > button.admin-btn.admin-btn-primary"
+        }
+      },
+      {
+        "i": 2,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-btn admin-btn-secondary ap-confirm-cancel",
+          "text": "取消",
+          "path": "body.home-layout-compact.footer-pushed > div.ap-confirm-overlay > div.ap-confirm-dialog > div.ap-confirm-actions > button.admin-btn.admin-btn-secondary"
+        }
+      },
+      {
+        "i": 3,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-btn admin-btn-primary ap-confirm-submit",
+          "text": "确认",
+          "path": "body.home-layout-compact.footer-pushed > div.ap-confirm-overlay > div.ap-confirm-dialog > div.ap-confirm-actions > button.admin-btn.admin-btn-primary"
+        }
+      },
+      {
+        "i": 4,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-btn admin-btn-secondary ap-confirm-cancel",
+          "text": "取消",
+          "path": "body.home-layout-compact.footer-pushed > div.ap-confirm-overlay > div.ap-confirm-dialog > div.ap-confirm-actions > button.admin-btn.admin-btn-secondary"
+        }
+      },
+      {
+        "i": 5,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-btn admin-btn-primary ap-confirm-submit",
+          "text": "确认",
+          "path": "body.home-layout-compact.footer-pushed > div.ap-confirm-overlay > div.ap-confirm-dialog > div.ap-confirm-actions > button.admin-btn.admin-btn-primary"
+        }
+      },
+      {
+        "i": 6,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-btn admin-btn-secondary ap-confirm-cancel",
+          "text": "取消",
+          "path": "body.home-layout-compact.footer-pushed > div.ap-confirm-overlay > div.ap-confirm-dialog > div.ap-confirm-actions > button.admin-btn.admin-btn-secondary"
+        }
+      },
+      {
+        "i": 7,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-btn admin-btn-primary ap-confirm-submit",
+          "text": "确认",
+          "path": "body.home-layout-compact.footer-pushed > div.ap-confirm-overlay > div.ap-confirm-dialog > div.ap-confirm-actions > button.admin-btn.admin-btn-primary"
+        }
+      },
+      {
+        "i": 8,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-btn admin-btn-secondary ap-confirm-cancel",
+          "text": "取消",
+          "path": "body.home-layout-compact.footer-pushed > div.ap-confirm-overlay > div.ap-confirm-dialog > div.ap-confirm-actions > button.admin-btn.admin-btn-secondary"
+        }
+      },
+      {
+        "i": 9,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-btn admin-btn-primary ap-confirm-submit",
+          "text": "确认",
+          "path": "body.home-layout-compact.footer-pushed > div.ap-confirm-overlay > div.ap-confirm-dialog > div.ap-confirm-actions > button.admin-btn.admin-btn-primary"
+        }
+      },
+      {
+        "i": 10,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-btn admin-btn-secondary ap-confirm-cancel",
+          "text": "取消",
+          "path": "body.home-layout-compact.footer-pushed > div.ap-confirm-overlay > div.ap-confirm-dialog > div.ap-confirm-actions > button.admin-btn.admin-btn-secondary"
+        }
+      },
+      {
+        "i": 11,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-btn admin-btn-primary ap-confirm-submit",
+          "text": "确认",
+          "path": "body.home-layout-compact.footer-pushed > div.ap-confirm-overlay > div.ap-confirm-dialog > div.ap-confirm-actions > button.admin-btn.admin-btn-primary"
+        }
+      },
+      {
+        "i": 12,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-btn admin-btn-secondary ap-confirm-cancel",
+          "text": "取消",
+          "path": "body.home-layout-compact.footer-pushed > div.ap-confirm-overlay > div.ap-confirm-dialog > div.ap-confirm-actions > button.admin-btn.admin-btn-secondary"
+        }
+      },
+      {
+        "i": 13,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-btn admin-btn-primary ap-confirm-submit",
+          "text": "确认",
+          "path": "body.home-layout-compact.footer-pushed > div.ap-confirm-overlay > div.ap-confirm-dialog > div.ap-confirm-actions > button.admin-btn.admin-btn-primary"
+        }
+      },
+      {
+        "i": 14,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-btn admin-btn-secondary ap-confirm-cancel",
+          "text": "取消",
+          "path": "body.home-layout-compact.footer-pushed > div.ap-confirm-overlay > div.ap-confirm-dialog > div.ap-confirm-actions > button.admin-btn.admin-btn-secondary"
+        }
+      },
+      {
+        "i": 15,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-btn admin-btn-primary ap-confirm-submit",
+          "text": "确认",
+          "path": "body.home-layout-compact.footer-pushed > div.ap-confirm-overlay > div.ap-confirm-dialog > div.ap-confirm-actions > button.admin-btn.admin-btn-primary"
+        }
+      }
+    ]
+  },
+  "scroll_lock": {
+    "body_overflow": "visible",
+    "html_overflow": "visible",
+    "body_position": "static",
+    "locked": false
+  },
+  "esc": {
+    "closed": true
+  },
+  "backdrop": {
+    "closed": true,
+    "point": [
+      8,
+      8
+    ]
+  },
+  "focus_return": {
+    "close_button": {
+      "ok": true,
+      "selector": "admin-btn admin-btn-secondary ap-confirm-cancel",
+      "x": 690.59375,
+      "y": 428.53125
+    },
+    "active_after_close": {
+      "tag": "BODY",
+      "id": "",
+      "classes": "home-layout-compact footer-pushed",
+      "text": "跳到主要内容\n木铎星火\n→\n总\n首页\n我的课程\n全部课程\n问答区\n排行榜\n管理后台\n关于\n概览\n待审核\n审核历史\n删除记录\n操作记录\n举报记录\n论坛记录\n用户管",
+      "path": "html > body.home-layout-compact.footer-pushed"
+    },
+    "returned_to_opener": false
+  },
+  "back_btn": {
+    "before_url": "/manage",
+    "mid_url": "/manage",
+    "after_url": "/",
+    "before_view": "homeView",
+    "after_view": "homeView",
+    "closed": true,
+    "url_unchanged": false,
+    "view_unchanged": true
+  }
+}

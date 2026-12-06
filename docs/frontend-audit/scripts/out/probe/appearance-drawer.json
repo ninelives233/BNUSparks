@@ -1,0 +1,240 @@
+{
+  "name": "appearance-drawer",
+  "role": "user",
+  "viewport": "1280",
+  "theme": "warm",
+  "path": "/",
+  "selector": "#notifDrawer",
+  "pre_url": "/",
+  "pre_view": "homeView",
+  "opener": "#headerLogin button + .dm-item外观调整",
+  "status": "probed",
+  "aria": {
+    "root_role": null,
+    "root_modal": null,
+    "effective_role": "dialog",
+    "effective_modal": "true",
+    "name": "外观调整"
+  },
+  "focus_in": true,
+  "focus_in_element": {
+    "tag": "BUTTON",
+    "id": "",
+    "classes": "notif-nav-back",
+    "text": "← 返回",
+    "path": "div#notifDrawer.notif-drawer-overlay > div.notif-drawer > div#drawerAppearance > div.notif-drawer-header > button.notif-nav-back"
+  },
+  "trap": {
+    "escaped": false,
+    "first_outside": null,
+    "presses": [
+      {
+        "i": 1,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "notif-drawer-close",
+          "text": "✕",
+          "path": "div#notifDrawer.notif-drawer-overlay > div.notif-drawer > div#drawerAppearance > div.notif-drawer-header > button.notif-drawer-close"
+        }
+      },
+      {
+        "i": 2,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "appearance-choice appearance-layout-choice",
+          "text": "松散\n留白更充足，适合慢慢浏览",
+          "path": "div#drawerAppearance > div#appearancePanel.appearance-panel > fieldset.appearance-fieldset > div.appearance-choice-grid > button.appearance-choice.appearance-layout-choice"
+        }
+      },
+      {
+        "i": 3,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "appearance-choice appearance-layout-choice is-selected",
+          "text": "紧凑\n信息更集中，快速进入资料",
+          "path": "div#drawerAppearance > div#appearancePanel.appearance-panel > fieldset.appearance-fieldset > div.appearance-choice-grid > button.appearance-choice.appearance-layout-choice"
+        }
+      },
+      {
+        "i": 4,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "appearance-choice appearance-text-align-choice is-selected",
+          "text": "靠左\n保持现有课表阅读方式",
+          "path": "div#drawerAppearance > div#appearancePanel.appearance-panel > fieldset.appearance-fieldset > div.appearance-choice-grid > button.appearance-choice.appearance-text-align-choice"
+        }
+      },
+      {
+        "i": 5,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "appearance-choice appearance-text-align-choice",
+          "text": "居中\n标题与教室信息居中",
+          "path": "div#drawerAppearance > div#appearancePanel.appearance-panel > fieldset.appearance-fieldset > div.appearance-choice-grid > button.appearance-choice.appearance-text-align-choice"
+        }
+      },
+      {
+        "i": 6,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "appearance-choice appearance-text-align-choice",
+          "text": "靠右\n标题与教室信息靠右",
+          "path": "div#drawerAppearance > div#appearancePanel.appearance-panel > fieldset.appearance-fieldset > div.appearance-choice-grid > button.appearance-choice.appearance-text-align-choice"
+        }
+      },
+      {
+        "i": 7,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "appearance-choice appearance-entry-choice is-selected",
+          "text": "课程目录\n按学院、专业、课程层层进入",
+          "path": "div#drawerAppearance > div#appearancePanel.appearance-panel > fieldset.appearance-fieldset > div.appearance-choice-grid.appearance-entry-grid > button.appearance-choice.appearance-entry-choice"
+        }
+      },
+      {
+        "i": 8,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "appearance-choice appearance-entry-choice",
+          "text": "资料广场\n在当前范围直接浏览资料卡片",
+          "path": "div#drawerAppearance > div#appearancePanel.appearance-panel > fieldset.appearance-fieldset > div.appearance-choice-grid.appearance-entry-grid > button.appearance-choice.appearance-entry-choice"
+        }
+      },
+      {
+        "i": 9,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "appearance-choice appearance-entry-choice is-selected",
+          "text": "首页\n先看公告、入口和资料推荐",
+          "path": "div#drawerAppearance > div#appearancePanel.appearance-panel > fieldset.appearance-fieldset > div.appearance-choice-grid.appearance-entry-grid > button.appearance-choice.appearance-entry-choice"
+        }
+      },
+      {
+        "i": 10,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "appearance-choice appearance-entry-choice",
+          "text": "我的课程\n直接查看课程与资料",
+          "path": "div#drawerAppearance > div#appearancePanel.appearance-panel > fieldset.appearance-fieldset > div.appearance-choice-grid.appearance-entry-grid > button.appearance-choice.appearance-entry-choice"
+        }
+      },
+      {
+        "i": 11,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "appearance-choice appearance-theme-choice is-selected",
+          "text": "暖色\n米白 · 铜色",
+          "path": "div#drawerAppearance > div#appearancePanel.appearance-panel > fieldset.appearance-fieldset > div.appearance-choice-grid.appearance-theme-grid > button.appearance-choice.appearance-theme-choice"
+        }
+      },
+      {
+        "i": 12,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "appearance-choice appearance-theme-choice",
+          "text": "冷色\n纸白 · 靛蓝",
+          "path": "div#drawerAppearance > div#appearancePanel.appearance-panel > fieldset.appearance-fieldset > div.appearance-choice-grid.appearance-theme-grid > button.appearance-choice.appearance-theme-choice"
+        }
+      },
+      {
+        "i": 13,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "appearance-choice appearance-theme-choice",
+          "text": "暗色\n深墨 · 琥珀",
+          "path": "div#drawerAppearance > div#appearancePanel.appearance-panel > fieldset.appearance-fieldset > div.appearance-choice-grid.appearance-theme-grid > button.appearance-choice.appearance-theme-choice"
+        }
+      },
+      {
+        "i": 14,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "appearance-choice appearance-theme-choice",
+          "text": "跟随系统\n随浏览器自动切换",
+          "path": "div#drawerAppearance > div#appearancePanel.appearance-panel > fieldset.appearance-fieldset > div.appearance-choice-grid.appearance-theme-grid > button.appearance-choice.appearance-theme-choice"
+        }
+      },
+      {
+        "i": 15,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "appearance-choice appearance-nav-choice",
+          "text": "底部导航\n拇指易达的底部标签栏",
+          "path": "div#drawerAppearance > div#appearancePanel.appearance-panel > fieldset.appearance-fieldset > div.appearance-choice-grid > button.appearance-choice.appearance-nav-choice"
+        }
+      }
+    ]
+  },
+  "scroll_lock": {
+    "body_overflow": "hidden",
+    "html_overflow": "visible",
+    "body_position": "fixed",
+    "locked": true
+  },
+  "esc": {
+    "closed": true
+  },
+  "backdrop": {
+    "closed": true,
+    "point": [
+      8,
+      8
+    ]
+  },
+  "focus_return": {
+    "close_button": {
+      "ok": true,
+      "selector": "notif-drawer-close",
+      "x": 0,
+      "y": 0
+    },
+    "active_after_close": {
+      "tag": "MAIN",
+      "id": "mainContent",
+      "classes": "main-content",
+      "text": "首页\n\n课程、资料与校园入口\n\n上传文件\n新建课程\n126 份共享资料\n1 个学院 / 学部目录\n0 个通识分类\n公告\n全部公告 →\n反馈问卷\n意见反馈\n一分钟",
+      "path": "html > body.home-layout-compact > div.page-layout > main#mainContent.main-content"
+    },
+    "returned_to_opener": false
+  },
+  "back_btn": {
+    "before_url": "/",
+    "mid_url": "/",
+    "after_url": "/",
+    "before_view": "homeView",
+    "after_view": "homeView",
+    "closed": true,
+    "url_unchanged": true,
+    "view_unchanged": true
+  }
+}

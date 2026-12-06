@@ -1,0 +1,72 @@
+{
+  "view": "notifications",
+  "path": "/notifications",
+  "role": "user",
+  "viewport": "1280",
+  "theme": "warm",
+  "slow": {
+    "state": {
+      "active_view": "homeView",
+      "text_sample": "跳到主要内容 木铎星火 → 首页 我的课程 全部课程 问答区 排行榜 管理后台 关于 首页 课程、资料与校园入口 上传文件 新建课程 — 份共享资料 — 个学院 / 学部目录 — 个通识分类 公告 全部公告 → 正在读取最新公告… 校园入口 正在读取入口… 为你推荐 查看更多 → 热门资料 按下载量排序 下载榜 收藏榜 完整榜单 → 最近上传 全站已审核资料 · 按上传日期 更多 → BNU Sparks 木铎星火 为爱发电的校内资源共享网站，致力于贯彻开源精神，抹平信息差。 开源社区 GitHub 仓库 提交 Issue 贡献指南 更新日志 意见反馈 关于 平台介绍 使用帮助 ♥ 资助我们 用户协议 隐私政策 © 2026 BNU Sparks · 木铎星火 · 资料共享 鲁ICP备202",
+      "markers": [
+        {
+          "sel": "[class*=skeleton]",
+          "cls": "h8-skeleton-card",
+          "text": ""
+        },
+        {
+          "sel": "[class*=loading]",
+          "cls": "compact-loading",
+          "text": "正在读取最新公告…"
+        }
+      ],
+      "blankish": false,
+      "scroll_height": 1462
+    },
+    "screenshot": "screenshots/b4/notifications-slow-1280-warm.png"
+  },
+  "error": {
+    "state": {
+      "active_view": "notifView",
+      "text_sample": "跳到主要内容 木铎星火 → 审 首页 我的课程 全部课程 问答区 排行榜 关于 首页 / 通知中心 通知中心 加载失败 © 2026 BNU Sparks · 鲁ICP备2026040195号",
+      "markers": [],
+      "blankish": true,
+      "scroll_height": 913
+    },
+    "screenshot": "screenshots/b4/notifications-error-1280-warm.png",
+    "dialogs": [],
+    "intercepted": [
+      "/api/accelerator/config/",
+      "/api/announcements/?limit=3",
+      "/api/auth/notifications/?count_only=1",
+      "/api/auth/notifications/?page=1",
+      "/api/campus-links/",
+      "/api/courses/tree/",
+      "/api/group-qr/",
+      "/api/recommendations/?limit=4",
+      "/api/stats/?limit=8"
+    ],
+    "main_apis": [
+      "/api/accelerator/config/",
+      "/api/group-qr/",
+      "/api/campus-links/",
+      "/api/announcements/",
+      "/api/stats/",
+      "/api/recommendations/",
+      "/api/courses/tree/",
+      "/api/auth/notifications/"
+    ]
+  },
+  "offline": {
+    "state": {
+      "active_view": "notifView",
+      "text_sample": "跳到主要内容 木铎星火 → 审 首页 我的课程 全部课程 问答区 排行榜 关于 导航 ✕ 首页 我的课程 全部课程 问答区 排行榜 关于 首页 / 通知中心 通知中心 共 4 条 · 4 条未读 全部标为已读 清空通知 未读 4 ▾ 举报处理结果 2026-12-06 18:17 · report_result ▾ 问答有新回答 2026-12-06 18:17 · operation ▾ 资料审核驳回 2026-12-06 18:17 · rejected ▾ 资料审核通过 2026-12-06 18:17 · approved ▾ © 2026 BNU Sparks · 鲁ICP备2026040195号",
+      "markers": [],
+      "blankish": false,
+      "scroll_height": 800
+    },
+    "screenshot": "screenshots/b4/notifications-offline-1280-warm.png",
+    "dialogs": [],
+    "action_result": "notifications action"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "id": "b1-qa-wall",
+  "initial": {
+    "wall": "modal:loginModal",
+    "open_ids": [
+      "loginModal"
+    ],
+    "active_view": "qaView",
+    "url": "/qa",
+    "body_sample": "跳到主要内容 木铎星火 → 外观 登录 首页 全部课程 问答区 排行榜 关于 首页 / 问答区 问答区 课程、选课与校园生活中的问题 我要提问 加载中... © 2026 BNU Sparks · 鲁ICP备2026040195号 ✕ 登录 学号 @mail.bnu.edu.cn @bnu.edu.cn 学生邮箱后缀一般为 @mail.bnu.edu.cn，登录前请核对后缀是否正确 密码 记住我（30天免登录） 登录 还没有账号？注册 · 忘记密码？"
+  },
+  "action_error": null,
+  "before_wall": {
+    "wall": "modal:loginModal",
+    "open_ids": [
+      "loginModal"
+    ],
+    "active_view": "qaView",
+    "url": "/qa",
+    "body_sample": "跳到主要内容 木铎星火 → 外观 登录 首页 全部课程 问答区 排行榜 关于 首页 / 问答区 问答区 课程、选课与校园生活中的问题 我要提问 加载中... © 2026 BNU Sparks · 鲁ICP备2026040195号 ✕ 登录 学号 @mail.bnu.edu.cn @bnu.edu.cn 学生邮箱后缀一般为 @mail.bnu.edu.cn，登录前请核对后缀是否正确 密码 记住我（30天免登录） 登录 还没有账号？注册 · 忘记密码？"
+  },
+  "wall_screenshot": "screenshots/b1/b1-qa-wall-wall.png",
+  "login": {
+    "attempted": true,
+    "error": "",
+    "logged_in": true
+  },
+  "after": {
+    "wall": "none-or-inline",
+    "open_ids": [],
+    "active_view": "qaView",
+    "url": "/qa",
+    "body_sample": "跳到主要内容 木铎星火 → 审 首页 我的课程 全部课程 问答区 排行榜 关于 首页 / 问答区 问答区 课程、选课与校园生活中的问题 我要提问 全部问题 · 4 默认排序 最新提问 热度 筛选 0 回答 待审核回答的母问题 这个问题下保留一条待审核回答。 审计学部 课程学习 总管理审计 12-06 0 回答 这是一个标题特别长的问题用于验证问答列表和详情页在窄屏下是否会溢出或遮挡重要操作按钮 长正文内容用于验证段落间距、文本换行、中文标点挤压以及阅读宽度。长正文内容用于验证段落间距、文本换行、中文标点挤压以及阅读宽度。长正文内容用于验证段落间距、文本 审计学部 课程学习 前端审计专用超长昵称长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长 12-06 0 回答 零回答问题是怎样展示的？ 这是一个暂时没有回答的问题。 审计学部 课程学习 审计同学 12-06 3 回答 已采纳 审计学导论怎么复习？ 期末考试临近，想知道怎样安排复习顺序。 审计学部 课程学习 硕士同学 12-06 © 2026 BNU Sparks · 鲁ICP备2026040195号"
+  },
+  "api_requests_after_action": [
+    "/api/auth/login/",
+    "/api/auth/tutorial/",
+    "/api/courses/tree/",
+    "/api/qa/config/",
+    "/api/qa/tags/",
+    "/api/qa/tags/",
+    "/api/qa/questions/?page=1&pageSize=10&sort=default",
+    "/api/qa/questions/?page=1&pageSize=10&sort=default"
+  ],
+  "downloads": [],
+  "resumed_heuristic": true,
+  "after_screenshot": "screenshots/b1/b1-qa-wall-after.png",
+  "dismissal": {
+    "before": {
+      "wall": "modal:loginModal",
+      "open_ids": [
+        "loginModal"
+      ],
+      "active_view": "qaView",
+      "url": "/qa",
+      "body_sample": "跳到主要内容 木铎星火 → 外观 登录 首页 全部课程 问答区 排行榜 关于 首页 / 问答区 问答区 课程、选课与校园生活中的问题 我要提问 加载中... © 2026 BNU Sparks · 鲁ICP备2026040195号 ✕ 登录 学号 @mail.bnu.edu.cn @bnu.edu.cn 学生邮箱后缀一般为 @mail.bnu.edu.cn，登录前请核对后缀是否正确 密码 记住我（30天免登录） 登录 还没有账号？注册 · 忘记密码？"
+    },
+    "after_escape": {
+      "wall": "none-or-inline",
+      "open_ids": [],
+      "active_view": "qaView",
+      "url": "/qa",
+      "body_sample": "跳到主要内容 木铎星火 → 外观 登录 首页 全部课程 问答区 排行榜 关于 首页 / 问答区 问答区 课程、选课与校园生活中的问题 我要提问 加载中... © 2026 BNU Sparks · 鲁ICP备2026040195号"
+    },
+    "after_close": {
+      "wall": "none-or-inline",
+      "open_ids": [],
+      "active_view": "qaView",
+      "url": "/qa",
+      "body_sample": "跳到主要内容 木铎星火 → 外观 登录 首页 全部课程 问答区 排行榜 关于 首页 / 问答区 问答区 课程、选课与校园生活中的问题 我要提问 加载中... © 2026 BNU Sparks · 鲁ICP备2026040195号"
+    }
+  }
+}

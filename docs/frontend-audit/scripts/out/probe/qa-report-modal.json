@@ -1,0 +1,240 @@
+{
+  "name": "qa-report-modal",
+  "role": "user",
+  "viewport": "1280",
+  "theme": "warm",
+  "path": "/qa/questions/1",
+  "selector": ".report-overlay",
+  "pre_url": "/qa/questions/1",
+  "pre_view": "qaView",
+  "opener": "button[onclick*=\"openQaReportModal\"]",
+  "status": "probed",
+  "aria": {
+    "root_role": null,
+    "root_modal": null,
+    "effective_role": "dialog",
+    "effective_modal": "true",
+    "name": "问题举报"
+  },
+  "focus_in": true,
+  "focus_in_element": {
+    "tag": "TEXTAREA",
+    "id": "rdDetail",
+    "classes": "",
+    "text": "",
+    "path": "div.report-overlay > div.report-dialog > div.rd-body > div.report-group.rd-detail-group > textarea#rdDetail"
+  },
+  "trap": {
+    "escaped": false,
+    "first_outside": null,
+    "presses": [
+      {
+        "i": 1,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-btn admin-btn-secondary",
+          "text": "取消",
+          "path": "body.home-layout-compact.footer-pushed > div.report-overlay > div.report-dialog > div.rd-actions > button.admin-btn.admin-btn-secondary"
+        }
+      },
+      {
+        "i": 2,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "rd-close",
+          "text": "✕",
+          "path": "body.home-layout-compact.footer-pushed > div.report-overlay > div.report-dialog > div.rd-head > button.rd-close"
+        }
+      },
+      {
+        "i": 3,
+        "inside": true,
+        "active": {
+          "tag": "TEXTAREA",
+          "id": "rdDetail",
+          "classes": "",
+          "text": "",
+          "path": "div.report-overlay > div.report-dialog > div.rd-body > div.report-group.rd-detail-group > textarea#rdDetail"
+        }
+      },
+      {
+        "i": 4,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-btn admin-btn-secondary",
+          "text": "取消",
+          "path": "body.home-layout-compact.footer-pushed > div.report-overlay > div.report-dialog > div.rd-actions > button.admin-btn.admin-btn-secondary"
+        }
+      },
+      {
+        "i": 5,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "rd-close",
+          "text": "✕",
+          "path": "body.home-layout-compact.footer-pushed > div.report-overlay > div.report-dialog > div.rd-head > button.rd-close"
+        }
+      },
+      {
+        "i": 6,
+        "inside": true,
+        "active": {
+          "tag": "TEXTAREA",
+          "id": "rdDetail",
+          "classes": "",
+          "text": "",
+          "path": "div.report-overlay > div.report-dialog > div.rd-body > div.report-group.rd-detail-group > textarea#rdDetail"
+        }
+      },
+      {
+        "i": 7,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-btn admin-btn-secondary",
+          "text": "取消",
+          "path": "body.home-layout-compact.footer-pushed > div.report-overlay > div.report-dialog > div.rd-actions > button.admin-btn.admin-btn-secondary"
+        }
+      },
+      {
+        "i": 8,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "rd-close",
+          "text": "✕",
+          "path": "body.home-layout-compact.footer-pushed > div.report-overlay > div.report-dialog > div.rd-head > button.rd-close"
+        }
+      },
+      {
+        "i": 9,
+        "inside": true,
+        "active": {
+          "tag": "TEXTAREA",
+          "id": "rdDetail",
+          "classes": "",
+          "text": "",
+          "path": "div.report-overlay > div.report-dialog > div.rd-body > div.report-group.rd-detail-group > textarea#rdDetail"
+        }
+      },
+      {
+        "i": 10,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-btn admin-btn-secondary",
+          "text": "取消",
+          "path": "body.home-layout-compact.footer-pushed > div.report-overlay > div.report-dialog > div.rd-actions > button.admin-btn.admin-btn-secondary"
+        }
+      },
+      {
+        "i": 11,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "rd-close",
+          "text": "✕",
+          "path": "body.home-layout-compact.footer-pushed > div.report-overlay > div.report-dialog > div.rd-head > button.rd-close"
+        }
+      },
+      {
+        "i": 12,
+        "inside": true,
+        "active": {
+          "tag": "TEXTAREA",
+          "id": "rdDetail",
+          "classes": "",
+          "text": "",
+          "path": "div.report-overlay > div.report-dialog > div.rd-body > div.report-group.rd-detail-group > textarea#rdDetail"
+        }
+      },
+      {
+        "i": 13,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "admin-btn admin-btn-secondary",
+          "text": "取消",
+          "path": "body.home-layout-compact.footer-pushed > div.report-overlay > div.report-dialog > div.rd-actions > button.admin-btn.admin-btn-secondary"
+        }
+      },
+      {
+        "i": 14,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "rd-close",
+          "text": "✕",
+          "path": "body.home-layout-compact.footer-pushed > div.report-overlay > div.report-dialog > div.rd-head > button.rd-close"
+        }
+      },
+      {
+        "i": 15,
+        "inside": true,
+        "active": {
+          "tag": "TEXTAREA",
+          "id": "rdDetail",
+          "classes": "",
+          "text": "",
+          "path": "div.report-overlay > div.report-dialog > div.rd-body > div.report-group.rd-detail-group > textarea#rdDetail"
+        }
+      }
+    ]
+  },
+  "scroll_lock": {
+    "body_overflow": "hidden",
+    "html_overflow": "visible",
+    "body_position": "fixed",
+    "locked": true
+  },
+  "esc": {
+    "closed": true
+  },
+  "backdrop": {
+    "closed": true,
+    "point": [
+      8,
+      8
+    ]
+  },
+  "focus_return": {
+    "close_button": {
+      "ok": true,
+      "selector": "rd-close",
+      "x": 872.796875,
+      "y": 57
+    },
+    "active_after_close": {
+      "tag": "BODY",
+      "id": "",
+      "classes": "home-layout-compact footer-pushed",
+      "text": "跳到主要内容\n木铎星火\n→\n审\n首页\n我的课程\n全部课程\n问答区\n排行榜\n关于\n← 返回问题列表\n审计学导论怎么复习？\n审计学部\n课程学习\n硕士同学\n12-06",
+      "path": "html > body.home-layout-compact.footer-pushed"
+    },
+    "returned_to_opener": false
+  },
+  "back_btn": {
+    "before_url": "/qa/questions/1",
+    "mid_url": "/qa/questions/1",
+    "after_url": "/qa/questions/1",
+    "before_view": "qaView",
+    "after_view": "qaView",
+    "closed": false,
+    "url_unchanged": true,
+    "view_unchanged": true
+  }
+}

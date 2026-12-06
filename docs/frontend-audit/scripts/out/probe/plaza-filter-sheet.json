@@ -1,0 +1,240 @@
+{
+  "name": "plaza-filter-sheet",
+  "role": "guest",
+  "viewport": "390",
+  "theme": "warm",
+  "path": "/plaza",
+  "selector": ".plaza-overlay--sheet",
+  "pre_url": "/plaza?category_id=8",
+  "pre_view": "plazaView",
+  "opener": "#plazaMobileFilter",
+  "status": "probed",
+  "aria": {
+    "root_role": "dialog",
+    "root_modal": "true",
+    "effective_role": "dialog",
+    "effective_modal": "true",
+    "name": "筛选与排序"
+  },
+  "focus_in": true,
+  "focus_in_element": {
+    "tag": "BUTTON",
+    "id": "",
+    "classes": "plaza-close",
+    "text": "关闭",
+    "path": "body.home-layout-compact.footer-pushed > div.plaza-overlay.plaza-overlay--sheet > div.plaza-dialog > div.plaza-overlay-head > button.plaza-close"
+  },
+  "trap": {
+    "escaped": false,
+    "first_outside": null,
+    "presses": [
+      {
+        "i": 1,
+        "inside": true,
+        "active": {
+          "tag": "SELECT",
+          "id": "plazaSheetType",
+          "classes": "",
+          "text": "全部",
+          "path": "div.plaza-overlay.plaza-overlay--sheet > div.plaza-dialog > div.plaza-sheet-fields > label.filter-pill.filter-pill--block > select#plazaSheetType"
+        }
+      },
+      {
+        "i": 2,
+        "inside": true,
+        "active": {
+          "tag": "SELECT",
+          "id": "plazaSheetFormat",
+          "classes": "",
+          "text": "全部",
+          "path": "div.plaza-overlay.plaza-overlay--sheet > div.plaza-dialog > div.plaza-sheet-fields > label.filter-pill.filter-pill--block > select#plazaSheetFormat"
+        }
+      },
+      {
+        "i": 3,
+        "inside": true,
+        "active": {
+          "tag": "SELECT",
+          "id": "plazaSheetSort",
+          "classes": "",
+          "text": "智能推荐\n最新上传\n下载最多\n收藏最多",
+          "path": "div.plaza-overlay.plaza-overlay--sheet > div.plaza-dialog > div.plaza-sheet-fields > label.filter-pill.filter-pill--block > select#plazaSheetSort"
+        }
+      },
+      {
+        "i": 4,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "plaza-secondary",
+          "text": "重置",
+          "path": "body.home-layout-compact.footer-pushed > div.plaza-overlay.plaza-overlay--sheet > div.plaza-dialog > div.plaza-overlay-foot > button.plaza-secondary"
+        }
+      },
+      {
+        "i": 5,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "plaza-primary",
+          "text": "应用筛选",
+          "path": "body.home-layout-compact.footer-pushed > div.plaza-overlay.plaza-overlay--sheet > div.plaza-dialog > div.plaza-overlay-foot > button.plaza-primary"
+        }
+      },
+      {
+        "i": 6,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "plaza-close",
+          "text": "关闭",
+          "path": "body.home-layout-compact.footer-pushed > div.plaza-overlay.plaza-overlay--sheet > div.plaza-dialog > div.plaza-overlay-head > button.plaza-close"
+        }
+      },
+      {
+        "i": 7,
+        "inside": true,
+        "active": {
+          "tag": "SELECT",
+          "id": "plazaSheetType",
+          "classes": "",
+          "text": "全部",
+          "path": "div.plaza-overlay.plaza-overlay--sheet > div.plaza-dialog > div.plaza-sheet-fields > label.filter-pill.filter-pill--block > select#plazaSheetType"
+        }
+      },
+      {
+        "i": 8,
+        "inside": true,
+        "active": {
+          "tag": "SELECT",
+          "id": "plazaSheetFormat",
+          "classes": "",
+          "text": "全部",
+          "path": "div.plaza-overlay.plaza-overlay--sheet > div.plaza-dialog > div.plaza-sheet-fields > label.filter-pill.filter-pill--block > select#plazaSheetFormat"
+        }
+      },
+      {
+        "i": 9,
+        "inside": true,
+        "active": {
+          "tag": "SELECT",
+          "id": "plazaSheetSort",
+          "classes": "",
+          "text": "智能推荐\n最新上传\n下载最多\n收藏最多",
+          "path": "div.plaza-overlay.plaza-overlay--sheet > div.plaza-dialog > div.plaza-sheet-fields > label.filter-pill.filter-pill--block > select#plazaSheetSort"
+        }
+      },
+      {
+        "i": 10,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "plaza-secondary",
+          "text": "重置",
+          "path": "body.home-layout-compact.footer-pushed > div.plaza-overlay.plaza-overlay--sheet > div.plaza-dialog > div.plaza-overlay-foot > button.plaza-secondary"
+        }
+      },
+      {
+        "i": 11,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "plaza-primary",
+          "text": "应用筛选",
+          "path": "body.home-layout-compact.footer-pushed > div.plaza-overlay.plaza-overlay--sheet > div.plaza-dialog > div.plaza-overlay-foot > button.plaza-primary"
+        }
+      },
+      {
+        "i": 12,
+        "inside": true,
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "classes": "plaza-close",
+          "text": "关闭",
+          "path": "body.home-layout-compact.footer-pushed > div.plaza-overlay.plaza-overlay--sheet > div.plaza-dialog > div.plaza-overlay-head > button.plaza-close"
+        }
+      },
+      {
+        "i": 13,
+        "inside": true,
+        "active": {
+          "tag": "SELECT",
+          "id": "plazaSheetType",
+          "classes": "",
+          "text": "全部",
+          "path": "div.plaza-overlay.plaza-overlay--sheet > div.plaza-dialog > div.plaza-sheet-fields > label.filter-pill.filter-pill--block > select#plazaSheetType"
+        }
+      },
+      {
+        "i": 14,
+        "inside": true,
+        "active": {
+          "tag": "SELECT",
+          "id": "plazaSheetFormat",
+          "classes": "",
+          "text": "全部",
+          "path": "div.plaza-overlay.plaza-overlay--sheet > div.plaza-dialog > div.plaza-sheet-fields > label.filter-pill.filter-pill--block > select#plazaSheetFormat"
+        }
+      },
+      {
+        "i": 15,
+        "inside": true,
+        "active": {
+          "tag": "SELECT",
+          "id": "plazaSheetSort",
+          "classes": "",
+          "text": "智能推荐\n最新上传\n下载最多\n收藏最多",
+          "path": "div.plaza-overlay.plaza-overlay--sheet > div.plaza-dialog > div.plaza-sheet-fields > label.filter-pill.filter-pill--block > select#plazaSheetSort"
+        }
+      }
+    ]
+  },
+  "scroll_lock": {
+    "body_overflow": "hidden",
+    "html_overflow": "visible",
+    "body_position": "fixed",
+    "locked": true
+  },
+  "esc": {
+    "closed": true
+  },
+  "backdrop": {
+    "closed": true,
+    "point": [
+      8,
+      8
+    ]
+  },
+  "focus_return": {
+    "close_button": {
+      "ok": true,
+      "selector": "plaza-close",
+      "x": 333,
+      "y": 538
+    },
+    "active_after_close": {
+      "tag": "BODY",
+      "id": "",
+      "classes": "home-layout-compact footer-pushed",
+      "text": "跳到主要内容\n→\n外观\n首页\n/\n⋯\n/\n合成通识分类\n展开\n课程目录\n筛选\n上传文件\n当前范围：合成通识分类及其下属课程\n共 0 份资料\n\n这个范围还没有资料",
+      "path": "html > body.home-layout-compact.footer-pushed"
+    },
+    "returned_to_opener": false
+  },
+  "back_btn": {
+    "before_url": "/plaza?category_id=8",
+    "mid_url": "/plaza?category_id=8",
+    "after_url": "/plaza?category_id=8",
+    "before_view": "plazaView",
+    "after_view": "plazaView",
+    "closed": true,
+    "url_unchanged": true,
+    "view_unchanged": true
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "view": "file",
+  "path": "/file/260",
+  "role": "user",
+  "viewport": "1280",
+  "theme": "warm",
+  "slow": {
+    "state": {
+      "active_view": "fileDetailView",
+      "text_sample": "跳到主要内容 木铎星火 → 首页 我的课程 全部课程 问答区 排行榜 管理后台 关于 首页 / 文件详情 加载中… 加载中… 文件预览 BNU Sparks 木铎星火 为爱发电的校内资源共享网站，致力于贯彻开源精神，抹平信息差。 开源社区 GitHub 仓库 提交 Issue 贡献指南 更新日志 意见反馈 关于 平台介绍 使用帮助 ♥ 资助我们 用户协议 隐私政策 © 2026 BNU Sparks · 木铎星火 · 资料共享 鲁ICP备2026040195号 鲁公网安备37172502372130号",
+      "markers": [],
+      "blankish": false,
+      "scroll_height": 1180
+    },
+    "screenshot": "screenshots/b4/file-slow-1280-warm.png"
+  },
+  "error": {
+    "state": {
+      "active_view": "homeView",
+      "text_sample": "跳到主要内容 木铎星火 → 审 首页 我的课程 全部课程 问答区 排行榜 关于 首页 课程、资料与校园入口 上传文件 新建课程 — 份共享资料 — 个学院 / 学部目录 — 个通识分类 公告 全部公告 → 反馈问卷 意见反馈 一分钟填完，问题和建议都会被认真看到。 ▶ 使用教程 这些用法，值得认识一下 找资料、整理课表、收藏与分享，选一组看看。 打开教程 → 用户群 加入用户交流群 群二维码正在更新，可通过邮箱或 GitHub 索取新码。 反馈问卷 意见反馈 一分钟填完，问题和建议都会被认真看到。 ▶ 使用教程 这些用法，值得认识一下 找资料、整理课表、收藏与分享，选一组看看。 打开教程 → 公告暂时无法读取。 重试 校园入口 自定义入口 校园入口暂时无法读取。 重试 为你推荐 推荐资料暂时",
+      "markers": [
+        {
+          "sel": "[class*=error]",
+          "cls": "compact-error h8-announcement-error",
+          "text": "公告暂时无法读取。 重试"
+        }
+      ],
+      "blankish": false,
+      "scroll_height": 1295
+    },
+    "screenshot": "screenshots/b4/file-error-1280-warm.png",
+    "dialogs": [],
+    "intercepted": [
+      "/api/accelerator/config/",
+      "/api/announcements/?limit=3",
+      "/api/auth/notifications/?count_only=1",
+      "/api/campus-links/",
+      "/api/courses/tree/",
+      "/api/files/260/",
+      "/api/group-qr/",
+      "/api/recommendations/?limit=4",
+      "/api/stats/?limit=8"
+    ],
+    "main_apis": [
+      "/api/accelerator/config/",
+      "/api/group-qr/",
+      "/api/announcements/",
+      "/api/campus-links/",
+      "/api/stats/",
+      "/api/recommendations/",
+      "/api/courses/tree/",
+      "/api/auth/notifications/",
+      "/api/files/260/",
+      "/api/files/260/report-status/",
+      "/api/files/260/view/",
+      "/api/files/260/download-token/",
+      "/api/files/260/download/"
+    ]
+  },
+  "offline": {
+    "state": {
+      "active_view": "fileDetailView",
+      "text_sample": "跳到主要内容 木铎星火 → 审 首页 我的课程 全部课程 问答区 排行榜 关于 首页 / 专业课 / 审计学院 / 审计学专业 / 审计学导论 / 文件详情 可预览 PDF 资料 audit-002.pdf | 课件 课本 习题 真题 课件 笔记 汇总 其他 | 2026-12-06 | 595 B | 审计教师 审 审计同学 上传者 浏览量：1034 | 下载量：2048 | 收藏量：0 资料说明 合成描述：用于排版、溢出、分页、对比度与焦点可见性审计。 下载 收藏 举报 删除 PDF 文件预览 BNU Sparks 木铎星火 为爱发电的校内资源共享网站，致力于贯彻开源精神，抹平信息差。 开源社区 GitHub 仓库 提交 Issue 贡献指南 更新日志 意见反馈 关于 平台介绍 使用帮助",
+      "markers": [],
+      "blankish": false,
+      "scroll_height": 1591
+    },
+    "screenshot": "screenshots/b4/file-offline-1280-warm.png",
+    "dialogs": [
+      "操作失败：Failed to fetch"
+    ],
+    "action_result": "file action"
+  }
+}

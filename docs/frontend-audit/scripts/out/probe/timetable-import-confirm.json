@@ -1,0 +1,10 @@
+{
+  "name": "timetable-import-confirm",
+  "role": "user",
+  "viewport": "1280",
+  "theme": "warm",
+  "path": "/timetable",
+  "selector": ".tt-overlay",
+  "status": "unreachable",
+  "reason": "requires an XLSX import parse result; no clickable synthetic-file import path is available in the seeded UI probe"
+}

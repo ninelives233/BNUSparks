@@ -1,0 +1,10 @@
+{
+  "name": "explorer-rename",
+  "role": "admin",
+  "viewport": "1280",
+  "theme": "warm",
+  "path": "/explorer/%E4%B8%93%E4%B8%9A%E8%AF%BE/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E9%99%A2/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E4%B8%93%E4%B8%9A/%E5%AE%A1%E8%AE%A1%E5%AD%A6%E5%AF%BC%E8%AE%BA?course=AUDIT101",
+  "selector": ".admin-reject-overlay",
+  "status": "unreachable",
+  "reason": "rename uses native window.prompt(), not a custom overlay"
+}
