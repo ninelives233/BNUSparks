@@ -2012,3 +2012,54 @@ html[data-bnu-theme="dark"] .admin-search-box .admin-role-filter {
   .ap-actions label { flex: 1 1 170px; }
   .ap-actions input { flex: 1 1 100px; }
 }
+
+/* ── 交流群二维码管理卡片（仅总管理员概览可见）── */
+.gqr-admin-card { display: grid; gap: 12px; }
+.gqr-admin-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.gqr-admin-head .pc-title { margin-bottom: 0; display: inline-flex; align-items: center; gap: 6px; }
+.gqr-status-badge {
+  display: inline-flex; align-items: center; padding: 2px 9px;
+  border-radius: 999px; font-size: 0.72rem; font-weight: 600;
+  border: 1px solid var(--border-light); background: var(--surface); color: var(--ink-soft);
+}
+.gqr-status-active { background: var(--success-light); color: var(--success); border-color: color-mix(in oklch, var(--success) 35%, transparent); }
+.gqr-status-expired { background: var(--danger-light); color: var(--danger); border-color: color-mix(in oklch, var(--danger) 35%, transparent); }
+.gqr-admin-meta { font-size: 0.8rem; color: var(--ink-soft); line-height: 1.5; }
+.gqr-admin-body { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.gqr-admin-preview {
+  flex: 0 0 112px; width: 112px; display: grid; justify-items: center; gap: 6px;
+}
+.gqr-admin-preview img {
+  display: block; width: 112px; height: 112px; object-fit: contain; padding: 4px;
+  background: #fff; border: 1px solid var(--border-light); border-radius: var(--radius-sm); box-sizing: border-box;
+}
+.gqr-admin-preview-tag {
+  font-size: 0.7rem; color: var(--primary); font-weight: 600;
+}
+.gqr-admin-placeholder {
+  width: 112px; height: 112px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  border: 1px dashed var(--border); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink-faint); font-size: 0.72rem; text-align: center; padding: 8px; box-sizing: border-box;
+}
+.gqr-admin-form { flex: 1 1 260px; min-width: 0; display: grid; gap: 10px; }
+.gqr-field { display: grid; gap: 5px; font-size: 0.8rem; color: var(--ink-soft); }
+.gqr-field input[type="file"] { max-width: 100%; font-size: 0.8rem; color: var(--ink); }
+.gqr-date-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gqr-date-row input[type="date"] {
+  min-width: 0; padding: 6px 9px; border: 1px solid var(--border); border-radius: var(--radius-xs);
+  background: var(--paper); color: var(--ink); font: inherit;
+}
+.gqr-date-row input[type="date"]:focus-visible,
+.gqr-field input[type="file"]:focus-visible,
+.gqr-admin-preview a:focus-visible {
+  outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-xs);
+}
+.gqr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.gqr-status-msg { min-height: 1.2em; font-size: 0.78rem; color: var(--ink-soft); }
+.gqr-status-msg.is-error { color: var(--danger); }
+html[data-bnu-theme="dark"] .gqr-admin-placeholder { background: var(--raised); border-color: var(--border); }
+@media (max-width: 640px) {
+  .gqr-admin-body { flex-direction: column; }
+  .gqr-admin-form { width: 100%; }
+  .gqr-actions .admin-btn { flex: 1 1 auto; justify-content: center; }
+}

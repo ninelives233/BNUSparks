@@ -63,6 +63,14 @@ python3 manage.py purge_trash --settings=bnusparks.settings_prod
 
 各删除/恢复端点正常路径已顺带清理，本命令建议按日 cron 兜底。
 
+## 用户交流群二维码
+
+真码含真人头像且每周过期，不进仓库也不随部署包传输。总管理员在「管理后台 → 概览 → 用户交流群二维码」上传新码（PNG/JPG/WebP，≤2MB）、调整有效期或撤下当前码，即时生效，无需改代码、登录服务器或发布。
+
+- 文件写在 `data/group-qr/`（`meta.json` + 版本化 `qr-*.png` + `.lock`），需对 gunicorn 运行用户可写。
+- 有效期当天 0 点起首页轮播与关于页自动隐藏二维码，提示通过邮箱或 GitHub 索取新码。
+- 生产经现有 `/protected-preview/` 内部转发送图，Nginx 无需改动。
+
 ## 其他维护命令 / 脚本
 
 | 命令 | 用途 |

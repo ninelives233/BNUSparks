@@ -159,8 +159,189 @@
           '<button class="admin-btn ' + (isOn ? 'admin-btn-approve' : 'admin-btn-secondary') + '" onclick="toggleAutoApprove(this)">' + iconSvg(isOn ? 'check-circle' : 'pause') + (isOn ? ' 已开启' : ' 已关闭') + '</button>' +
         '</div></div>';
       }
+      if (currentUser && currentUser.role === 'super_admin') {
+        html += '<div class="pc-section-divider"></div><div class="ov-tool-card gqr-admin-card" id="groupQrAdminCard"></div>';
+      }
       content.innerHTML = html;
+      renderGroupQrAdminCard(document.getElementById('groupQrAdminCard'));
     }).catch(function(err) {
       content.innerHTML = '<div class="admin-empty">加载失败：' + esc(err.message) + '</div>';
+    });
+  }
+
+  // ── 用户交流群二维码（仅总管理员）：查看状态、本地预览换码、调整有效期或撤下 ──
+  function _localDateValue(offsetDays) {
+    var d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function _revokeGroupQrPreview(host) {
+    if (host && host._gqrObjectUrl) {
+      try { URL.revokeObjectURL(host._gqrObjectUrl); } catch (e) {}
+      host._gqrObjectUrl = null;
+    }
+  }
+
+  function _renderGroupQrPreviewBox(box, url, tagText) {
+    if (!box) return;
+    if (url) {
+      box.innerHTML = '<a href="' + esc(url) + '" target="_blank" rel="noopener" aria-label="查看大图"><img src="' + esc(url) + '" width="112" height="112" alt="用户交流群二维码预览"></a>' +
+        (tagText ? '<span class="gqr-admin-preview-tag">' + esc(tagText) + '</span>' : '');
+    } else {
+      box.innerHTML = '<div class="gqr-admin-placeholder">' + iconSvg('image') + '<span>暂无生效二维码</span></div>';
+    }
+  }
+
+  function renderGroupQrAdminCard(host, notice, isErrorNotice) {
+    if (!host) return;
+    _revokeGroupQrPreview(host);
+    host.innerHTML = '<div class="gqr-admin-head"><div class="pc-title">' + iconSvg('users') + ' 用户交流群二维码</div></div><div class="gqr-admin-meta">正在读取当前二维码状态…</div>';
+    api('/api/admin/group-qr/').then(function(state) {
+      if (!host.isConnected) return;
+      var statusMap = {
+        active: '生效中',
+        expired: '已过期',
+        empty: '未配置'
+      };
+      var statusLabel = statusMap[state.status] || '未配置';
+      var metaText = state.status === 'active'
+        ? '当前二维码 ' + state.expires_label + '前有效（到期当日 0 点起自动隐藏）。'
+        : state.status === 'expired'
+          ? '上一张二维码已于 ' + state.expires_label + ' 过期，前台已自动隐藏并提示索取新码。'
+          : '尚未上传交流群二维码，首页与关于页当前显示“群二维码正在更新”。';
+      if (state.updated_at) {
+        metaText += ' 由 ' + (state.updated_by || '管理员') + ' 更新于 ' + state.updated_at + '。';
+      }
+      var hasStored = state.status !== 'empty';
+      var minDate = _localDateValue(1);
+      var existingDate = (state.expires || '').slice(0, 10);
+      var defaultDate = (state.status === 'active' && existingDate >= minDate) ? existingDate : _localDateValue(7);
+
+      host.innerHTML =
+        '<div class="gqr-admin-head">' +
+          '<div class="pc-title">' + iconSvg('users') + ' 用户交流群二维码</div>' +
+          '<span class="gqr-status-badge gqr-status-' + esc(state.status) + '">' + esc(statusLabel) + '</span>' +
+        '</div>' +
+        '<div class="gqr-admin-meta">' + esc(metaText) + '</div>' +
+        '<div class="gqr-admin-body">' +
+          '<div class="gqr-admin-preview"></div>' +
+          '<form class="gqr-admin-form">' +
+            '<label class="gqr-field">' +
+              '<span>' + (hasStored ? '新二维码图片（不选则仅修改有效期，PNG/JPG/WebP ≤ 2MB）' : '选择二维码图片（PNG/JPG/WebP ≤ 2MB）') + '</span>' +
+              '<input type="file" name="image" accept="image/png,image/jpeg,image/webp"' + (hasStored ? '' : ' required') + '>' +
+            '</label>' +
+            '<div class="gqr-field">' +
+              '<span>码上有效期（到期当日 0 点起失效）</span>' +
+              '<div class="gqr-date-row">' +
+                '<input type="date" name="expires" required min="' + minDate + '" value="' + esc(defaultDate) + '" aria-label="二维码有效期">' +
+                '<button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" data-gqr-days="7">+7 天</button>' +
+                '<button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" data-gqr-days="14">+14 天</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="gqr-actions">' +
+              '<button type="submit" class="admin-btn admin-btn-primary">' + iconSvg('upload') + (hasStored ? ' 保存更新' : ' 上传并生效') + '</button>' +
+              (hasStored ? '<button type="button" class="admin-btn admin-btn-reject" data-gqr-clear>' + iconSvg('trash') + ' 撤下二维码</button>' : '') +
+            '</div>' +
+            '<div class="gqr-status-msg' + (isErrorNotice ? ' is-error' : '') + '" role="status" aria-live="polite">' + esc(notice || '') + '</div>' +
+          '</form>' +
+        '</div>';
+
+      var previewBox = host.querySelector('.gqr-admin-preview');
+      _renderGroupQrPreviewBox(previewBox, state.available ? state.image_url : '', '');
+
+      var form = host.querySelector('.gqr-admin-form');
+      var fileInput = form.elements.image;
+      var statusEl = form.querySelector('.gqr-status-msg');
+      var submitBtn = form.querySelector('button[type="submit"]');
+      var clearBtn = form.querySelector('[data-gqr-clear]');
+
+      var setStatus = function(text, isErr) {
+        statusEl.textContent = text || '';
+        statusEl.classList.toggle('is-error', !!isErr);
+      };
+
+      fileInput.addEventListener('change', function() {
+        _revokeGroupQrPreview(host);
+        var file = fileInput.files && fileInput.files[0];
+        if (!file) {
+          _renderGroupQrPreviewBox(previewBox, state.available ? state.image_url : '', '');
+          setStatus('', false);
+          return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+          setStatus('图片不能超过 2MB', true);
+          fileInput.value = '';
+          _renderGroupQrPreviewBox(previewBox, state.available ? state.image_url : '', '');
+          return;
+        }
+        var objUrl = URL.createObjectURL(file);
+        host._gqrObjectUrl = objUrl;
+        _renderGroupQrPreviewBox(previewBox, objUrl, '待上传预览');
+        var img = previewBox.querySelector('img');
+        if (img) {
+          img.addEventListener('error', function() {
+            _revokeGroupQrPreview(host);
+            _renderGroupQrPreviewBox(previewBox, state.available ? state.image_url : '', '');
+            setStatus('所选文件无法作为图片预览，请确认格式为 PNG/JPG/WebP', true);
+          }, { once: true });
+        }
+        setStatus('已选择新图片，确认有效期后点击保存即可生效', false);
+      });
+
+      Array.prototype.forEach.call(form.querySelectorAll('[data-gqr-days]'), function(btn) {
+        btn.addEventListener('click', function() {
+          var days = Number(btn.getAttribute('data-gqr-days')) || 7;
+          form.elements.expires.value = _localDateValue(days);
+          setStatus('有效期已设为 ' + form.elements.expires.value, false);
+        });
+      });
+
+      form.onsubmit = function(e) {
+        e.preventDefault();
+        var file = fileInput.files && fileInput.files[0];
+        if (!file && !hasStored) {
+          setStatus('请先选择二维码图片', true);
+          fileInput.focus();
+          return;
+        }
+        if (file && file.size > 2 * 1024 * 1024) {
+          setStatus('图片不能超过 2MB', true);
+          return;
+        }
+        var fd = new FormData();
+        if (file) fd.append('image', file);
+        fd.append('expires', form.elements.expires.value);
+        submitBtn.disabled = true;
+        if (clearBtn) clearBtn.disabled = true;
+        setStatus('正在保存…', false);
+        api('/api/admin/group-qr/', { method: 'POST', body: fd, timeout: 30000 }).then(function() {
+          if (typeof clearApiCache === 'function') clearApiCache('/api/group-qr/');
+          renderGroupQrAdminCard(host, '已保存，首页轮播和关于页即时生效');
+        }).catch(function(err) {
+          submitBtn.disabled = false;
+          if (clearBtn) clearBtn.disabled = false;
+          setStatus('保存失败：' + err.message, true);
+        });
+      };
+
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function() {
+          if (!confirm('确认撤下当前交流群二维码？撤下后首页和关于页将隐藏二维码，提示用户通过邮箱或 GitHub 索取。')) return;
+          submitBtn.disabled = true;
+          clearBtn.disabled = true;
+          setStatus('正在撤下…', false);
+          api('/api/admin/group-qr/', { method: 'DELETE' }).then(function() {
+            if (typeof clearApiCache === 'function') clearApiCache('/api/group-qr/');
+            renderGroupQrAdminCard(host, '已撤下当前交流群二维码');
+          }).catch(function(err) {
+            submitBtn.disabled = false;
+            clearBtn.disabled = false;
+            setStatus('撤下失败：' + err.message, true);
+          });
+        });
+      }
+    }).catch(function(err) {
+      if (host.isConnected) host.innerHTML = '<div class="admin-empty">二维码状态加载失败：' + esc(err.message) + '</div>';
     });
   }

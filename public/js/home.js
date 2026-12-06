@@ -10,7 +10,7 @@
   var _compactReadyKey = null;
   var _recommendationRefreshIndex = 0;
   var _compactData = {
-    stats: null, announcements: [], campus: [], campusPayload: null, campusExpanded: false, recommendations: [], recommendationMeta: null, recommendationPageMeta: null,
+    stats: null, announcements: [], campus: [], campusPayload: null, campusExpanded: false, recommendations: [], recommendationMeta: null, recommendationPageMeta: null, groupQr: null,
     discoveryKind: 'recent', hotKind: 'download',
   };
 
@@ -211,12 +211,15 @@
     // 顺序：最新公告（如果有）→ 使用教程 → 用户群 → 意见反馈。
     // v325：用户群帧拆成两个目标——正文仍进「关于 → 联系我们」，二维码本身
     // 直开原图（与关于页「点击二维码可查看大图」同一路径），避免嵌套 a 标签。
+    // 群二维码地址与缓存键来自 /api/group-qr/；过期或缺失时只保留文字提示。
+    var groupQr = _compactData.groupQr;
+    var groupQrUrl = groupQr && groupQr.available ? groupQr.image_url : '';
     slides.push(
       '<a class="h8-carousel-slide h8-carousel-promo h8-carousel-tutorial compact-announcement-link" href="/tutorial" data-tutorial-entry="home-carousel" data-tick-label="使用教程">' +
         '<span class="h8-carousel-visual" aria-hidden="true"><span class="h8-carousel-paper h8-carousel-paper-1"></span><span class="h8-carousel-paper h8-carousel-paper-2"></span><span class="h8-carousel-play">▶</span></span>' +
         '<span class="h8-carousel-body"><span class="h8-label">使用教程</span><strong>这些用法，值得认识一下</strong><span class="h8-carousel-text">找资料、整理课表、收藏与分享，选一组看看。</span></span>' +
         '<span class="h8-carousel-cta">打开教程 →</span></a>',
-      '<div class="h8-carousel-slide h8-carousel-promo" data-tick-label="用户群"><a class="h8-carousel-body-link compact-announcement-link" href="/about" data-about-contact="1"><span class="h8-carousel-body"><span class="h8-label">用户群</span><strong>加入用户交流群</strong><span class="h8-carousel-text">微信扫码进群，和同学、维护者直接交流。</span></span></a><a class="h8-carousel-qr-link" href="/static/group-qr.png?v=322" target="_blank" rel="noopener" aria-label="查看用户群二维码大图"><img class="h8-carousel-qr" src="/static/group-qr.png?v=322" width="88" height="88" alt="用户交流群二维码，点击查看大图" loading="lazy"></a></div>',
+      '<div class="h8-carousel-slide h8-carousel-promo" data-tick-label="用户群"><a class="h8-carousel-body-link compact-announcement-link" href="/about" data-about-contact="1"><span class="h8-carousel-body"><span class="h8-label">用户群</span><strong>加入用户交流群</strong><span class="h8-carousel-text">' + (groupQrUrl ? '微信扫码进群，和同学、维护者直接交流。' : '群二维码正在更新，可通过邮箱或 GitHub 索取新码。') + '</span></span></a>' + (groupQrUrl ? '<a class="h8-carousel-qr-link" href="' + htmlEscape(groupQrUrl) + '" target="_blank" rel="noopener" aria-label="查看用户群二维码大图"><img class="h8-carousel-qr" src="' + htmlEscape(groupQrUrl) + '" width="88" height="88" alt="用户交流群二维码，点击查看大图" loading="lazy"></a>' : '') + '</div>',
       '<a class="h8-carousel-slide h8-carousel-promo compact-announcement-link" href="/about" data-about-contact="1" data-tick-label="意见反馈"><span class="h8-carousel-body"><span class="h8-label">反馈问卷</span><strong>意见反馈</strong><span class="h8-carousel-text">一分钟填完，问题和建议都会被认真看到。</span></span></a>'
     );
     return slides;
@@ -408,6 +411,19 @@
     });
   }
 
+  function bindCarouselQrFallback(carousel) {
+    if (!carousel) return;
+    Array.prototype.forEach.call(carousel.querySelectorAll('.h8-carousel-qr'), function (img) {
+      img.addEventListener('error', function () {
+        var slide = img.closest('.h8-carousel-slide');
+        var qrLink = img.closest('.h8-carousel-qr-link');
+        if (qrLink) qrLink.remove();
+        var text = slide && slide.querySelector('.h8-carousel-text');
+        if (text) text.textContent = '群二维码正在更新，可通过邮箱或 GitHub 索取新码。';
+      }, { once: true });
+    });
+  }
+
   function renderCompactAnnouncement(result) {
     var host = document.getElementById('compactAnnouncement');
     var block = document.querySelector('.compact-announcement-block');
@@ -461,6 +477,7 @@
         track.appendChild(cloneFirst);
       }
       compactCarouselBind(carousel);
+      bindCarouselQrFallback(carousel);
     }
     compactCarouselGo(_carouselIndex);
     // 展开区：头条轮播之外的公告（第 2、3 条），收起时清空
@@ -523,6 +540,7 @@
         track.appendChild(cloneFirst);
       }
       compactCarouselBind(carousel);
+      bindCarouselQrFallback(carousel);
     }
     compactCarouselGo(_carouselIndex);
     compactCarouselRestartTimer();
@@ -903,6 +921,7 @@
     _compactData.recommendations = [];
     _compactData.recommendationMeta = null;
     _compactData.recommendationPageMeta = null;
+    _compactData.groupQr = null;
     var ids = ['compactAnnouncement', 'compactCampusLinks', 'compactRecommendations', 'compactHotList', 'compactRecentList', 'compactDiscoveryList'];
     ids.forEach(function (id) {
       var host = document.getElementById(id);
@@ -939,18 +958,20 @@
     });
     var criticalPromise = Promise.all([
       requestPart('/api/stats/?limit=8'), requestPart('/api/announcements/?limit=3'),
-      requestPart('/api/campus-links/'),
+      requestPart('/api/campus-links/'), requestPart('/api/group-qr/'),
     ]).then(function (result) {
       if (!isCurrent(context) || (document.body && document.body.dataset.homeLayout !== 'compact')) return false;
-      var stats = result[0], announcements = result[1], campus = result[2];
+      var stats = result[0], announcements = result[1], campus = result[2], groupQr = result[3];
       _compactData.stats = stats.value;
+      if (!groupQr.error) _compactData.groupQr = groupQr.value;
       renderCompactStats(stats.value, stats.error, { animate: animateResponse });
       renderCompactDesktopLists(stats.value, stats.error, { animate: animateResponse });
       renderCompactAnnouncement(announcements);
       renderCompactCampus(campus, { animate: animateResponse });
       renderCompactDiscovery(_compactData.discoveryKind || 'recent', stats.error, animateResponse);
       var note = document.getElementById('compactDataNote');
-      var failed = result.some(function (part) { return !!part.error; });
+      // 群二维码为非关键信息，读取失败不触发首屏数据告警
+      var failed = [stats, announcements, campus].some(function (part) { return !!part.error; });
       if (note && !stats.error) note.innerHTML = failed ? '<span>部分数据暂时无法读取，页面未使用估算值。</span> <button type="button" data-compact-retry="all">重试</button>' : '';
       return true;
     });

@@ -20,7 +20,7 @@
 | 上传、下载、预览、删除 | `files_*.py`、`utils_upload.py`、`utils_security.py`、`utils_trash.py` |
 | 校内文件加速站（下载镜像，公网侧） | `services/accelerator.py`、`views/accelerator.py`、`docs/ACCELERATOR.md`；校内节点代码见 `JingHT-BNU/bnusparks_accelerator` |
 | 文件与目录管理 | `operations_*.py` |
-| 通知、公告、收藏、反馈 | `notifications.py`、`announcements.py`、`favorites.py`、`feedback.py` |
+| 通知、公告、收藏、反馈 | `notifications.py`、`announcements.py`、`favorites.py`、`feedback.py`；交流群二维码：`views/group_qr.py`（后台入口在 `admin-core.js` 概览） |
 | 问答区 | `qa_*.py`、`qa_helpers.py`、`qa_tasks.py` |
 | 教室查询（我的课程，废案已禁用） | `materials/views/classrooms.py`、`materials/services/classrooms.py`、`public/js/classrooms.js`、`public/css/classrooms.css`（路由与入口已注释停用） |
 | 我的课程/课表 | `user_timetable.py`、`public/js/timetable.js`、`public/css/timetable.css` |

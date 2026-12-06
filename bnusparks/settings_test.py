@@ -27,6 +27,7 @@ _TEST_ROOT = Path(_TEST_STORAGE.name)
 MEDIA_ROOT = _TEST_ROOT / "materials"
 MEDIA_ROOT.mkdir()
 STATIC_ROOT = _TEST_ROOT / "staticfiles"
+GROUP_QR_DIR = _TEST_ROOT / "group-qr"
 DATABASES["default"]["NAME"] = _TEST_ROOT / "db.sqlite3"
 # 浏览器与 LiveServer 跨线程发起真实并发请求；内存 SQLite 的共享锁不等待，
 # 使用临时文件数据库验证与生产一致的锁等待行为。

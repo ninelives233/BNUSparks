@@ -105,6 +105,11 @@ urlpatterns = [
     path("campus-links/<int:link_id>/", views.api_campus_link_update, name="api_campus_link_update"),
     path("campus-links/reorder/", views.api_campus_links_reorder, name="api_campus_links_reorder"),
 
+    # 用户交流群二维码：总管理员在后台管理，无需改代码或发布
+    path("group-qr/", views.api_group_qr, name="api_group_qr"),
+    path("group-qr/image/", views.api_group_qr_image, name="api_group_qr_image"),
+    path("admin/group-qr/", views.api_admin_group_qr, name="api_admin_group_qr"),
+
     # 首页资料推荐（候选和理由均由服务端真实数据计算）
     path("recommendations/", views.api_recommendations, name="api_recommendations"),
 

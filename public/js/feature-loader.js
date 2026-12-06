@@ -109,7 +109,8 @@
   // v413：教室查询功能作为废案全域禁用，不再加载 classrooms.js / classrooms.css。
   // v414：问答区首渲及入口等待认证态落定，修复刷新时误弹登录弹窗；课表页去掉冗余只读提示。
   // v415：校内文件加速站收敛为下载镜像——只替换正式下载目标。
-  var VERSION = '415';
+  // v416：交流群二维码改为后台动态管理（admin.css 新增概览管理卡片样式）。
+  var VERSION = '416';
   var loadedScripts = Object.create(null);
   var loadedStyles = Object.create(null);
   var scriptPromises = Object.create(null);
