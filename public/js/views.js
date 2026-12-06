@@ -156,7 +156,7 @@
       sections: [
         { icon: 'mail', heading: '邮箱', text: 'bnusparks@163.com — 欢迎投稿、建议与合作。' },
         { icon: 'code', heading: 'GitHub', text: '在 <a href="https://github.com/ninelives233/BNUSparks" target="_blank">github.com/ninelives233/BNUSparks</a> 提交 Issue 或 PR。' },
-        { icon: 'users', heading: '用户交流群', text: '微信扫码加入 BNUSparks-preview 群聊，和同学、维护者直接交流（群二维码 12 月 12 日前有效，过期后请通过邮箱或 GitHub 索取新码）。点击二维码可查看大图。<a class="qr-thumb-link" href="/static/group-qr.png?v=322" target="_blank" rel="noopener"><img class="qr-thumb" src="/static/group-qr.png?v=322" width="112" height="112" alt="用户交流群二维码，点击查看大图"></a>' },
+        { icon: 'users', heading: '用户交流群', text: '微信扫码加入 BNUSparks-preview 群聊，和同学、维护者直接交流。<span data-group-qr-slot></span>' },
         { icon: 'edit', heading: '用户反馈', text: '<a href="https://wj.qq.com/s2/27532661/uiui/" target="_blank" rel="noopener">填写反馈问卷 →</a> 任何问题或建议都会被认真看到；也欢迎通过邮箱或 GitHub 告诉我们。' },
       ]
     },
@@ -185,6 +185,7 @@
     container.innerHTML = data.sections.map(s =>
       '<section class="about-section"><h3>' + iconSvg(s.icon, 'about-section-icon') + esc(s.heading) + '</h3><p>' + s.text + '</p></section>'
     ).join('');
+    if (sectionKey === 'contact') hydrateGroupQr(container);
     // Update tabs
     document.querySelectorAll('.about-tab').forEach(function(t) {
       t.classList.remove('active');
@@ -195,6 +196,20 @@
       tab.classList.add('active');
       tab.setAttribute('aria-selected', 'true');
     }
+  }
+
+  // 群二维码由服务器运维替换，有效期与缓存键来自 /api/group-qr/；过期或缺失时不展示失效码。
+  function hydrateGroupQr(container) {
+    var slot = container.querySelector('[data-group-qr-slot]');
+    if (!slot) return;
+    api('/api/group-qr/').catch(function () { return null; }).then(function (qr) {
+      if (!slot.isConnected) return;
+      if (qr && qr.available) {
+        slot.innerHTML = '群二维码 ' + esc(qr.expires_label) + '前有效，过期后请通过邮箱或 GitHub 索取新码。点击二维码可查看大图。<a class="qr-thumb-link" href="' + esc(qr.image_url) + '" target="_blank" rel="noopener"><img class="qr-thumb" src="' + esc(qr.image_url) + '" width="112" height="112" alt="用户交流群二维码，点击查看大图"></a>';
+      } else {
+        slot.textContent = '群二维码正在更新，请通过邮箱或 GitHub 索取新码。';
+      }
+    });
   }
 
   function showAbout(section) {

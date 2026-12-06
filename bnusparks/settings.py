@@ -135,6 +135,9 @@ STATICFILES_DIRS = [
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'data' / 'materials'
 
+# ── 用户交流群二维码（运维直接替换，不进仓库；见 docs/OPERATIONS.md）──
+GROUP_QR_DIR = BASE_DIR / 'data' / 'group-qr'
+
 # ── X-Accel-Redirect：生产由 Nginx 内部转发直接送文件（释放 gunicorn 线程） ──
 # 开发/测试（DEBUG）保持 Django FileResponse；仅 settings_prod 开启。
 USE_X_ACCEL = False

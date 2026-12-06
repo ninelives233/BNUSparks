@@ -63,7 +63,18 @@ python3 manage.py purge_trash --settings=bnusparks.settings_prod
 
 各删除/恢复端点正常路径已顺带清理，本命令建议按日 cron 兜底。
 
-## 其他维护命令 / 脚本
+## 用户交流群二维码
+
+真码含真人头像且每周过期，不进仓库也不随部署包传输；图片和有效期放在服务器 `data/group-qr/`（`group-qr.png` + `expires.txt`），换码无需改代码或发布：
+
+```bash
+python3 manage.py set_group_qr /tmp/new-qr.png --expires 2026-12-19 --settings=bnusparks.settings_prod
+```
+
+- `--expires` 填微信码上的日期：`YYYY-MM-DD` 当天 0 点起隐藏，也可写 `"YYYY-MM-DD HH:MM"`。
+- 过期、缺失或有效期无法解析时，首页轮播与关于页自动隐藏二维码并提示通过邮箱或 GitHub 索取；缓存键取自图片修改时间。
+- 生产经现有 `/protected-preview/` 内部转发送图，Nginx 无需改动；确保 `data/group-qr/` 对 gunicorn 运行用户可读。
+
 
 | 命令 | 用途 |
 |---|---|

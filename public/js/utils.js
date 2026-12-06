@@ -26,6 +26,7 @@
     '/api/courses/tree/': 600000,
     '/api/stats/': 120000,
     '/api/colleges/': 300000,
+    '/api/group-qr/': 300000,
     '/api/search/': 30000,
     '/api/user/rankings/': 30000,
   };
