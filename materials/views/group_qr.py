@@ -124,8 +124,18 @@ def install_group_qr(upload, expires_text, now=None):
     folder = _qr_dir()
     folder.mkdir(parents=True, exist_ok=True)
     fmt = "%Y-%m-%d %H:%M" if (expires_at.hour or expires_at.minute) else "%Y-%m-%d"
+    image_path = folder / IMAGE_NAME
+    previous = image_path.read_bytes() if image_path.exists() else None
     _atomic_write(folder, IMAGE_NAME, buf.getvalue())
-    _atomic_write(folder, EXPIRES_NAME, (expires_at.strftime(fmt) + "\n").encode("utf-8"))
+    try:
+        _atomic_write(folder, EXPIRES_NAME, (expires_at.strftime(fmt) + "\n").encode("utf-8"))
+    except BaseException:
+        # 有效期没写成就把旧图放回去，避免新图配旧日期
+        if previous is None:
+            image_path.unlink(missing_ok=True)
+        else:
+            _atomic_write(folder, IMAGE_NAME, previous)
+        raise
     return None
 
 

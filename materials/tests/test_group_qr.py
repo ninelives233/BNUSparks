@@ -5,6 +5,7 @@ import tempfile
 from datetime import datetime, timedelta
 from io import BytesIO
 from pathlib import Path
+from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -185,3 +186,25 @@ class AdminGroupQrUploadTest(GroupQrSetupMixin, TestCase):
         headers = {"HTTP_AUTHORIZATION": f"Bearer {_make_jwt(self.admin.id)}"}
         self.assertEqual(self.client.post(self.URL, {"expires": self.future()}, **headers).status_code, 400)
         self.assertEqual(self.client.get(self.URL, **headers).status_code, 405)
+
+    def test_failed_expiry_write_restores_previous_image(self):
+        self.install(self.future(), image=image_bytes())
+        before_image = (self.qr_dir / "group-qr.png").read_bytes()
+        before_expires = (self.qr_dir / "expires.txt").read_text(encoding="utf-8")
+        from ..views import group_qr
+
+        real_write = group_qr._atomic_write
+
+        def flaky(folder, name, data):
+            if name == group_qr.EXPIRES_NAME:
+                raise OSError("disk full")
+            return real_write(folder, name, data)
+
+        with mock.patch.object(group_qr, "_atomic_write", side_effect=flaky):
+            with self.assertRaises(OSError):
+                group_qr.install_group_qr(
+                    SimpleUploadedFile("qr.png", image_bytes(size=(60, 60))), self.future(9)
+                )
+        self.assertEqual((self.qr_dir / "group-qr.png").read_bytes(), before_image)
+        self.assertEqual((self.qr_dir / "expires.txt").read_text(encoding="utf-8"), before_expires)
+        self.assertEqual(list(self.qr_dir.glob("*.part")), [])
