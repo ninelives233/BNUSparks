@@ -19,10 +19,10 @@
      HEADER — logo(左) + 搜索(中) + login(右)
      ════════════════════════════════════════════════════════════ */
   .site-header {
-    background: oklch(from var(--surface) l c h / 0.88);
+    background: oklch(from var(--sheet) l c h / 0.88);
     backdrop-filter: saturate(180%) blur(14px);
     -webkit-backdrop-filter: saturate(180%) blur(14px);
-    border-bottom: 1px solid var(--border-light);
+    border-bottom: 1px solid var(--line);
     position: sticky; top: 0; z-index: 100;
     transition: box-shadow 0.2s;
   }
@@ -60,19 +60,19 @@
   }
   .header-logo-area .hl-chinese {
     font-family: var(--serif);
-    font-size: 1rem; font-weight: 700; color: var(--ink);
+    font-size: 1rem; font-weight: 700; color: var(--heading);
     letter-spacing: -0.01em; line-height: 1.2;
   }
   /* 汉堡导航按钮：外观调整选「汉堡菜单」时取代移动端星火图标的位置 */
   .hl-burger {
     display: none; align-items: center; justify-content: center;
     width: 44px; height: var(--header-height); flex-shrink: 0;
-    border: 0; background: transparent; color: var(--ink); cursor: pointer;
+    border: 0; background: transparent; color: var(--heading); cursor: pointer;
     touch-action: manipulation;
   }
   .hl-burger svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
-  .hl-burger:hover { color: var(--primary); }
-  .hl-burger:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--primary); }
+  .hl-burger:hover { color: var(--link); }
+  .hl-burger:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
   .header-logo-area .hl-wordmark {
     position: absolute; left: var(--space-md); top: 50%;
     display: block; width: 176px; height: 16px; pointer-events: none;
@@ -99,26 +99,28 @@
   }
   .search-box {
     display: flex; align-items: center; width: 100%; max-width: 480px;
-    background: var(--raised); border: 1px solid var(--border);
+    background: var(--paper); border: 1px solid var(--edge);
     border-radius: var(--radius-full); padding: 6px 6px 6px 20px;
     transition: border-color 0.2s, box-shadow 0.2s;
   }
   .search-box:focus-within {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px oklch(from var(--primary) l c h / 0.1);
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
   }
   .search-box input {
     flex: 1; border: none; background: transparent; font-family: inherit;
-    font-size: 0.92rem; outline: none; color: var(--ink);
+    font-size: 0.92rem; outline: none; color: var(--body);
   }
-  .search-box input::placeholder { color: var(--ink-faint); }
+  /* 属性选择器把优先级抬到 tokens.css 暗色 input 兜底之上，避免胶囊里露出一块控件底色。 */
+  .search-box input[type="text"] { background: transparent; color: var(--body); border: none; }
+  .search-box input::placeholder { color: var(--subtle); opacity: 1; }
   .search-box button {
-    width: 34px; height: 34px; border: none; background: var(--accent);
-    border-radius: 50%; color: white; font-size: 0.85rem; cursor: pointer;
+    width: 34px; height: 34px; border: none; background: var(--search-bg);
+    border-radius: 50%; color: var(--search-fg); font-size: 0.85rem; cursor: pointer;
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-    transition: background 0.18s, transform 0.18s;
+    transition: background 0.18s, color 0.18s;
   }
-  .search-box button:hover { background: var(--accent-hover); transform: scale(1.08); }
+  .search-box button:hover { background: var(--search-bg-hover); color: var(--search-fg-hover); }
 
   .mobile-logo-placeholder { display: none; }
 
@@ -183,8 +185,8 @@
 
   .side-nav {
     width: 200px; flex-shrink: 0;
-    background: var(--surface);
-    border-right: 1px solid var(--border-light);
+    background: var(--sheet);
+    border-right: 1px solid var(--line);
     position: sticky; top: var(--header-height);
     height: calc(100vh - var(--header-height));
     display: flex; flex-direction: column; gap: 2px;
@@ -194,16 +196,15 @@
   .side-nav a {
     display: flex; align-items: center; gap: var(--space-sm);
     padding: 10px 16px;
-    font-size: 0.88rem; font-weight: 500; color: var(--ink-soft);
+    font-size: 0.88rem; font-weight: 500; color: var(--body);
     border-radius: var(--radius-md);
     border-left: 3px solid transparent;
     transition: background 0.18s, color 0.18s;
     text-decoration: none;
   }
-  .side-nav a:hover { background: var(--primary-surface); color: var(--primary); }
+  .side-nav a:hover { background: var(--muted); color: var(--link); }
   .side-nav a.active {
-    background: var(--primary-surface); color: var(--primary); font-weight: 600;
-    border-left-color: var(--primary);
+    background: var(--navy-surface); color: var(--link); font-weight: 600;
   }
   .side-nav .sn-icon { font-size: 1.05rem; width: 20px; text-align: center; flex-shrink: 0; }
   .side-nav .sn-spacer { margin-top: auto; }
@@ -1299,17 +1300,18 @@
 
   .modal-overlay {
     position: fixed; inset: 0; z-index: 9999;
-    background: oklch(0 0 0 / 0.4);
+    background: var(--veil);
     display: flex; align-items: center; justify-content: center;
     padding: var(--space-md);
     backdrop-filter: blur(4px);
     overscroll-behavior: contain;
   }
   .modal-card {
-    background: var(--raised); border-radius: var(--radius-lg);
+    background: var(--overlay); color: var(--body);
+    border: 1px solid var(--line); border-radius: var(--radius-lg);
     padding: var(--space-lg) var(--space-xl);
     width: 100%; max-width: 400px;
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--float);
     position: relative;
     animation: modalIn 0.2s ease-out;
   }
@@ -1324,14 +1326,14 @@
     position: absolute; top: 14px; right: 14px;
     width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
     border: none; background: none; font-size: 1.05rem; line-height: 1;
-    cursor: pointer; color: var(--ink-faint); border-radius: 50%;
+    cursor: pointer; color: var(--subtle); border-radius: 50%;
     transition: background 0.15s, color 0.15s;
   }
-  .modal-close:hover { color: var(--ink); background: oklch(from var(--ink) l c h / 0.08); }
+  .modal-close:hover { color: var(--link); background: var(--muted); }
   .modal-title {
     font-family: var(--serif);
     font-size: 1.3rem; margin-bottom: var(--space-md);
-    color: var(--ink); padding-right: 36px;
+    color: var(--heading); padding-right: 36px;
   }
 
   .mf-group { margin-bottom: var(--space-sm); }
@@ -2219,10 +2221,10 @@
     min-width: 36px;
     height: 36px;
     padding: 0 8px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--line);
     border-radius: 6px;
-    background: var(--raised);
-    color: var(--ink-soft);
+    background: var(--sheet);
+    color: var(--body);
     font-size: 0.82rem;
     cursor: pointer;
     transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;
@@ -2231,14 +2233,14 @@
     line-height: 1;
   }
   .file-pagination .fp-btn:hover:not(.fp-active):not(.fp-disabled) {
-    border-color: var(--primary);
-    color: var(--primary);
-    background: var(--primary-surface);
+    border-color: var(--edge);
+    color: var(--link);
+    background: var(--muted);
   }
   .file-pagination .fp-btn.fp-active {
-    background: var(--primary);
-    color: #fff;
-    border-color: var(--primary);
+    background: var(--action-bg);
+    color: var(--action-fg);
+    border-color: var(--action-bg);
     cursor: default;
   }
   .file-pagination .fp-btn.fp-disabled {
@@ -2253,10 +2255,10 @@
 
   /* Jump popup */
   .fp-jump-popup {
-    background: var(--raised);
-    border: 1px solid var(--border);
+    background: var(--overlay);
+    border: 1px solid var(--line);
     border-radius: 8px;
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--float);
     padding: 10px;
     max-height: 280px;
     overflow-y: auto;
@@ -2273,24 +2275,24 @@
     justify-content: center;
     min-width: 32px;
     height: 32px;
-    border: 1px solid var(--border-light);
+    border: 1px solid var(--line);
     border-radius: 4px;
-    background: var(--surface);
-    color: var(--ink-soft);
+    background: var(--sheet);
+    color: var(--body);
     font-size: 0.78rem;
     cursor: pointer;
     transition: background-color 0.1s, border-color 0.1s, color 0.1s, box-shadow 0.1s, opacity 0.1s, transform 0.1s;
     font-family: inherit;
   }
   .fp-jump-num:hover {
-    border-color: var(--primary);
-    color: var(--primary);
-    background: var(--primary-surface);
+    border-color: var(--edge);
+    color: var(--link);
+    background: var(--muted);
   }
   .fp-jump-num.fp-active {
-    background: var(--primary);
-    color: #fff;
-    border-color: var(--primary);
+    background: var(--action-bg);
+    color: var(--action-fg);
+    border-color: var(--action-bg);
   }
 
   /* ═══════════════════════════════════════════
@@ -3333,7 +3335,7 @@
 /* 轻遮罩：只压暗不糊屏（blur 在部分手机内核会把整屏渲染成灰雾） */
 .nav-drawer-overlay {
   position: fixed; inset: 0; z-index: 999;
-  background: oklch(0 0 0 / 0.18);
+  background: oklch(from var(--veil) l c h / calc(alpha * 0.45));
   animation: overlayFadeIn 0.22s ease-out;
   overscroll-behavior: contain;
 }
@@ -3341,15 +3343,11 @@
   position: fixed; top: 0; left: 0;
   width: 380px; max-width: 90vw; height: 100vh;
   display: flex; flex-direction: column;
-  background: #fff; /* 与 .notif-drawer 同底色，避免 --raised 在冷色主题下偏灰 */
+  background: var(--sheet); color: var(--ink);
   border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
   box-shadow: 12px 0 32px oklch(0.45 0.01 55 / 0.14), 1px 0 0 oklch(from var(--primary) l c h / 0.10);
   animation: navDrawerIn 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
   overscroll-behavior: contain;
-}
-html[data-bnu-theme="dark"] .nav-drawer {
-  background: var(--raised);
-  color: var(--ink);
 }
 @keyframes navDrawerIn {
   from { transform: translateX(-100%); opacity: 0; }
@@ -3367,8 +3365,8 @@ html[data-bnu-theme="dark"] .nav-drawer {
 .nav-drawer .dm-item { width: 100%; }
 .nav-drawer .dm-item, .nav-drawer .notif-drawer-close { touch-action: manipulation; }
 .nav-drawer .dm-item.is-active {
-  background: var(--primary-surface); color: var(--primary); font-weight: 650;
-  box-shadow: inset -3px 0 0 var(--primary);
+  background: var(--navy-surface); color: var(--link); font-weight: 650;
+  box-shadow: inset -3px 0 0 var(--link);
 }
 
 @media (prefers-reduced-motion: reduce) {
