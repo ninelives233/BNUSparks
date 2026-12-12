@@ -906,12 +906,15 @@
   font-size: var(--fs-sm);
 }
 
-.up-actions {
+/* 限定在上传视图内：懒加载后不再改写公开主页的同名 .up-actions（user.css）。
+   margin-top 原先来自 user.css 的同名规则，这里显式写出以保持上传页外观不变。 */
+#uploadView .up-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+  margin-top: 12px;
   padding-top: var(--space-md);
   border-top: 1px dashed var(--border);
 }
@@ -1121,7 +1124,7 @@ html[data-bnu-theme="dark"] .up-tree-box {
   .up-dropzone {
     padding: 16px 14px;
   }
-  .up-actions {
+  #uploadView .up-actions {
     flex-direction: row;
   }
   .up-actions-right {

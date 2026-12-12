@@ -1083,7 +1083,8 @@
 }
 .up-meta-item .upi-ico svg { width: 13px; height: 13px; }
 
-.up-actions {
+/* 公开主页的操作行；上传工作台另有同名 class（upload.css 的 #uploadView .up-actions），按视图根分开。 */
+#userPublicView .up-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
