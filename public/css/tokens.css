@@ -151,8 +151,12 @@
     --space-3xl: 80px;
 
     --content-width: 1080px;
-    --header-height: 64px;
+    --header-height: 74px;
+    --brand-mark: #a61f29;
   }
+
+  @media (max-width: 900px) { :root { --header-height: 64px; } }
+  @media (max-width: 540px) { :root { --header-height: 60px; } }
 
   *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
   a { color: inherit; text-decoration: none; }
@@ -251,7 +255,7 @@
     border-color: var(--edge);
   }
 
-  /* ── 新外形语义令牌（A1 桥接，2026-12）────────────────────────
+  /* ── 新外形语义令牌────────────────────────
      来源：docs/frontend-audit/claude-redesign-preview/base.css 与 dark-theme.css。
      与上方旧令牌并存，旧值不变；组件逐批改用下列新名后再考虑统一旧别名。
      预览中与生产同名但含义不同的两个令牌改名接入：
@@ -305,7 +309,7 @@
   /* 冷色：沿用旧令牌的冷调做法（中性色相 ≈235，主色 230，铜色偏金 60）。 */
   html[data-bnu-theme="cool"] {
     --paper: oklch(0.975 0.008 235);
-    --campus-surface: color-mix(in oklab, var(--paper) 72%, var(--sheet));
+    --campus-surface: color-mix(in oklab, var(--navy-surface) 42%, var(--sheet));
     --ochre: oklch(94% .034 85);
     --ochre-ink: oklch(48% .102 67);
     --sky: oklch(93% .028 230);
@@ -332,8 +336,9 @@
 
   /* 暗色：取预览 dark-theme.css 精校值，画布 19 → 容器 24 → 控件 29 → 浮层 34。 */
   html[data-bnu-theme="dark"] {
+    --brand-mark: var(--copper);
     --paper: oklch(0.19 0.019 250);
-    --campus-surface: color-mix(in oklab, var(--paper) 72%, var(--sheet));
+    --campus-surface: color-mix(in oklab, var(--navy-surface) 68%, var(--sheet));
     --ochre: oklch(31% .037 74);
     --ochre-ink: oklch(87% .085 78);
     --sky: oklch(31% .043 246);
