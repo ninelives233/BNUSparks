@@ -16,31 +16,28 @@
   cursor: pointer;
   font-family: inherit;
 }
-.admin-btn:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
 .admin-btn:hover { opacity: 0.85; }
 .admin-btn-approve { background: var(--success-light); color: var(--success); }
 .admin-btn-reject { background: var(--danger-light); color: var(--danger); }
-.admin-btn-primary { background: var(--primary); color: #fff; }
-.admin-btn-secondary { background: oklch(0.88 0.02 250 / 0.5); color: var(--text); }
+.admin-btn-primary { background: var(--action-bg); color: var(--action-fg); }
+.admin-btn-primary:hover { background: var(--action-bg-hover); color: var(--action-fg-hover); opacity: 1; }
+.admin-btn-secondary { background: var(--muted); color: var(--body); }
 .admin-btn-sm {
   padding: 2px 8px;
   font-size: 0.75rem;
-  background: var(--primary-surface);
-  color: var(--primary);
-  border: 1px solid var(--border-light);
+  background: var(--navy-surface);
+  color: var(--link);
+  border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
-.admin-btn-sm:hover { background: var(--primary); color: white; }
+.admin-btn-sm:hover { background: var(--action-bg); color: var(--action-fg); }
 
 /* ── 跨页面弹窗基座 ────────────────────────────────────────── */
 .admin-reject-overlay {
   position: fixed;
   inset: 0;
-  background: oklch(0 0 0 / 0.4);
+  background: var(--veil);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -48,19 +45,23 @@
   backdrop-filter: blur(2px);
 }
 .admin-reject-dialog {
-  background: oklch(1 0 0 / 0.95);
+  background: var(--overlay);
+  color: var(--body);
+  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   padding: 28px;
   width: min(92vw, 480px);
   max-height: 90vh;
   overflow-y: auto;
-  box-shadow: var(--shadow-xl);
+  box-shadow: var(--float);
 }
 .admin-reject-dialog h3 {
   margin: 0 0 12px;
   font-size: 1.05rem;
-  color: var(--text);
+  color: var(--heading);
 }
+/* 带上遮罩层级，压过 tokens.css 暗色 textarea 兜底（弹窗总由 .admin-reject-overlay 承载）。 */
+.admin-reject-overlay .admin-reject-dialog textarea,
 .admin-reject-dialog textarea {
   width: 100%;
   min-height: 90px;
@@ -71,9 +72,11 @@
   font-family: inherit;
   resize: vertical;
   box-sizing: border-box;
-  background: oklch(1 0 0 / 0.5);
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--edge);
 }
-.admin-reject-dialog textarea:focus { outline: none; border-color: var(--primary); }
+.admin-reject-dialog textarea:focus { border-color: var(--focus); }
 .admin-reject-dialog .ar-actions {
   display: flex;
   gap: 8px;
@@ -81,7 +84,7 @@
   margin-top: 16px;
 }
 .admin-reject-dialog .ar-error {
-  color: oklch(0.5 0.15 25);
+  color: var(--danger);
   font-size: 0.82rem;
   margin-top: 8px;
   display: none;
@@ -109,7 +112,7 @@
   display: inline-flex;
   flex-wrap: wrap;      /* 窄屏放不下时换行，而不是把按钮压成一字一行竖排 */
   max-width: 100%;
-  background: oklch(0.93 0.005 60);
+  background: var(--muted);
   border-radius: var(--radius-sm);
   padding: 3px;
   gap: 2px;
@@ -122,7 +125,7 @@
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: var(--ink-soft);
+  color: var(--body);
   font-size: 0.82rem;
   font-weight: 500;
   font-family: inherit;
@@ -131,12 +134,12 @@
   flex-shrink: 0;
   transition: background 0.15s, color 0.15s;
 }
-.pc-seg-btn:hover { background: oklch(0.9 0.005 60); color: var(--ink); }
+.pc-seg-btn:hover { background: var(--line); color: var(--heading); }
 .pc-seg-btn.active {
-  background: var(--raised);
-  color: var(--ink);
+  background: var(--sheet);
+  color: var(--heading);
   font-weight: 600;
-  box-shadow: 0 1px 3px oklch(0.3 0.01 60 / 0.12);
+  box-shadow: var(--shadow-xs);
 }
 .pc-seg-count {
   display: inline-flex;
@@ -148,10 +151,10 @@
   border-radius: 9px;
   font-size: 0.68rem;
   font-weight: 600;
-  color: var(--ink-faint);
-  background: oklch(0.9 0.005 60);
+  color: var(--subtle);
+  background: var(--sheet);
 }
-.pc-seg-btn.active .pc-seg-count { color: var(--accent); background: oklch(0.93 0.05 60); }
+.pc-seg-btn.active .pc-seg-count { color: var(--link); background: var(--navy-surface); }
 .pc-seg-right {
   margin-left: auto;
   display: inline-flex;
@@ -291,8 +294,8 @@
   transition: background-color var(--t-fast), color var(--t-fast), opacity var(--t-fast);
 }
 :is(.modal-close, .search-overlay-close, .notif-drawer-close):hover {
-  color: var(--ink);
-  background: var(--primary-surface);
+  color: var(--link);
+  background: var(--muted);
 }
 /* 搜索覆盖层关闭钮并入圆形标准（与 .modal-close 同形） */
 .search-overlay-close {
@@ -324,22 +327,18 @@
 .ui-icon { display: inline-block; width: 1em; height: 1em; flex: 0 0 auto; vertical-align: -0.16em; }
 .ui-icon use { pointer-events: none; }
 
-/* 共享分段控件随主题变化，避免暗色/冷色仍露出浅色硬编码底。 */
-.pc-seg { background: var(--surface) !important; border-color: var(--border-light) !important; }
-.pc-seg-btn:hover { background: var(--border-light) !important; color: var(--ink) !important; }
-.pc-seg-btn.active { background: var(--raised) !important; color: var(--ink) !important; box-shadow: 0 1px 2px oklch(0 0 0 / 0.08); }
-.pc-seg-count { background: var(--border-light) !important; color: var(--ink-faint) !important; }
-
-/* ── 键盘焦点：覆盖各家族历史遗留的 outline:none，仅在 focus-visible 出现 ── */
-:where(a[href], button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--primary) !important;
+/* ── 键盘焦点：覆盖各家族历史遗留的 outline:none，仅在 focus-visible 出现 ──
+   这里的 !important 是强制可见焦点的底线（各模块与懒加载样式仍有 outline:none），
+   不是用来压制焦点；组合输入内部的字段改由外壳显示焦点，所以从本规则中排除。 */
+:where(
+  a[href], button, summary, [tabindex], [contenteditable="true"], [contenteditable="plaintext-only"],
+  :is(input, select, textarea):not(:is(.search-box, .mf-email-wrap, .so-input-group) *)
+):focus-visible {
+  outline: 2px solid var(--focus) !important;
   outline-offset: 3px;
 }
 
-/*
- * 文字输入保持静态外观：聚焦时只显示光标，不再添加描边、光晕或变色边框。
- * 按钮、链接、选择器等非文字控件仍沿用上方的键盘焦点提示。
- */
+/* 文字输入的焦点环贴近边框，避免在紧凑表单里与相邻字段相撞。 */
 :where(
   input:not(:is(
     [type="checkbox"], [type="radio"], [type="range"], [type="file"],
@@ -349,17 +348,14 @@
   textarea,
   [contenteditable="true"],
   [contenteditable="plaintext-only"]
-):is(:focus, :focus-visible) {
-  outline: none !important;
-  outline-offset: 0 !important;
-  border-color: var(--border) !important;
-  box-shadow: none !important;
+):focus-visible {
+  outline-offset: 1px;
 }
 
-/* 当前三类组合输入由外壳承载边界，也必须取消 focus-within 产生的额外框。 */
-:where(.search-box, .mf-email-wrap, .so-input-group):focus-within {
-  border-color: var(--border) !important;
-  box-shadow: none !important;
+/* 三类组合输入由外壳承载边界与焦点：内部字段聚焦时，整个外壳显示同一枚焦点环。 */
+:is(.search-box, .mf-email-wrap, .so-input-group):focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
 }
 
 /* 关闭、显隐密码、开关等纯图标控件保持至少 44px 触控热区。 */
@@ -367,21 +363,6 @@
   min-width: 44px;
   min-height: 44px;
 }
-
-/* 暗色主题兜底：跨页面弹窗与分段控件不得沿用浅色实底。 */
-html[data-bnu-theme="dark"] .admin-reject-dialog {
-  background: var(--raised);
-  color: var(--ink);
-}
-html[data-bnu-theme="dark"] .admin-reject-dialog textarea {
-  background: var(--surface);
-  color: var(--ink);
-  border-color: var(--border);
-}
-html[data-bnu-theme="dark"] .pc-seg { background: var(--surface); }
-html[data-bnu-theme="dark"] .pc-seg-btn:hover { background: var(--primary-surface); }
-html[data-bnu-theme="dark"] .pc-seg-count { background: var(--raised); }
-html[data-bnu-theme="dark"] .pc-seg-btn.active .pc-seg-count { background: var(--primary-surface); }
 
 /* ── 资料区切换条（资料广场顶部）──────────────────────────── */
 .plaza-switch-bar {
@@ -406,16 +387,15 @@ html[data-bnu-theme="dark"] .pc-seg-btn.active .pc-seg-count { background: var(-
   cursor: pointer;
   flex-shrink: 0;
 }
-.browse-mode-link:hover { color: var(--primary); background: var(--primary-surface); }
-.browse-mode-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.browse-mode-link:hover { color: var(--link); background: var(--navy-surface); }
 .browse-mode-link .ui-icon { width: 14px; height: 14px; }
 .browse-switcher {
   display: inline-flex;
   gap: 2px;
   padding: 2px;
-  border: 1px solid var(--border-light);
+  border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--surface);
+  background: var(--sheet);
 }
 .browse-switch-btn {
   min-height: 32px;
@@ -429,13 +409,12 @@ html[data-bnu-theme="dark"] .pc-seg-btn.active .pc-seg-count { background: var(-
   cursor: pointer;
   transition: color var(--t-fast), background var(--t-fast);
 }
-.browse-switch-btn:hover { color: var(--primary); background: var(--primary-surface); }
+.browse-switch-btn:hover { color: var(--link); background: var(--navy-surface); }
 .browse-switch-btn.is-active {
-  color: var(--primary-dark);
-  background: var(--primary-surface);
+  color: var(--link);
+  background: var(--navy-surface);
   font-weight: 700;
 }
-.browse-switch-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 @media (max-width: 640px) {
   .plaza-switch-bar { width: 100%; gap: 8px; }
   .plaza-switch-bar .browse-switcher { flex: 1 1 auto; justify-content: center; }
@@ -459,10 +438,10 @@ html[data-bnu-theme="dark"] .pc-seg-btn.active .pc-seg-count { background: var(-
   gap: 5px;
   height: 32px;
   padding: 0 26px 0 10px;
-  border: 1px solid var(--border-light);
+  border: 1px solid var(--line);
   border-radius: 6px;
-  background: var(--raised);
-  color: var(--ink-soft);
+  background: var(--sheet);
+  color: var(--body);
   font-size: 0.78rem;
   line-height: 1;
   white-space: nowrap;
@@ -470,9 +449,10 @@ html[data-bnu-theme="dark"] .pc-seg-btn.active .pc-seg-count { background: var(-
   transition: border-color var(--t-fast), background-color var(--t-fast),
               color var(--t-fast), box-shadow var(--t-fast);
 }
-.filter-pill:hover { border-color: var(--primary-light); }
-.filter-pill:focus-within { border-color: var(--primary); box-shadow: var(--focus-ring); }
-.filter-pill-label { color: var(--ink-faint); }
+.filter-pill:hover { border-color: var(--edge); }
+/* 原生 select 透明覆盖胶囊，自身焦点环不可见，所以由胶囊外壳显示键盘焦点。 */
+.filter-pill:has(select:focus-visible) { border-color: var(--focus); outline: 2px solid var(--focus); outline-offset: 1px; }
+.filter-pill-label { color: var(--subtle); }
 .filter-pill-label::after { content: "："; }
 .filter-pill-value { max-width: 168px; overflow: hidden; text-overflow: ellipsis; }
 .filter-pill select {
@@ -497,15 +477,14 @@ html[data-bnu-theme="dark"] .pc-seg-btn.active .pc-seg-count { background: var(-
   margin-top: -2px;
   border-left: 4px solid transparent;
   border-right: 4px solid transparent;
-  border-top: 5px solid var(--ink-faint);
+  border-top: 5px solid var(--subtle);
   pointer-events: none;
   transition: border-top-color var(--t-fast);
 }
-.filter-pill:hover .filter-pill-caret { border-top-color: var(--primary); }
+.filter-pill:hover .filter-pill-caret { border-top-color: var(--link); }
 /* 垂直排列的浮层/面板内：占满宽度的大型胶囊 */
 .filter-pill--block { display: flex; width: 100%; height: 42px; font-size: var(--fs-sm); }
 .filter-pill--block .filter-pill-value { flex: 1 1 auto; }
-html[data-bnu-theme="dark"] .filter-pill { background: var(--surface); }
 
 /* 跨培养层次临时浏览提示条（资料广场 / 课程目录底部及临时态顶部） */
 .edu-peek-bar {
@@ -586,10 +565,6 @@ html[data-bnu-theme="dark"] .filter-pill { background: var(--surface); }
 }
 .edu-peek-bar.is-peeking .edu-peek-btn {
   border-color: oklch(from var(--primary) l c h / 0.32);
-}
-.edu-peek-btn:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
 }
 html[data-bnu-theme="dark"] .edu-peek-bar {
   background: var(--surface);
