@@ -355,6 +355,8 @@
       if (title && title.textContent.trim()) dialog.setAttribute('aria-label', title.textContent.trim());
     }
     requestAnimationFrame(function() {
+      // 等待首帧时，用户可能已切到密码框或关闭了登录弹窗。
+      if (dialog.id === 'loginModal' && (_activeDialog !== dialog || dialog.contains(document.activeElement))) return;
       var focusables = _dialogFocusable(dialog);
       var target = dialog.querySelector('[autofocus],input:not([type="hidden"]):not([disabled]),select:not([disabled]),textarea:not([disabled])') || focusables[0];
       if (!target) {
