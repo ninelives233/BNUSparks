@@ -655,11 +655,10 @@
   .plaza-switch-bar .browse-switcher { flex: 0 0 auto; }
   .plaza-top-actions .browse-mode-link { min-height: 40px; }
   .plaza-content { padding-inline: var(--space-md); padding-bottom: 32px; }
-  .plaza-summary { padding: 8px 0 10px; }
+  .plaza-summary { padding: 8px 0 10px; flex-wrap: wrap; }
   .plaza-grid { grid-template-columns: 1fr; grid-auto-rows: 168px; gap: 10px; }
   .plaza-grid > .plaza-card .pc-desc { -webkit-line-clamp: 1; }
   .plaza-grid > .plaza-card .pc-action { min-height: 40px; }
-  .plaza-summary { flex-wrap: wrap; }
   .plaza-breadcrumb .bc-sep { font-size: 0.65rem; }
 }
 @media (prefers-reduced-motion: reduce) {
