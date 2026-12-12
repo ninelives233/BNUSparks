@@ -156,7 +156,7 @@
 
   *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
   a { color: inherit; text-decoration: none; }
-  body { background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; font-size: 15px; line-height: 1.6; }
+  body { background: var(--paper); color: var(--body); font-family: var(--sans); -webkit-font-smoothing: antialiased; font-size: 15px; line-height: 1.6; }
   .container { max-width: var(--content-width); margin: 0 auto; padding: 0 var(--space-lg); }
 
   /* ── Selection ──────────────────────────────────────── */
@@ -244,39 +244,11 @@
     --shadow-md: 0 2px 6px oklch(0.05 0.01 250 / 0.48), 0 6px 20px oklch(0.05 0.01 250 / 0.34);
   }
 
-  html[data-bnu-theme="dark"] body,
-  html[data-bnu-theme="dark"] .site-header,
-  html[data-bnu-theme="dark"] .side-nav,
-  html[data-bnu-theme="dark"] .mobile-drawer,
-  html[data-bnu-theme="dark"] .notif-drawer,
-  html[data-bnu-theme="dark"] .modal-content,
-  html[data-bnu-theme="dark"] .modal-box,
-  html[data-bnu-theme="dark"] .file-info-modal,
-  html[data-bnu-theme="dark"] .preview-modal {
-    background: var(--bg);
-    color: var(--ink);
-  }
-
-  html[data-bnu-theme="dark"] .site-header,
-  html[data-bnu-theme="dark"] .side-nav,
-  html[data-bnu-theme="dark"] .mobile-drawer,
-  html[data-bnu-theme="dark"] .notif-drawer,
-  html[data-bnu-theme="dark"] .profile-card,
-  html[data-bnu-theme="dark"] .home-panel,
-  html[data-bnu-theme="dark"] .file-card,
-  html[data-bnu-theme="dark"] .course-card,
-  html[data-bnu-theme="dark"] input,
-  html[data-bnu-theme="dark"] textarea,
-  html[data-bnu-theme="dark"] select {
-    background-color: var(--raised);
-    color: var(--ink);
-    border-color: var(--border);
-  }
-
-  html[data-bnu-theme="dark"] .hero,
-  html[data-bnu-theme="dark"] .site-footer {
-    background: var(--surface);
-    color: var(--ink);
+  /* 原生控件只提供默认配色，组件的透明输入、禁用态和焦点边框优先。 */
+  :where(html[data-bnu-theme="dark"]) :where(input, textarea, select) {
+    background-color: var(--muted);
+    color: var(--body);
+    border-color: var(--edge);
   }
 
   /* ── 新外形语义令牌（A1 桥接，2026-12）────────────────────────
@@ -290,6 +262,15 @@
      system 偏好由 index.html 首帧脚本与 appearance.js 解析为 warm/dark，因此无需单独分支。 */
   :root {
     --paper: oklch(0.98 0.011 84);
+    --campus-surface: color-mix(in oklab, var(--paper) 72%, var(--sheet));
+    --ochre: oklch(94% .041 80);
+    --ochre-ink: oklch(48% .102 67);
+    --sky: oklch(93% .028 240);
+    --sky-ink: oklch(44% .086 249);
+    --sage: oklch(93% .029 154);
+    --sage-ink: oklch(44% .068 158);
+    --rose: oklch(93% .034 44);
+    --rose-ink: oklch(47% .106 36);
     --sheet: oklch(0.995 0.006 87);
     --muted: oklch(0.95 0.014 84);
     --overlay: var(--sheet);
@@ -324,6 +305,15 @@
   /* 冷色：沿用旧令牌的冷调做法（中性色相 ≈235，主色 230，铜色偏金 60）。 */
   html[data-bnu-theme="cool"] {
     --paper: oklch(0.975 0.008 235);
+    --campus-surface: color-mix(in oklab, var(--paper) 72%, var(--sheet));
+    --ochre: oklch(94% .034 85);
+    --ochre-ink: oklch(48% .102 67);
+    --sky: oklch(93% .028 230);
+    --sky-ink: oklch(44% .086 235);
+    --sage: oklch(93% .029 164);
+    --sage-ink: oklch(44% .068 158);
+    --rose: oklch(93% .034 32);
+    --rose-ink: oklch(47% .106 36);
     --sheet: oklch(0.995 0.003 235);
     --muted: oklch(0.95 0.012 235);
     --heading: oklch(0.32 0.095 232);
@@ -343,6 +333,15 @@
   /* 暗色：取预览 dark-theme.css 精校值，画布 19 → 容器 24 → 控件 29 → 浮层 34。 */
   html[data-bnu-theme="dark"] {
     --paper: oklch(0.19 0.019 250);
+    --campus-surface: color-mix(in oklab, var(--paper) 72%, var(--sheet));
+    --ochre: oklch(31% .037 74);
+    --ochre-ink: oklch(87% .085 78);
+    --sky: oklch(31% .043 246);
+    --sky-ink: oklch(87% .066 240);
+    --sage: oklch(31% .033 160);
+    --sage-ink: oklch(87% .06 161);
+    --rose: oklch(31% .04 40);
+    --rose-ink: oklch(87% .08 41);
     --sheet: oklch(0.24 0.022 250);
     --muted: oklch(0.29 0.025 250);
     --overlay: oklch(0.34 0.024 250);
