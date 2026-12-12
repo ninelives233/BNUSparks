@@ -25,12 +25,12 @@
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--primary);
+  color: var(--link);
   font: inherit;
   font-size: var(--fs-sm);
   cursor: pointer;
 }
-.plaza-crumb-link:hover { background: var(--primary-surface); }
+.plaza-crumb-link:hover { background: var(--navy-surface); }
 .plaza-crumb-switch {
   position: relative;
   display: inline-flex;
@@ -49,7 +49,7 @@
   width: 100%;
   height: 100%;
   border-radius: var(--radius-sm);
-  color: var(--ink-faint);
+  color: var(--subtle);
   pointer-events: none;
 }
 .plaza-crumb-toggle::before {
@@ -75,8 +75,13 @@
 }
 .plaza-crumb-switch:hover .plaza-crumb-toggle,
 .plaza-crumb-switch:focus-within .plaza-crumb-toggle {
-  color: var(--primary);
-  background: var(--primary-surface);
+  color: var(--link);
+  background: var(--navy-surface);
+}
+/* select 本身透明（opacity:0），全局焦点环画在它身上看不见，改由箭头外壳显示。 */
+.plaza-crumb-switch:has(.plaza-crumb-select:focus-visible) .plaza-crumb-toggle {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
 }
 .plaza-top-actions {
   margin-left: auto;
@@ -91,12 +96,12 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 30px;
-  padding: 4px 11px;
-  border: 1px solid var(--border);
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--edge);
   border-radius: var(--radius-full);
-  background: var(--surface);
-  color: var(--ink-soft);
+  background: var(--sheet);
+  color: var(--body);
   font: inherit;
   font-size: var(--fs-xs);
   font-weight: 500;
@@ -105,7 +110,7 @@
   flex-shrink: 0;
   transition: color var(--t-fast), border-color var(--t-fast), background var(--t-fast);
 }
-.plaza-tree-btn:hover { color: var(--primary); border-color: var(--primary-light); background: var(--primary-surface); }
+.plaza-tree-btn:hover { color: var(--link); border-color: var(--edge); background: var(--muted); }
 .plaza-tree-btn .ui-icon { width: 15px; height: 15px; }
 
 .plaza-content { width: 100%; padding: 0 var(--space-lg) 40px; }
@@ -124,13 +129,13 @@
   gap: 8px;
   min-width: 240px;
   padding: 9px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--raised);
-  color: var(--ink-faint);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--subtle);
   transition: border-color var(--t-fast), box-shadow var(--t-fast);
 }
-.plaza-search:focus-within { border-color: var(--primary-light); box-shadow: var(--focus-ring); }
+.plaza-search:focus-within { border-color: var(--focus); }
 .plaza-search .ui-icon { width: 17px; height: 17px; flex: 0 0 auto; }
 .plaza-search input {
   flex: 1 1 auto;
@@ -138,11 +143,13 @@
   border: 0;
   outline: 0;
   background: transparent;
-  color: var(--ink);
+  color: var(--body);
   font: inherit;
   font-size: var(--fs-sm);
 }
-.plaza-search input::placeholder { color: var(--ink-faint); }
+.plaza-search input::placeholder { color: var(--subtle); opacity: 1; }
+/* 属性选择器把优先级抬到 tokens.css 暗色 input 兜底之上，避免搜索框里露出一块控件底色。 */
+.plaza-search input[type="search"] { background: transparent; color: var(--body); border: 0; }
 .plaza-search-filter { display: none; }
 .plaza-upload {
   display: inline-flex;
@@ -151,15 +158,15 @@
   min-height: 34px;
   margin-left: auto;
   padding: 0 12px;
-  border: 1px solid var(--primary);
+  border: 1px solid var(--action-bg);
   border-radius: var(--radius-sm);
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--action-bg);
+  color: var(--action-fg);
   font: 600 12px/1 var(--sans);
   white-space: nowrap;
   cursor: pointer;
 }
-.plaza-upload:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
+.plaza-upload:hover { background: var(--action-bg-hover); border-color: var(--action-bg-hover); color: var(--action-fg-hover); }
 .plaza-upload .ui-icon { width: 14px; height: 14px; }
 
 .plaza-selects { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -169,11 +176,11 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 0 12px;
-  border-top: 1px solid var(--border-light);
-  color: var(--ink-faint);
+  border-top: 1px solid var(--line);
+  color: var(--subtle);
   font-size: var(--fs-xs);
 }
-.plaza-summary #plazaScopeLabel { color: var(--ink-soft); }
+.plaza-summary #plazaScopeLabel { color: var(--body); }
 .plaza-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 12px; }
 .plaza-filter-chips[hidden] { display: none; }
 .plaza-chip {
@@ -182,15 +189,15 @@
   gap: 5px;
   min-height: 28px;
   padding: 3px 10px;
-  border: 1px solid var(--primary-light);
+  border: 1px solid transparent;
   border-radius: var(--radius-full);
-  background: var(--primary-surface);
-  color: var(--primary-dark);
+  background: var(--navy-surface);
+  color: var(--link);
   font: inherit;
   font-size: var(--fs-2xs);
   cursor: pointer;
 }
-.plaza-chip-clear { border-color: var(--border-light); background: transparent; color: var(--ink-faint); }
+.plaza-chip-clear { border-color: var(--line); background: transparent; color: var(--subtle); }
 
 .plaza-grid {
   display: grid;
@@ -586,7 +593,6 @@ html[data-bnu-theme="dark"] .plaza-stack-more:hover {
 .plaza-course-row-code { color: var(--ink-faint); font-size: var(--fs-2xs); }
 
 /* ── 暗色 ─────────────────────────────────────────────── */
-html[data-bnu-theme="dark"] .plaza-search,
 html[data-bnu-theme="dark"] .plaza-dialog,
 html[data-bnu-theme="dark"] .plaza-overlay-foot { background: var(--surface); }
 html[data-bnu-theme="dark"] .plaza-overlay { background: oklch(0 0 0 / 0.58); }
@@ -620,13 +626,13 @@ html[data-bnu-theme="dark"] .plaza-overlay { background: oklch(0 0 0 / 0.58); }
     border: 0;
     border-radius: 6px;
     background: transparent;
-    color: var(--ink-soft);
+    color: var(--body);
     font: inherit;
     font-size: var(--fs-xs);
     white-space: nowrap;
     cursor: pointer;
   }
-  .plaza-search-filter:hover { color: var(--primary); background: var(--primary-surface); }
+  .plaza-search-filter:hover { color: var(--link); background: var(--muted); }
   .plaza-search-filter .ui-icon { width: 16px; height: 16px; }
   .plaza-selects { display: none; }
   .plaza-upload { min-height: 44px; margin-left: 0; }
