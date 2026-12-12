@@ -2761,17 +2761,10 @@
      这里的层级、表面和间距与 docs/personal-home-prototype/v9.html 对齐，
      内容仍来自真实接口，不复制静态稿示例数据。
   */
+  /* 画布跟随全站 --bg，发丝线跟随新外形 --line；两者已按主题取值，无需暗色/冷色分支。 */
   :root {
-    --v9-surface: oklch(0.97 0.006 80);
-    --v9-border: oklch(0.912 0.01 70);
-  }
-  html[data-bnu-theme="dark"] {
     --v9-surface: var(--bg);
-    --v9-border: var(--border);
-  }
-  html[data-bnu-theme="cool"] {
-    --v9-surface: oklch(0.975 0.002 235);
-    --v9-border: oklch(0.91 0.006 235);
+    --v9-border: var(--line);
   }
   body.home-layout-compact #homeView > :not(.home-compact-layout) { display: none !important; }
   body.home-layout-compact #homeView > .home-compact-layout { display: block !important; }
