@@ -17,7 +17,7 @@
   padding: 24px;
   padding-top: calc(24px + env(safe-area-inset-top));
   padding-bottom: calc(24px + env(safe-area-inset-bottom));
-  background: oklch(0.18 0.02 255 / 0.36);
+  background: var(--veil);
 }
 
 .tutorial-dialog {
@@ -26,11 +26,11 @@
   max-height: min(820px, calc(100dvh - 48px));
   display: flex;
   flex-direction: column;
-  background: var(--surface);
-  color: var(--ink);
-  border: 1px solid var(--border);
+  background: var(--overlay);
+  color: var(--body);
+  border: 1px solid var(--line);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-xl);
+  box-shadow: var(--float);
   overflow: hidden;
   animation: tutorial-dialog-in 220ms cubic-bezier(.23, 1, .32, 1);
 }
@@ -85,7 +85,7 @@
   font-family: var(--serif);
   font-size: 17px;
   font-weight: 600;
-  color: var(--ink);
+  color: var(--heading);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -98,7 +98,7 @@
 .tutorial-back {
   background: none;
   border: none;
-  color: var(--ink-soft);
+  color: var(--body);
   font: inherit;
   font-size: 14px;
   cursor: pointer;
@@ -108,7 +108,7 @@
 }
 .tutorial-counter {
   font-size: 13px;
-  color: var(--ink-faint);
+  color: var(--subtle);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -116,7 +116,7 @@
 .tutorial-skip {
   background: none;
   border: 1px solid var(--border);
-  color: var(--ink-soft);
+  color: var(--body);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -127,18 +127,18 @@
 .tutorial-nav-toggle::after {
   content: '⌄';
   margin-left: 5px;
-  color: var(--ink-faint);
+  color: var(--subtle);
 }
 .tutorial-nav-toggle[aria-expanded='true']::after { content: '⌃'; }
 .tutorial-nav-toggle[aria-expanded='true'] {
-  color: var(--primary);
-  border-color: var(--primary);
+  color: var(--link);
+  border-color: var(--link);
 }
 .tutorial-close {
   margin-left: auto;
   background: none;
   border: none;
-  color: var(--ink-soft);
+  color: var(--body);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
@@ -150,9 +150,8 @@
 .tutorial-skip:hover,
 .tutorial-close:hover {
   color: var(--ink);
-  background: var(--primary-surface);
+  background: var(--navy-surface);
 }
-.tutorial-close:hover { background: none; color: var(--ink); }
 
 /* ── 中部滚动区 ───────────────────────────────────────────── */
 .tutorial-body {
@@ -201,12 +200,12 @@
   font-family: var(--serif);
   font-size: 24px;
   font-weight: 600;
-  color: var(--ink);
+  color: var(--heading);
   margin-bottom: 6px;
 }
 .tutorial-catalog-lead {
   font-size: 15px;
-  color: var(--ink-soft);
+  color: var(--body);
   margin-bottom: 10px;
 }
 .tutorial-catalog-aux {
@@ -217,7 +216,7 @@
 .tutorial-aux-btn {
   background: none;
   border: 1px solid var(--border);
-  color: var(--ink-soft);
+  color: var(--body);
   font: inherit;
   font-size: 13px;
   padding: 7px 14px;
@@ -225,13 +224,13 @@
   cursor: pointer;
 }
 .tutorial-aux-btn:hover {
-  color: var(--primary);
-  border-color: var(--primary);
+  color: var(--link);
+  border-color: var(--link);
 }
 .tutorial-sync-note {
   margin-top: 10px;
   font-size: 12px;
-  color: var(--ink-faint);
+  color: var(--subtle);
 }
 .tutorial-groups {
   display: grid;
@@ -243,7 +242,7 @@
   align-items: center;
   gap: 12px;
   text-align: left;
-  background: var(--raised);
+  background: var(--sheet);
   color: var(--ink);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -252,10 +251,10 @@
   font: inherit;
 }
 .tutorial-group-card:hover {
-  border-color: var(--primary);
+  border-color: var(--link);
 }
 .tutorial-group-card:focus-visible {
-  outline: 2px solid oklch(from var(--primary) l c h / 0.55);
+  outline: 2px solid oklch(from var(--link) l c h / 0.55);
   outline-offset: 2px;
 }
 .tutorial-group-thumb {
@@ -265,10 +264,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--border-light);
+  border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  background: var(--primary-surface);
-  color: var(--primary);
+  background: var(--navy-surface);
+  color: var(--link);
 }
 .tutorial-group-thumb svg {
   width: 22px;
@@ -288,7 +287,7 @@
 }
 .tutorial-group-blurb {
   font-size: 12px;
-  color: var(--ink-soft);
+  color: var(--body);
   line-height: 1.5;
 }
 .tutorial-group-meta {
@@ -298,14 +297,14 @@
   gap: 4px 10px;
   margin-top: 2px;
   font-size: 11px;
-  color: var(--ink-faint);
+  color: var(--subtle);
 }
 .tutorial-group-progress.is-done {
   color: var(--success);
 }
 .tutorial-group-arrow {
   flex: none;
-  color: var(--ink-faint);
+  color: var(--subtle);
 }
 
 /* ── 导航面板（主题名 · 计数 · 组内列表 · 完整步骤 · 入口） ──
@@ -320,7 +319,7 @@
   max-height: calc(100% - 148px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--surface);
+  background: var(--sheet);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-xl);
@@ -346,7 +345,7 @@
 }
 .tutorial-nav-count {
   font-size: 12px;
-  color: var(--ink-faint);
+  color: var(--subtle);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -367,19 +366,19 @@
   border: none;
   font: inherit;
   font-size: 13px;
-  color: var(--ink-soft);
+  color: var(--body);
   padding: 6px 8px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   text-align: left;
 }
 .tutorial-nav-btn:hover {
-  background: var(--primary-surface);
+  background: var(--navy-surface);
   color: var(--ink);
 }
 .tutorial-nav-btn.is-active {
-  background: var(--primary-surface);
-  color: var(--primary);
+  background: var(--navy-surface);
+  color: var(--link);
   font-weight: 600;
 }
 .tutorial-nav-num {
@@ -406,7 +405,7 @@
   color: var(--success);
 }
 .tutorial-nav-sec {
-  border-top: 1px solid var(--border-light);
+  border-top: 1px solid var(--line);
   margin-top: 8px;
   padding-top: 8px;
   /* 面板内容超高需要滚动时，底部留出一段缓冲，避免滚动边界切到文字行中腰 */
@@ -415,7 +414,7 @@
 .tutorial-nav-sec-title {
   font-size: 12px;
   font-weight: 600;
-  color: var(--ink-soft);
+  color: var(--body);
   margin-bottom: 6px;
 }
 .tutorial-nav-steps {
@@ -431,7 +430,7 @@
   counter-increment: navstep;
   font-size: 13px;
   line-height: 1.45;
-  color: var(--ink-soft);
+  color: var(--body);
   padding-left: 22px;
   position: relative;
 }
@@ -448,12 +447,12 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-full);
   font-size: 10px;
-  color: var(--ink-faint);
+  color: var(--subtle);
 }
 .tutorial-nav-note {
   font-size: 12px;
   line-height: 1.5;
-  color: var(--ink-faint);
+  color: var(--subtle);
   margin: 6px 0 0;
 }
 /* 链接行：面板内容超高时可随面板滚动，但自身粘在面板底部始终可见 */
@@ -465,13 +464,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: 2px 14px;
-  background: var(--surface);
-  border-top: 1px solid var(--border-light);
+  background: var(--sheet);
+  border-top: 1px solid var(--line);
 }
 .tutorial-nav-link {
   background: none;
   border: none;
-  color: var(--primary);
+  color: var(--link);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -489,7 +488,7 @@
   z-index: 3;
   font-size: 11px;
   letter-spacing: 0.06em;
-  color: var(--ink-faint);
+  color: var(--subtle);
   pointer-events: none;
 }
 .tutorial-demo-frame {
@@ -515,7 +514,7 @@
 .tutorial-demo-frame .tt-list { gap: 8px; width: 100%; }
 .tutorial-demo-frame .tt-lrow { padding: 9px 16px 8px 18px; }
 
-.tutorial-ctl { min-height:44px; color:var(--ink-soft); font:inherit; font-size:14px; cursor:pointer; border-radius:var(--radius-md); }
+.tutorial-ctl { min-height:44px; color:var(--body); font:inherit; font-size:14px; cursor:pointer; border-radius:var(--radius-md); }
 .tutorial-ctl:disabled { opacity:.45; cursor:default; }
 
 /* ── 静态步骤视图（reduced-motion / WAAPI 不可用） ───────── */
@@ -526,8 +525,8 @@
 }
 .tutorial-static-note {
   font-size: 13px;
-  color: var(--ink-soft);
-  background: var(--primary-surface);
+  color: var(--body);
+  background: var(--navy-surface);
   border-radius: var(--radius-sm);
   padding: 8px 12px;
   margin: 0;
@@ -544,13 +543,13 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   overflow: hidden;
-  background: var(--raised);
+  background: var(--sheet);
 }
 .tutorial-static-thumb {
   height: 132px;
   padding: 8px 10px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--border-light);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
   overflow: hidden;
 }
 .tutorial-static-thumb .tutorial-demo-frame {
@@ -565,7 +564,7 @@
   padding: 10px 12px;
   font-size: 13px;
   line-height: 1.55;
-  color: var(--ink-soft);
+  color: var(--body);
 }
 .tutorial-static-actions {
   display: flex;
@@ -582,9 +581,12 @@
   cursor: pointer;
 }
 .tutorial-static-mark {
-  background: var(--primary);
-  border: 1px solid var(--primary);
-  color: var(--on-primary);
+  background: var(--action-bg);
+  border: 1px solid var(--action-bg);
+  color: var(--action-fg);
+}
+.tutorial-static-mark:hover:not(:disabled), .tutorial-shell-btn.is-primary:hover {
+  background: var(--action-bg-hover); color: var(--action-fg-hover);
 }
 .tutorial-static-mark:disabled {
   opacity: 0.55;
@@ -592,13 +594,13 @@
 }
 .tutorial-static-try {
   background: none;
-  border: 1px solid var(--primary);
-  color: var(--primary);
+  border: 1px solid var(--link);
+  color: var(--link);
 }
 .tutorial-static-play {
   background: none;
-  border: 1px solid var(--primary);
-  color: var(--primary);
+  border: 1px solid var(--link);
+  color: var(--link);
 }
 
 /* ── 错误视图 ─────────────────────────────────────────────── */
@@ -613,7 +615,7 @@
 }
 .tutorial-error-text {
   font-size: 14px;
-  color: var(--ink-soft);
+  color: var(--body);
   margin: 0;
 }
 .tutorial-error-retry {
@@ -621,10 +623,10 @@
   padding: 9px 18px;
   font: inherit;
   font-size: 14px;
-  border: 1px solid var(--primary);
+  border: 1px solid var(--link);
   border-radius: var(--radius-md);
   background: none;
-  color: var(--primary);
+  color: var(--link);
   cursor: pointer;
 }
 
@@ -650,7 +652,7 @@
 .tutorial-guide-section p {
   font-size: 14px;
   line-height: 1.7;
-  color: var(--ink-soft);
+  color: var(--body);
   margin: 0;
 }
 
@@ -670,13 +672,13 @@
   height: 28px;
   border-radius: 50%;
   border: 3px solid var(--border);
-  border-top-color: var(--primary);
+  border-top-color: var(--link);
   animation: tutorial-spin 0.9s linear infinite;
 }
 @keyframes tutorial-spin { to { transform: rotate(360deg); } }
 .tutorial-shell-text {
   font-size: 14px;
-  color: var(--ink-soft);
+  color: var(--body);
   margin: 0;
 }
 .tutorial-shell-actions {
@@ -693,13 +695,13 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: none;
-  color: var(--ink-soft);
+  color: var(--body);
   cursor: pointer;
 }
 .tutorial-shell-btn.is-primary {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--on-primary);
+  background: var(--action-bg);
+  border-color: var(--action-bg);
+  color: var(--action-fg);
 }
 .tutorial-shell.is-guide {
   align-items: stretch;
@@ -721,14 +723,14 @@
 .tutorial-guide-fallback-sec p {
   font-size: 13px;
   line-height: 1.65;
-  color: var(--ink-soft);
+  color: var(--body);
   margin: 0;
 }
 
 /* ═══ 演示区（真实站点类名 + 教程辅助类） ═══════════════════
    演示 DOM 使用站点真实 class，由业务 CSS（base/user/files/announcement/
    components + 懒加载的 course/qa/timetable.css）渲染；这里只负责：
-   1) 教程专属状态类（is-hidden/is-ghost/td-*/is-hot/is-dim/td-focus）；
+   1) 教程专属状态类（is-hidden/is-ghost/td-… / is-hot/is-dim/td-focus）；
    2) 覆盖层 fixed→absolute 中和，让真实弹层落在舞台内；
    3) 演示布局小件（顶条、装饰行、纸张、目录树、迷你周格）。
    演示子树不响应任何指针事件，演示节点不进 Tab 序（JS 侧 tabindex=-1）。 */
@@ -1177,7 +1179,7 @@
 .tutorial-counter { font-size: 12px; }
 .tutorial-topbar-title { font-size: 15px; }
 .tutorial-play { position: relative; gap: 0; }
-.tutorial-stage { position: relative; display: flex; flex-direction: column; width: 100%; background: var(--bg); overflow: hidden; height: clamp(310px, 52vh, 430px); aspect-ratio: auto; max-height: none; border: 0; border-radius: var(--radius-lg); }
+.tutorial-stage { position: relative; display: flex; flex-direction: column; width: 100%; background: var(--paper); overflow: hidden; height: clamp(310px, 52vh, 430px); aspect-ratio: auto; max-height: none; border: 0; border-radius: var(--radius-lg); }
 .tutorial-stage-clip { flex: 1; min-height: 0; position: relative; overflow: hidden; touch-action: pan-y pinch-zoom; user-select: none; }
 .tutorial-track { position: absolute; inset: 0; will-change: transform; }
 .tutorial-queue-item { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -1197,7 +1199,7 @@
 .tutorial-dot.is-active .tutorial-dot-mark { width: 9px; height: 9px; opacity: 1; background: conic-gradient(var(--primary) calc(var(--progress, 0) * 360deg), var(--border) 0); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--ink-faint); }
 .tutorial-dot.is-seen::after { content: ''; position: absolute; bottom: 7px; width: 3px; height: 3px; border-radius: 50%; background: var(--success); }
 .tutorial-ctl-play { min-width: 80px; display: flex; gap: 6px; align-items: center; justify-content: center; border: 0; background: none; padding: 8px; }
-.tutorial-root button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.tutorial-root button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .tutorial-group-end { position: absolute; inset: 0; z-index: 7; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 12px; padding: 36px; border-radius: var(--radius-lg); background: var(--surface); }
 .tutorial-group-end h3, .tutorial-group-end p { width: 100%; text-align: center; margin: 0; }
 .tutorial-group-end p { color: var(--ink-soft); }
