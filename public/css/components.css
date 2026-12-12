@@ -1,14 +1,12 @@
 /* ════════════════════════════════════════════════════════════
-   PHASE 2 · 组件统一层（v=160）
-   不动任何家族原有尺寸/配色，只归一共性形态与交互模型；
-   家族差异（尺寸/颜色/背景）仍在各自规则里保留。
+   跨页面组件与键盘焦点。懒加载模块保留各自的尺寸和布局。
    ════════════════════════════════════════════════════════════ */
 
 /* ── 跨页面动作按钮 ──────────────────────────────────────────
    这些控件由课程浏览器、问答区、个人中心和后台共同生成；不能放在
    仅由后台懒加载的 admin.css 中。 */
 .admin-btn {
-  padding: 6px 18px;
+  min-height: 36px; padding: 6px 16px;
   border: none;
   border-radius: var(--radius-sm);
   font-size: 0.85rem;
@@ -16,12 +14,16 @@
   cursor: pointer;
   font-family: inherit;
 }
-.admin-btn:hover { opacity: 0.85; }
-.admin-btn-approve { background: var(--success-light); color: var(--success); }
-.admin-btn-reject { background: var(--danger-light); color: var(--danger); }
+.admin-btn:disabled, .admin-btn-sm:disabled { opacity: 0.55; cursor: not-allowed; }
+.admin-btn-approve { background: var(--sage); color: var(--sage-ink); }
+.admin-btn-reject { background: var(--rose); color: var(--rose-ink); }
 .admin-btn-primary { background: var(--action-bg); color: var(--action-fg); }
-.admin-btn-primary:hover { background: var(--action-bg-hover); color: var(--action-fg-hover); opacity: 1; }
+.admin-btn-primary:hover:not(:disabled) { background: var(--action-bg-hover); color: var(--action-fg-hover); }
 .admin-btn-secondary { background: var(--muted); color: var(--body); }
+.admin-btn-secondary:hover:not(:disabled) { background: var(--line); color: var(--heading); }
+.admin-btn-approve:enabled:hover, .admin-btn-reject:enabled:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
 .admin-btn-sm {
   padding: 2px 8px;
   font-size: 0.75rem;
@@ -31,7 +33,7 @@
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
-.admin-btn-sm:hover { background: var(--action-bg); color: var(--action-fg); }
+.admin-btn-sm:hover:not(:disabled) { background: var(--action-bg); color: var(--action-fg); }
 
 /* ── 跨页面弹窗基座 ────────────────────────────────────────── */
 .admin-reject-overlay {
@@ -52,6 +54,9 @@
   padding: 28px;
   width: min(92vw, 480px);
   max-height: 90vh;
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
   overflow-y: auto;
   box-shadow: var(--float);
 }
@@ -60,21 +65,19 @@
   font-size: 1.05rem;
   color: var(--heading);
 }
-/* 带上遮罩层级，压过 tokens.css 暗色 textarea 兜底（弹窗总由 .admin-reject-overlay 承载）。 */
-.admin-reject-overlay .admin-reject-dialog textarea,
+
 .admin-reject-dialog textarea {
   width: 100%;
   min-height: 90px;
   padding: 10px 12px;
-  border: 1px solid oklch(0.82 0.02 250 / 0.4);
+  border: 1px solid var(--edge);
   border-radius: var(--radius-sm);
   font-size: 0.9rem;
   font-family: inherit;
   resize: vertical;
   box-sizing: border-box;
   background: var(--paper);
-  color: var(--ink);
-  border-color: var(--edge);
+  color: var(--body);
 }
 .admin-reject-dialog textarea:focus { border-color: var(--focus); }
 .admin-reject-dialog .ar-actions {
@@ -98,14 +101,14 @@
   flex-wrap: wrap;
   padding: 12px 16px;
   margin-bottom: 16px;
-  background: var(--surface);
-  border: 1px solid var(--border-light);
+  background: var(--sheet);
+  border: 1px solid var(--line);
   border-radius: var(--radius-md);
 }
 .pc-type-label {
   font-size: 0.78rem;
   font-weight: 500;
-  color: var(--ink-faint);
+  color: var(--subtle);
   white-space: nowrap;
 }
 .pc-seg {
@@ -121,9 +124,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 14px;
+  min-height: 32px; padding: 6px 14px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--body);
   font-size: 0.82rem;
@@ -288,12 +291,12 @@
 }
 
 /* ── Overlay 关闭钮：统一游标/过渡/悬停反馈 ── */
-:is(.modal-close, .search-overlay-close, .notif-drawer-close, .preview-close) {
+:is(.modal-close, .search-overlay-close, .notif-drawer-close, .preview-close, .rd-close, .mf-sheet-close) {
   cursor: pointer;
   line-height: 1;
   transition: background-color var(--t-fast), color var(--t-fast), opacity var(--t-fast);
 }
-:is(.modal-close, .search-overlay-close, .notif-drawer-close):hover {
+:is(.modal-close, .search-overlay-close, .notif-drawer-close, .rd-close, .mf-sheet-close):hover {
   color: var(--link);
   background: var(--muted);
 }
@@ -356,6 +359,13 @@
 :is(.search-box, .mf-email-wrap, .so-input-group):focus-within {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
+}
+
+/* 邮箱前缀与域名可分别 Tab 到达，域名聚焦时在外壳内标出当前字段。 */
+.mf-email-wrap select:focus-visible {
+  background: var(--navy-surface);
+  color: var(--link);
+  border-radius: var(--radius-xs);
 }
 
 /* 关闭、显隐密码、开关等纯图标控件保持至少 44px 触控热区。 */
