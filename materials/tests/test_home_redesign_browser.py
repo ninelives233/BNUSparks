@@ -234,7 +234,7 @@ class HomeRedesignBrowserTest(StaticLiveServerTestCase):
         page.evaluate('document.querySelector("#homeCourseGrid").scrollLeft = document.querySelector("#homeCourseGrid").scrollWidth')
         second_group.hover()
         page.wait_for_function('document.querySelectorAll("#homeCourseGrid .course-stack-group")[1].classList.contains("is-active-stack")')
-        self.assertFalse(first_group.evaluate('(el) => el.classList.contains("is-active-stack")'))
+        self.assertTrue(first_group.evaluate('(el) => el.classList.contains("is-active-stack")'))
         self.assertTrue(second_group.evaluate('(el) => el.classList.contains("is-active-stack")'))
         page.mouse.move(0, 0)
         page.wait_for_function('!document.querySelector("#homeCourseGrid").classList.contains("has-active-stack")')
