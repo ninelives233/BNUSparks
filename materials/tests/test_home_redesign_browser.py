@@ -216,30 +216,26 @@ class HomeRedesignBrowserTest(StaticLiveServerTestCase):
         self.assertEqual(page.locator('#homeCourseGrid .course-stack-group').count(), 3)
         shelf = page.locator('#compactHomeLayout .home-shelf')
         before = shelf.bounding_box()['height']
+        self.assertFalse(page.locator('#compactHomeLayout .course-stack-toggle').is_visible())
         first_group = page.locator('#homeCourseGrid .course-stack-group').nth(0)
         second_group = page.locator('#homeCourseGrid .course-stack-group').nth(1)
+        resting_w = first_group.bounding_box()['width']
         first_group.hover()
-        page.wait_for_selector('#homeCourseGrid .course-stack-group.is-group-spread')
-        self.assertTrue(first_group.evaluate('(el) => el.classList.contains("is-group-spread")'))
-        self.assertFalse(second_group.evaluate('(el) => el.classList.contains("is-group-spread")'))
-        self.assertFalse(page.locator('#homeCourseGrid').evaluate('(el) => el.classList.contains("is-spread")'))
+        page.wait_for_selector('#homeCourseGrid.has-active-stack')
+        self.assertTrue(first_group.evaluate('(el) => el.classList.contains("is-active-stack")'))
+        self.assertFalse(second_group.evaluate('(el) => el.classList.contains("is-active-stack")'))
         self.assertLessEqual(abs(shelf.bounding_box()['height'] - before), 2)
-        page.locator('#compactHomeLayout .course-stack-toggle').click()
-        page.wait_for_selector('#homeCourseGrid.is-spread')
-        self.assertLessEqual(abs(shelf.bounding_box()['height'] - before), 2)
-        self.assertTrue(page.evaluate('''() => {
-          const grid = document.querySelector('#homeCourseGrid');
-          return grid.scrollWidth > grid.clientWidth && [...grid.querySelectorAll('.home-course')]
-            .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
-            .every((card, index) => Number(card.dataset.homeCourse) === index);
-        }'''))
-        page.locator('[data-course-step="1"]').click()
-        page.wait_for_function('document.querySelector("#homeCourseGrid").scrollLeft > 0')
-        page.locator('#compactHomeLayout .course-stack-toggle').click()
-        page.wait_for_function('!document.querySelector("#homeCourseGrid").classList.contains("is-spread")')
+        spread_w = page.locator('#homeCourseGrid [data-home-course="0"]').bounding_box()['width']
+        self.assertLessEqual(abs(spread_w - resting_w), 2)
+        second_card_of_group0 = page.locator('#homeCourseGrid [data-home-course="3"]')
+        second_card_of_group0.hover()
+        page.wait_for_timeout(180)
+        self.assertTrue(page.locator('#homeCourseGrid').evaluate('(el) => el.classList.contains("has-active-stack")'))
+        page.mouse.move(0, 0)
+        page.wait_for_function('!document.querySelector("#homeCourseGrid").classList.contains("has-active-stack")')
         self.assertLessEqual(abs(shelf.bounding_box()['height'] - before), 2)
         page.locator('#homeCourseGrid [data-home-course="0"]').focus()
-        page.wait_for_selector('#homeCourseGrid .course-stack-group.is-group-spread')
+        page.wait_for_selector('#homeCourseGrid.has-active-stack')
         page.locator('#homeCourseGrid [data-home-course="0"]').click()
         page.wait_for_selector('#explorerView.active')
 
@@ -276,9 +272,16 @@ class HomeRedesignBrowserTest(StaticLiveServerTestCase):
 
     def test_guest_stack_swipe_and_cycle(self):
         page = self.page
+        page.set_viewport_size({'width': 1280, 'height': 840})
         page.goto(self.live_server_url + '/')
         page.wait_for_function('window._bnusparksReady === true')
         page.wait_for_selector('#guestCatalogStack .index-card[data-stack-pos="2"]')
+        self.assertFalse(page.locator('#guestCatalogStack .guest-stack-controls').is_visible())
+        page.locator('#guestCatalogStack .index-card[data-stack-pos="0"]').click()
+        page.wait_for_function('document.getElementById("loginModal").style.display === "flex"')
+        page.locator('#loginModal .modal-close').click()
+        page.set_viewport_size({'width': 390, 'height': 844})
+        page.wait_for_selector('#guestCatalogStack [data-guest-stack-step="1"]')
         first_front = page.locator('#guestCatalogStack .index-card[data-stack-pos="0"]').get_attribute('data-guest-stack-idx')
         page.locator('[data-guest-stack-step="1"]').click()
         second_front = page.locator('#guestCatalogStack .index-card[data-stack-pos="0"]').get_attribute('data-guest-stack-idx')
