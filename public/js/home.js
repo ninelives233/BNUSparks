@@ -1340,7 +1340,8 @@
           fill: 'backwards'
         }));
       });
-    } else if (prevIdx !== null && groups[prevIdx]) {
+    }
+    if (prevIdx !== null && prevIdx !== groupIndex && groups[prevIdx]) {
       var foldCards = Array.from(groups[prevIdx].querySelectorAll('.home-course'));
       foldCards.forEach(function (card, pos) {
         var idx = allCards.indexOf(card);
@@ -1766,17 +1767,21 @@
       grid.addEventListener('mouseover', function (event) {
         if (!courseHoverDesktop() || grid.classList.contains('is-spread')) return;
         clearTimeout(courseFoldTimer);
-        if (_activeCourseStackIndex !== null) return;
         var group = event.target.closest('.course-stack-group');
         if (!group) return;
         var gIdx = Number(group.getAttribute('data-stack-group'));
-        if (isNaN(gIdx) || group.querySelectorAll('.home-course').length <= 1) return;
+        if (isNaN(gIdx)) return;
+        if (gIdx === _activeCourseStackIndex) {
+          clearTimeout(courseOpenTimer);
+          return;
+        }
+        if (group.querySelectorAll('.home-course').length <= 1) return;
         clearTimeout(courseOpenTimer);
         courseOpenTimer = setTimeout(function () {
-          if (courseHoverDesktop() && !grid.classList.contains('is-spread') && _activeCourseStackIndex === null && group.matches(':hover')) {
+          if (courseHoverDesktop() && !grid.classList.contains('is-spread') && _activeCourseStackIndex !== gIdx && group.matches(':hover')) {
             setActiveCourseStack(gIdx);
           }
-        }, 90);
+        }, 110);
       });
       grid.addEventListener('mouseenter', function () {
         if (!courseHoverDesktop() || grid.classList.contains('is-spread')) return;
