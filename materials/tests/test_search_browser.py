@@ -536,6 +536,11 @@ class SearchPageBrowserTest(StaticLiveServerTestCase):
         self.page.focus('#upCourseInput')
         self.assertFalse(self.page.is_visible('#upCourseList'))
         self.page.set_viewport_size({'width': 360, 'height': 760})
+        self.page.evaluate("sessionStorage.removeItem('bnusparks_upload_quick_collapsed')")
+        self.page.goto(f'{self.live_server_url}/upload', wait_until='domcontentloaded')
+        self.page.wait_for_selector('#uploadView.active #upMyList .up-my-item')
+        self.assertFalse(self.page.evaluate("document.getElementById('upQuickPanel').classList.contains('is-collapsed')"))
+        self.assertTrue(self.page.is_visible('#upMyList'))
         self.page.evaluate("document.documentElement.dataset.bnuTheme = 'dark'")
         self.page.wait_for_timeout(100)
         self.assertFalse(self.page.evaluate(
