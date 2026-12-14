@@ -11,7 +11,7 @@
   var _recommendationRefreshIndex = 0;
   var _compactData = {
     stats: null, announcements: [], campus: [], campusPayload: null, campusExpanded: false, recommendations: [], recommendationMeta: null, recommendationPageMeta: null, groupQr: null,
-    discoveryKind: 'recent', hotKind: 'download', feedKind: 'recommend',
+    discoveryKind: 'recent', hotKind: 'download', feedKind: 'recommend', feedKindExplicit: false,
   };
 
   function htmlEscape(value) {
@@ -39,8 +39,9 @@
     if (state.homeHotKind === 'download' || state.homeHotKind === 'favorite') {
       _compactData.hotKind = state.homeHotKind;
     }
-    if (state.homeFeedKind === 'recommend' || state.homeFeedKind === 'recent') {
+    if (state.homeFeedKindExplicit && (state.homeFeedKind === 'recommend' || state.homeFeedKind === 'recent')) {
       _compactData.feedKind = state.homeFeedKind;
+      _compactData.feedKindExplicit = true;
     }
     if (typeof state.homeCampusExpanded === 'boolean') _compactData.campusExpanded = state.homeCampusExpanded;
   }
@@ -50,6 +51,7 @@
       homeDiscoveryKind: _compactData.discoveryKind,
       homeHotKind: _compactData.hotKind,
       homeFeedKind: _compactData.feedKind,
+      homeFeedKindExplicit: !!_compactData.feedKindExplicit,
       homeCampusExpanded: !!_compactData.campusExpanded,
     };
   };
@@ -713,8 +715,14 @@
     }
     var data = result && result.value || {};
     var items = Array.isArray(data.items) ? data.items : [];
+    var signals = Array.isArray(data.signals) ? data.signals : [];
     _compactData.recommendations = items;
     _compactData.recommendationMeta = data;
+    if (!_compactData.feedKindExplicit) {
+      var hasTimetableSignal = signals.indexOf('课程表') !== -1;
+      var missingPersonalized = data.mode !== 'personalized' || !items.length;
+      setCompactFeedTab(!hasTimetableSignal && missingPersonalized ? 'recent' : 'recommend', { persist: false });
+    }
     if (!items.length) {
       var emptyText = data.related_exhausted ? '暂无新资料' : '暂无精选资料';
       host.removeAttribute('aria-busy');
@@ -930,7 +938,10 @@
   function setCompactFeedTab(kind, options) {
     var activeKind = kind === 'recent' ? 'recent' : 'recommend';
     _compactData.feedKind = activeKind;
-    if (!options || options.persist !== false) _patchHomeViewState({ homeFeedKind: activeKind });
+    if (options && options.explicit) _compactData.feedKindExplicit = true;
+    if (!options || options.persist !== false) {
+      _patchHomeViewState({ homeFeedKind: activeKind, homeFeedKindExplicit: !!_compactData.feedKindExplicit });
+    }
     document.querySelectorAll('.h8-feed-tabs [data-compact-feed]').forEach(function (tab) {
       var active = tab.getAttribute('data-compact-feed') === activeKind;
       tab.classList.toggle('is-active', active);
@@ -1017,6 +1028,8 @@
     _compactData.recommendationMeta = null;
     _compactData.recommendationPageMeta = null;
     _compactData.groupQr = null;
+    _compactData.feedKind = 'recommend';
+    _compactData.feedKindExplicit = false;
     _homeCourses = [];
     var guestHost = document.getElementById('guestMaterials');
     if (guestHost) guestHost.textContent = '正在读取资料…';
@@ -1477,7 +1490,7 @@
       var retry = event.target.closest('[data-compact-retry]');
       if (retry) { loadCompactHome(); return; }
       var feedTab = event.target.closest('[data-compact-feed]');
-      if (feedTab) { setCompactFeedTab(feedTab.getAttribute('data-compact-feed')); return; }
+      if (feedTab) { setCompactFeedTab(feedTab.getAttribute('data-compact-feed'), { explicit: true }); return; }
       var feedMore = event.target.closest('#compactFeedMore');
       if (feedMore) {
         event.preventDefault();
