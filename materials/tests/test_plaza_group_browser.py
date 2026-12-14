@@ -52,10 +52,116 @@ class PlazaGroupBrowserTest(StaticLiveServerTestCase):
                                         title=('很长的资料标题' * 15 if index == 0 else f'试卷 {index}'),
                                         description=('很长的资料简介' * 30 if index == 0 else ''),
                                         material_type=exam, file_type='pdf')
+        if self._testMethodName == 'test_other_colleges_group_search_and_navigation':
+            major = CourseCategory.objects.create(name='专业课')
+            self.other_test_own = CourseCategory.objects.create(name='本学院', parent=major)
+            self.other_test_other = CourseCategory.objects.create(name='外学院', parent=major)
+            self.other_test_own_child = CourseCategory.objects.create(name='本专业', parent=self.other_test_own)
+            self.other_test_other_child = CourseCategory.objects.create(name='外院专业', parent=self.other_test_other)
+            CourseCategory.objects.create(name='另一外院专业', parent=self.other_test_other)
+            CourseCategory.objects.create(name='另一本专业', parent=self.other_test_own)
+            self.other_test_user = create_user('209911900095')
+            self.other_test_user.profile.identity_college = '本学院'
+            self.other_test_user.profile.save(update_fields=['identity_college'])
+            client = AuthClient()
+            client.set_token(self.other_test_user)
+            client.post_json('/api/auth/tutorial/', {'action': 'dismiss_offer'})
         self.pw = sync_playwright().start()
         self.addCleanup(self.pw.stop)
         self.browser = self.pw.chromium.launch()
         self.addCleanup(self.browser.close)
+
+    def test_mode_switch_and_breadcrumb_remain_aligned(self):
+        page = self.browser.new_page(viewport={'width': 1440, 'height': 900}, reduced_motion='reduce')
+        page.goto(self.live_server_url + '/plaza?category_id=' + str(self.folder.id))
+        plaza = page.locator('#plazaBrowseBar .browse-mode-link')
+        plaza.wait_for()
+        for width in (1440, 768, 390, 320):
+            with self.subTest(width=width):
+                page.set_viewport_size({'width': width, 'height': 900})
+                theme = 'dark' if width in (768, 320) else 'warm'
+                page.evaluate("""theme => {
+                  if (typeof setAppearance === 'function') setAppearance('theme', theme);
+                  else document.documentElement.dataset.bnuTheme = theme;
+                }""", theme)
+                page.mouse.move(0, 0)
+                page.evaluate('window.scrollTo(0, 0)')
+                page.evaluate('async () => { await document.fonts.ready; await new Promise(requestAnimationFrame); }')
+                bc = page.locator('#plazaBreadcrumb').bounding_box()
+                style = plaza.evaluate('''el => {const s=getComputedStyle(el); return [s.height,s.minHeight,s.padding,s.borderRadius,s.borderWidth,s.backgroundColor,s.color,s.fontSize,s.fontWeight]}''')
+                plaza.click()
+                page.wait_for_selector('#explorerView.active')
+                directory = page.locator('#explorerTopActions .browse-mode-link')
+                directory.wait_for()
+                page.mouse.move(0, 0)
+                page.evaluate('async () => { if (document.activeElement) document.activeElement.blur(); await document.fonts.ready; await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame); }')
+                self.assertEqual(directory.inner_text().strip(), '资料广场')
+                other_bc = page.locator('#breadcrumb').bounding_box()
+                other_style = directory.evaluate('''el => {const s=getComputedStyle(el); return [s.height,s.minHeight,s.padding,s.borderRadius,s.borderWidth,s.backgroundColor,s.color,s.fontSize,s.fontWeight]}''')
+                directory.click()
+                page.wait_for_selector('#plazaView.active')
+                plaza.wait_for()
+                self.assertEqual(style, other_style)
+                self.assertAlmostEqual(bc['x'], other_bc['x'], delta=0.1)
+                self.assertAlmostEqual(bc['y'], other_bc['y'], delta=0.1)
+
+    def test_other_colleges_group_search_and_navigation(self):
+        own_child = self.other_test_own_child
+        other = self.other_test_other
+        other_child = self.other_test_other_child
+        user = self.other_test_user
+        context = self.browser.new_context(viewport={'width': 1440, 'height': 900})
+        self.addCleanup(context.close)
+        context.add_init_script('''(() => { const s = %s; sessionStorage.setItem('token', s.token); localStorage.setItem('bnusparks_user_id', String(s.uid)); })();''' % json.dumps({'uid': user.id, 'token': _make_jwt(user.id)}))
+        page = context.new_page()
+        page.goto(self.live_server_url + '/plaza?category_id=' + str(own_child.id))
+        toggle = page.locator('[data-side-other-toggle]')
+        toggle.wait_for()
+        self.assertEqual(toggle.get_attribute('aria-expanded'), 'false')
+        self.assertEqual(page.locator('#plazaSidebar [data-side-id]').first.inner_text(), '本学院')
+        self.assertEqual(page.locator('#plazaSidebar [data-side-id="%d"]' % other.id).count(), 0)
+        self.assertIn('1 个学院', toggle.inner_text())
+        toggle.click()
+        self.assertEqual(toggle.get_attribute('aria-expanded'), 'true')
+        toggle.click()
+        search = page.locator('#plazaSidebar input[type=search]')
+        search.fill('外院专业')
+        self.assertTrue(page.locator('#plazaSidebar [data-side-id="%d"]' % other_child.id).is_visible())
+        search.fill('')
+        self.assertEqual(toggle.get_attribute('aria-expanded'), 'false')
+        toggle.click()
+        page.locator('#plazaSidebar [data-side-id="%d"]' % other.id).click()
+        page.locator('#plazaSidebar .plaza-side-row.is-current [data-side-id="%d"]' % other.id).wait_for()
+        self.assertEqual(toggle.get_attribute('aria-expanded'), 'true')
+        toggle.click()
+        self.assertEqual(toggle.get_attribute('aria-expanded'), 'false')
+        page.goto(self.live_server_url + '/plaza?category_id=' + str(other_child.id))
+        page.locator('#plazaSidebar .plaza-side-row.is-current [data-side-id="%d"]' % other_child.id).wait_for()
+        self.assertEqual(page.locator('[data-side-other-toggle]').get_attribute('aria-expanded'), 'true')
+
+    def test_desktop_columns_scroll_independently_and_close_preview(self):
+        page = self.browser.new_page(viewport={'width': 1440, 'height': 700}, reduced_motion='reduce')
+        page.goto(self.live_server_url + '/plaza?category_id=' + str(self.folder.id))
+        page.locator('.plaza-stack-trigger').wait_for()
+        state = page.evaluate('''() => {
+          const left = document.querySelector('.plaza-side-list'), right = document.querySelector('#plazaContent');
+          for (const el of [left, right]) { const filler = document.createElement('div'); filler.style.height = '1800px'; el.appendChild(filler); }
+          const nav = document.querySelector('.plaza-top-row').getBoundingClientRect().top;
+          left.scrollTop = 200;
+          return {left: left.scrollTop, right: right.scrollTop, nav, leftOverflow: getComputedStyle(left).overflowY, rightOverflow: getComputedStyle(right).overflowY};
+        }''')
+        self.assertGreater(state['left'], 0)
+        self.assertEqual(state['right'], 0)
+        self.assertEqual((state['leftOverflow'], state['rightOverflow']), ('auto', 'auto'))
+        page.evaluate('''async () => { await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame); }''')
+        page.locator('.plaza-stack-trigger').focus()
+        page.locator('.plaza-stack.is-open').wait_for()
+        page.evaluate("document.querySelector('#plazaContent').scrollTop = 200")
+        page.locator('.plaza-stack.is-open').wait_for(state='hidden')
+        after = page.evaluate('''() => ({left:document.querySelector('.plaza-side-list').scrollTop, right:document.querySelector('#plazaContent').scrollTop, nav:document.querySelector('.plaza-top-row').getBoundingClientRect().top})''')
+        self.assertEqual(after['left'], state['left'])
+        self.assertGreater(after['right'], 0)
+        self.assertAlmostEqual(after['nav'], state['nav'], delta=1)
 
     def test_timetable_course_respects_browse_mode(self):
         context = self.browser.new_context(viewport={'width': 390, 'height': 844}, reduced_motion='reduce')
@@ -230,6 +336,14 @@ class PlazaGroupBrowserTest(StaticLiveServerTestCase):
                 self.assertLess(max(s[1] for s in sizes) - min(s[1] for s in sizes), 1)
                 self.assertLess(max(s[0] for s in sizes) - min(s[0] for s in sizes), 1)
                 self.assertTrue(page.locator('#plazaGrid > .plaza-card .pc-actions').first.is_visible())
+                self.assertTrue(page.locator('#plazaGrid > .plaza-card[data-id]').evaluate_all('''els => els.every(el => {
+                  const title = el.querySelector('.pc-title');
+                  const date = el.querySelector('.pc-date');
+                  const uploader = el.querySelector('.pc-uploader');
+                  return getComputedStyle(title).whiteSpace === 'normal' &&
+                    title.scrollWidth <= title.clientWidth + 1 && title.scrollHeight <= title.clientHeight + 1 &&
+                    date.scrollWidth <= date.clientWidth + 1 && uploader.scrollWidth <= uploader.clientWidth + 1;
+                })'''))
                 self.assertTrue(page.locator('#plazaGrid > .plaza-card[data-id]').evaluate_all(
                     "els => els.every(el => el.querySelector('.pc-actions').getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom + 1)"))
                 if os.environ.get('BNU_BROWSER_SCREENSHOTS') and width in (1440, 390):
@@ -290,21 +404,53 @@ class PlazaGroupBrowserTest(StaticLiveServerTestCase):
         page.locator('[data-sheet-apply]').tap()
         self.assertEqual(page.locator('#plazaSortSelect').input_value(), 'latest')
         tree = page.locator('.plaza-tree-btn')
-        self.assertEqual(tree.inner_text().strip(), '展开')
-        self.assertTrue(page.evaluate("document.querySelector('#plazaNavCluster .plaza-tree-btn') !== null"))
+        self.assertEqual(tree.inner_text().strip(), '树形定位')
+        self.assertTrue(page.locator('#plazaNavCluster #plazaTreeBtn').is_visible())
         tree.focus()
         page.keyboard.press('Enter')
-        page.locator('#plazaTreeBody').wait_for()
-        page.locator('.plaza-overlay .plaza-close').click()
+        page.locator('#plazaSidebar.is-drawer-open').wait_for()
+        page.locator('#plazaSidebar [data-side-close]').click()
         page.locator('#plazaBrowseBar .browse-mode-link').tap()
         page.wait_for_selector('#explorerView.active')
         page.locator('#explorerTopActions .browse-mode-link').tap()
         page.wait_for_selector('#plazaView.active')
         page.goto(self.live_server_url + '/plaza?category_id=' + str(self.folder.parent_id))
-        major_button = page.locator('#plazaBrowseBar [data-browse-range="专业课"]')
+        page.locator('#plazaTreeBtn').click()
+        major_button = page.locator('#plazaSidebar [data-browse-range="专业课"]')
         major_button.wait_for(state='visible')
         major_button.tap()
         page.wait_for_function("history.state && history.state.view === 'plaza' && history.state.categoryId === %d" % self.major.id)
+
+    def test_plaza_kind_chips_filter_real_results(self):
+        page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
+        page.goto(self.live_server_url + '/plaza?category_id=' + str(self.folder.id))
+        notes = page.locator('#plazaKinds button', has_text='笔记')
+        notes.wait_for()
+        notes.click()
+        page.wait_for_function("document.querySelector('#plazaTypeSelect').value !== ''")
+        self.assertEqual(notes.get_attribute('aria-pressed'), 'true')
+        self.assertTrue(page.locator('#plazaBrowseBar [data-browse-mode="directory"]').is_visible())
+        self.assertTrue(page.locator('#plazaSidebar').is_visible())
+        self.assertTrue(page.locator('#plazaSidebar [data-browse-range="通识课"]').is_visible())
+
+    def test_scope_tree_and_guest_favorites(self):
+        page = self.browser.new_page(viewport={'width': 1440, 'height': 900}, reduced_motion='reduce')
+        page.goto(self.live_server_url + '/plaza?category_id=' + str(self.folder.id))
+        page.locator('#plazaSidebar [data-side-id="%d"]' % self.folder.id).wait_for()
+        self.assertIn('is-current', page.locator('#plazaSidebar [data-side-id="%d"]' % self.folder.id).locator('..').get_attribute('class'))
+        search = page.locator('#plazaSidebar input[type=search]')
+        search.fill('其他课程')
+        page.locator('#plazaSidebar [data-side-id]', has_text='其他课程').click()
+        page.wait_for_function("history.state.categoryId !== %d" % self.folder.id)
+        page.locator('#plazaSidebar [data-side-close]').click()
+        self.assertTrue(page.locator('#plazaTreeBtn').is_visible())
+        page.reload()
+        self.assertTrue(page.locator('#plazaTreeBtn').is_visible())
+        page.locator('#plazaTreeBtn').click()
+        self.assertTrue(page.locator('#plazaSidebar').is_visible())
+        page.locator('#plazaFavoritesOnly').click()
+        self.assertTrue(page.locator('#loginModal').is_visible())
+        self.assertNotIn('favorites=1', page.url)
 
     def test_fan_animates_from_stack_without_centered_panel(self):
         page = self.browser.new_page(viewport={'width': 1440, 'height': 900})
@@ -326,6 +472,20 @@ class PlazaGroupBrowserTest(StaticLiveServerTestCase):
         self.assertNotEqual(cards.first.evaluate("el => getComputedStyle(el).transitionDuration"), '0s')
         page.wait_for_timeout(1000)
         positions = cards.evaluate_all("els => els.map(el => { const r = el.getBoundingClientRect(); return {x:r.x, y:r.y, right:r.right, bottom:r.bottom}; })")
+        geometry = cards.evaluate_all("""els => els.map(el => {
+            const card = el.getBoundingClientRect();
+            const title = el.querySelector('.pc-title').getBoundingClientRect();
+            const box = r => ({left:r.left, top:r.top, right:r.right, bottom:r.bottom});
+            return {card:box(card), title:box(title), z:Number(getComputedStyle(el).zIndex)};
+        })""")
+        for index, item in enumerate(geometry):
+            for other_index, other in enumerate(geometry):
+                if index == other_index or other['z'] <= item['z']:
+                    continue
+                title, card = item['title'], other['card']
+                overlaps = (title['left'] < card['right'] and title['right'] > card['left']
+                            and title['top'] < card['bottom'] and title['bottom'] > card['top'])
+                self.assertFalse(overlaps, (index, other_index, geometry))
         original = trigger.bounding_box()
         first_center = (positions[0]['x'] + positions[0]['right']) / 2
         self.assertAlmostEqual(first_center, original['x'] + original['width'] / 2, delta=2)
@@ -335,10 +495,10 @@ class PlazaGroupBrowserTest(StaticLiveServerTestCase):
         self.assertGreater(max((p['y'] + p['bottom']) / 2 for p in positions), first_y + 40)
         self.assertEqual(sum((p['y'] + p['bottom']) / 2 < first_y - 40 for p in positions), 2)
         self.assertEqual(sum((p['y'] + p['bottom']) / 2 > first_y + 40 for p in positions), 2)
-        self.assertGreater(max((p['x'] + p['right']) / 2 for p in positions), first_center + 40)
+        self.assertGreater(max(abs((p['x'] + p['right']) / 2 - first_center) for p in positions), 40)
         self.assertGreater(max(p['y'] for p in positions) - min(p['y'] for p in positions), 40)
         offsets = sorted((abs((p['y'] + p['bottom']) / 2 - first_y),
-                          (p['x'] + p['right']) / 2 - first_center) for p in positions[1:])
+                          abs((p['x'] + p['right']) / 2 - first_center)) for p in positions[1:])
         self.assertGreater(offsets[-1][1], offsets[0][1] + 35)
         self.assertEqual(page.locator('.plaza-stack-panel').count(), 0)
         if os.environ.get('BNU_BROWSER_SCREENSHOTS'):

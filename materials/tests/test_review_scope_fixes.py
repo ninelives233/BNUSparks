@@ -57,6 +57,16 @@ class PendingAssignmentCleanupTest(BnuTestCase):
         material.refresh_from_db()
         self.assertEqual(material.assigned_moderator, self.mod)
 
+    def test_pending_preview_limit_preserves_full_list_default(self):
+        for _ in range(5):
+            create_material(self.major_course, self.user, review_status="pending")
+        self.client.set_token(self.admin)
+        full = self.client.get_json("/api/moderation/pending/").json()["data"]
+        first = self.client.get_json("/api/moderation/pending/?page=1&limit=3").json()["data"]
+        second = self.client.get_json("/api/moderation/pending/?page=2&limit=3").json()["data"]
+        self.assertEqual(len(full), 5)
+        self.assertEqual([item["id"] for item in first + second], [item["id"] for item in full])
+
     def test_pending_keeps_submod_assignment(self):
         """指派给小版主的 pending 资料，列表加载后指派保留"""
         self.sub_mod.profile.moderated_sections.add(self.cat_math)
