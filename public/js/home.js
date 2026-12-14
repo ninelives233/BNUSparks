@@ -166,7 +166,7 @@
     if (course.last_updated) updateParts.push('最近更新 ' + course.last_updated);
     if (Number(course.contributors) > 0) updateParts.push(course.contributors + ' 位同学贡献');
     return '<div class="index-card ' + posClass + '" role="button" tabindex="0" data-stack-pos="' + pos + '" data-guest-stack-idx="' + originalIndex + '">' +
-      '<div class="index-head"><code>' + htmlEscape(course.code) + '</code><small>' + htmlEscape(formatCardNo(course)) + '</small></div>' +
+      '<div class="index-head"><code>' + htmlEscape(course.code) + '</code><span class="index-peek-name">' + htmlEscape(course.name) + '</span><small>' + htmlEscape(formatCardNo(course)) + '</small></div>' +
       '<div class="index-body">' +
         '<div class="index-title">' + htmlEscape(course.name) + '</div>' +
         '<div>' + htmlEscape(metaParts.join(' · ')) + '</div>' +
@@ -1216,6 +1216,7 @@
   var courseOpenTimer;
   var courseFoldTimer;
   var courseFlipAnimations = [];
+  var _activeCourseStackIndex = null;
   function courseHoverDesktop() {
     return window.matchMedia('(hover: hover) and (min-width: 701px)').matches;
   }
@@ -1225,62 +1226,136 @@
     var shelf = grid && grid.closest('.home-shelf');
     if (!shelf) return;
     var spread = grid.classList.contains('is-spread');
+    var stackActive = grid.classList.contains('has-active-stack');
     var toggle = shelf.querySelector('.course-stack-toggle');
-    toggle.hidden = _homeCourses.length <= 1;
+    toggle.hidden = _homeCourses.length <= 1 || courseHoverDesktop();
     toggle.textContent = spread ? '收起堆叠' : '展开滑动';
     toggle.setAttribute('aria-expanded', String(spread));
-    shelf.classList.toggle('is-spread-scrollable', spread && grid.scrollWidth > grid.clientWidth + 1);
+    shelf.classList.toggle('is-spread-scrollable', (spread || stackActive) && grid.scrollWidth > grid.clientWidth + 1);
     shelf.querySelectorAll('.course-scroll-step').forEach(function (button) { button.hidden = !shelf.classList.contains('is-spread-scrollable'); });
     grid.querySelectorAll('.home-course').forEach(function (card) {
       var group = card.parentElement;
       var first = group && card === group.querySelector('.home-course');
-      var groupSpread = Boolean(group && group.classList.contains('is-group-spread'));
+      var groupActive = Boolean(group && group.classList.contains('is-active-stack'));
       var firstGroup = group === grid.firstElementChild;
-      var available = spread || groupSpread || (first && (!isMobileHome() || firstGroup));
+      var available = spread || groupActive || (first && (!isMobileHome() || firstGroup));
       card.tabIndex = available ? 0 : -1;
       if (available) card.removeAttribute('aria-hidden');
       else card.setAttribute('aria-hidden', 'true');
     });
   }
 
-  function setGroupSpread(group, spread) {
-    var grid = document.getElementById('homeCourseGrid');
-    if (!grid || !group || grid.classList.contains('is-spread')) return;
-    var cards = Array.from(group.querySelectorAll('.home-course'));
-    if (spread && cards.length <= 1) return;
-    if (group.classList.contains('is-group-spread') === spread) return;
-    if (Array.isArray(group._flipAnims)) {
-      group._flipAnims.forEach(function (animation) { animation.cancel(); });
+  function cancelCourseAnimations(grid) {
+    courseFlipAnimations.forEach(function (animation) { animation.cancel(); });
+    courseFlipAnimations = [];
+    if (grid) {
+      grid.querySelectorAll('.home-course, .course-stack-group').forEach(function (el) {
+        el.style.removeProperty('z-index');
+      });
     }
-    group._flipAnims = [];
+  }
+
+  function setActiveCourseStack(groupIndex) {
+    var grid = document.getElementById('homeCourseGrid');
+    if (!grid || grid.classList.contains('is-spread')) return;
+    var groups = Array.from(grid.querySelectorAll('.course-stack-group'));
+    if (groupIndex !== null) {
+      var target = groups[groupIndex];
+      if (!target || target.querySelectorAll('.home-course').length <= 1) return;
+    }
+    if (_activeCourseStackIndex === groupIndex) return;
+    clearTimeout(courseOpenTimer);
+    clearTimeout(courseFoldTimer);
+    cancelCourseAnimations(grid);
     var animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var beforeFront = animate && cards[0] ? cards[0].getBoundingClientRect() : null;
-    group.classList.toggle('is-group-spread', spread);
-    if (!spread) group.scrollLeft = 0;
+    var wasResting = !grid.classList.contains('has-active-stack');
+    var prevIdx = _activeCourseStackIndex;
+    if (wasResting && groups[0]) {
+      var colW = groups[0].getBoundingClientRect().width;
+      if (colW > 0) grid.style.setProperty('--course-card-w', colW.toFixed(1) + 'px');
+    }
+    var cardW = parseFloat(grid.style.getPropertyValue('--course-card-w')) || (groups[0] ? groups[0].getBoundingClientRect().width : 260);
+    var beforeGroupRects = animate ? groups.map(function (group) { return group.getBoundingClientRect(); }) : [];
+    var allCards = Array.from(grid.querySelectorAll('.home-course'));
+    var beforeCardRects = animate ? allCards.map(function (card) { return card.getBoundingClientRect(); }) : [];
+
+    _activeCourseStackIndex = groupIndex;
+    grid.classList.toggle('has-active-stack', groupIndex !== null);
+    groups.forEach(function (group, idx) {
+      group.classList.toggle('is-active-stack', idx === groupIndex);
+    });
+    if (groupIndex === null) {
+      grid.scrollLeft = 0;
+    } else if (groupIndex >= 2) {
+      var activeCount = groups[groupIndex].querySelectorAll('.home-course').length;
+      var stride = cardW + 16;
+      var maxScroll = Math.max(0, grid.scrollWidth - grid.clientWidth);
+      grid.scrollLeft = Math.min(maxScroll, stride * Math.min(2, activeCount - 1));
+    } else {
+      grid.scrollLeft = 0;
+    }
     syncCourseShelf();
     if (!animate) return;
+
     var easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
-    cards.forEach(function (card, index) {
-      var after = card.getBoundingClientRect();
-      if (spread) {
-        if (index === 0 && beforeFront && beforeFront.width && after.width) {
-          group._flipAnims.push(card.animate([
-            { translate: (beforeFront.left - after.left) + 'px ' + (beforeFront.top - after.top) + 'px' },
-            { translate: '0px 0px' }
-          ], { duration: 420, easing: easing }));
-        } else if (after.width) {
-          group._flipAnims.push(card.animate([
-            { opacity: 0, translate: '14px 0px' },
-            { opacity: 1, translate: '0px 0px' }
-          ], { duration: 360, delay: Math.min(index * 35, 140), easing: easing, fill: 'backwards' }));
-        }
-      } else if (index === 0 && beforeFront && beforeFront.width && after.width) {
-        group._flipAnims.push(card.animate([
-          { translate: (beforeFront.left - after.left) + 'px ' + (beforeFront.top - after.top) + 'px' },
-          { translate: '0px 0px' }
-        ], { duration: 400, easing: easing }));
-      }
+    var duration = 500;
+    var trackFinish = function (el, anim) {
+      courseFlipAnimations.push(anim);
+      anim.addEventListener('finish', function () { el.style.removeProperty('z-index'); });
+      anim.addEventListener('cancel', function () { el.style.removeProperty('z-index'); });
+    };
+
+    groups.forEach(function (group, gIdx) {
+      if (gIdx === groupIndex || gIdx === prevIdx) return;
+      var afterGroupRect = group.getBoundingClientRect();
+      var beforeGroupRect = beforeGroupRects[gIdx];
+      if (!beforeGroupRect || !beforeGroupRect.width || !afterGroupRect.width) return;
+      var dx = beforeGroupRect.left - afterGroupRect.left;
+      if (Math.abs(dx) < 0.5) return;
+      group.style.zIndex = '1';
+      trackFinish(group, group.animate([
+        { transform: 'translate3d(' + dx + 'px, 0, 0)' },
+        { transform: 'translate3d(0px, 0, 0)' }
+      ], { duration: duration, easing: easing }));
     });
+
+    if (groupIndex !== null) {
+      var openCards = Array.from(groups[groupIndex].querySelectorAll('.home-course'));
+      var stackOrigin = beforeGroupRects[groupIndex] || (openCards[0] && beforeCardRects[allCards.indexOf(openCards[0])]);
+      openCards.forEach(function (card, pos) {
+        var after = card.getBoundingClientRect();
+        var startRect = pos === 0 ? beforeCardRects[allCards.indexOf(card)] : stackOrigin;
+        if (!startRect || !after.width) return;
+        var dx = startRect.left - after.left;
+        var dy = pos === 0 ? startRect.top - after.top : 0;
+        var startRot = pos === 0 ? '0deg' : pos === 1 ? '-2deg' : '-4deg';
+        card.style.zIndex = String(openCards.length - pos + 10);
+        trackFinish(card, card.animate([
+          { transform: 'translate3d(' + dx + 'px, ' + dy + 'px, 0) rotate(' + startRot + ')' },
+          { transform: 'translate3d(0px, 0, 0) rotate(0deg)' }
+        ], {
+          duration: duration,
+          delay: pos === 0 ? 0 : Math.min(pos * 28, 110),
+          easing: easing,
+          fill: 'backwards'
+        }));
+      });
+    } else if (prevIdx !== null && groups[prevIdx]) {
+      var foldCards = Array.from(groups[prevIdx].querySelectorAll('.home-course'));
+      foldCards.forEach(function (card, pos) {
+        var idx = allCards.indexOf(card);
+        var before = beforeCardRects[idx];
+        var after = card.getBoundingClientRect();
+        if (!before || !before.width || !after.width) return;
+        var dx = Math.max(-1400, Math.min(1400, before.left - after.left));
+        var dy = before.top - after.top;
+        card.style.zIndex = String(foldCards.length - pos + 10);
+        trackFinish(card, card.animate([
+          { transform: 'translate3d(' + dx + 'px, ' + dy + 'px, 0)' },
+          { transform: 'translate3d(0px, 0, 0)' }
+        ], { duration: 480, easing: easing }));
+      });
+    }
   }
 
   function setCourseSpread(spread) {
@@ -1288,13 +1363,12 @@
     if (!grid || grid.classList.contains('is-spread') === spread) return;
     clearTimeout(courseOpenTimer);
     clearTimeout(courseFoldTimer);
-    grid.querySelectorAll('.course-stack-group.is-group-spread').forEach(function (group) {
-      if (Array.isArray(group._flipAnims)) group._flipAnims.forEach(function (animation) { animation.cancel(); });
-      group.classList.remove('is-group-spread');
-      group.scrollLeft = 0;
+    _activeCourseStackIndex = null;
+    grid.classList.remove('has-active-stack');
+    grid.querySelectorAll('.course-stack-group.is-active-stack').forEach(function (group) {
+      group.classList.remove('is-active-stack');
     });
-    courseFlipAnimations.forEach(function (animation) { animation.cancel(); });
-    courseFlipAnimations = [];
+    cancelCourseAnimations(grid);
     var cards = Array.from(grid.querySelectorAll('.home-course'));
     var animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var mobile = isMobileHome();
@@ -1354,8 +1428,9 @@
         var groups = Array.from({ length: groupCount }, function () { return []; });
         _homeCourses.forEach(function (course, index) { groups[index % groupCount].push(index); });
         host.dataset.courseCountMany = _homeCourses.length > 3 ? '1' : '0';
-        host.classList.remove('is-spread');
-        host.innerHTML = groups.map(function (group) {
+        _activeCourseStackIndex = null;
+        host.classList.remove('is-spread', 'has-active-stack');
+        host.innerHTML = groups.map(function (group, gIdx) {
           var cards = group.map(function (index, position) {
             var course = _homeCourses[index];
             var info = summary[course.code] || {};
@@ -1366,7 +1441,7 @@
             return '<button type="button" class="home-course bnu-tone-' + colors[index % colors.length] + '" data-home-course="' + index + '" style="--course-idx:' + index + '"><span class="hc-index-head"><code>' + htmlEscape(course.code || '暂无课程代码') + '</code>' + badge + '<small>' + fileText + '</small></span><span class="hc-index-body"><strong>' + htmlEscape(course.name || course.code) + '</strong></span></button>';
           }).join('');
           for (var i = group.length; i < 3; i++) cards += '<span class="home-course-back" aria-hidden="true"></span>';
-          return '<div class="course-stack-group">' + cards + '</div>';
+          return '<div class="course-stack-group" data-stack-group="' + gIdx + '">' + cards + '</div>';
         }).join('');
         syncCourseShelf();
       });
@@ -1684,70 +1759,67 @@
     var shelf = document.querySelector('#compactHomeLayout .home-shelf');
     var grid = document.getElementById('homeCourseGrid');
     if (shelf && grid) {
-      var activeGroup = null;
-      var foldActiveGroup = function (nextGroup) {
-        grid.querySelectorAll('.course-stack-group.is-group-spread').forEach(function (other) {
-          if (other !== nextGroup) setGroupSpread(other, false);
-        });
+      var headActions = shelf.querySelector('.h8-head-actions');
+      var stayOpen = function () {
+        return grid.matches(':hover') || (headActions && headActions.matches(':hover')) || grid.contains(document.activeElement);
       };
       grid.addEventListener('mouseover', function (event) {
         if (!courseHoverDesktop() || grid.classList.contains('is-spread')) return;
+        clearTimeout(courseFoldTimer);
+        if (_activeCourseStackIndex !== null) return;
         var group = event.target.closest('.course-stack-group');
         if (!group) return;
-        if (group === activeGroup && group.classList.contains('is-group-spread')) {
-          clearTimeout(courseFoldTimer);
-          return;
-        }
-        activeGroup = group;
+        var gIdx = Number(group.getAttribute('data-stack-group'));
+        if (isNaN(gIdx) || group.querySelectorAll('.home-course').length <= 1) return;
         clearTimeout(courseOpenTimer);
-        clearTimeout(courseFoldTimer);
-        foldActiveGroup(group);
         courseOpenTimer = setTimeout(function () {
-          if (courseHoverDesktop() && !grid.classList.contains('is-spread') && group.matches(':hover')) {
-            setGroupSpread(group, true);
+          if (courseHoverDesktop() && !grid.classList.contains('is-spread') && _activeCourseStackIndex === null && group.matches(':hover')) {
+            setActiveCourseStack(gIdx);
           }
-        }, 120);
+        }, 90);
       });
-      grid.addEventListener('mouseout', function (event) {
+      grid.addEventListener('mouseenter', function () {
         if (!courseHoverDesktop() || grid.classList.contains('is-spread')) return;
-        var group = event.target.closest('.course-stack-group');
-        if (!group || (event.relatedTarget && group.contains(event.relatedTarget))) return;
-        if (activeGroup === group) activeGroup = null;
+        clearTimeout(courseFoldTimer);
+      });
+      var scheduleFold = function () {
         clearTimeout(courseOpenTimer);
         clearTimeout(courseFoldTimer);
         courseFoldTimer = setTimeout(function () {
-          if (courseHoverDesktop() && !grid.classList.contains('is-spread') && !group.matches(':hover') && !group.contains(document.activeElement)) {
-            setGroupSpread(group, false);
+          if (courseHoverDesktop() && !grid.classList.contains('is-spread') && _activeCourseStackIndex !== null && !stayOpen()) {
+            setActiveCourseStack(null);
           }
-        }, 280);
-      });
+        }, 240);
+      };
+      grid.addEventListener('mouseleave', scheduleFold);
+      if (headActions) {
+        headActions.addEventListener('mouseenter', function () { clearTimeout(courseFoldTimer); });
+        headActions.addEventListener('mouseleave', scheduleFold);
+      }
+      grid.addEventListener('wheel', function (event) {
+        if (!grid.classList.contains('has-active-stack') || grid.scrollWidth <= grid.clientWidth + 1) return;
+        if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && event.deltaY !== 0) {
+          grid.scrollLeft += event.deltaY;
+          event.preventDefault();
+        }
+      }, { passive: false });
       grid.addEventListener('focusin', function (event) {
         if (!courseHoverDesktop() || grid.classList.contains('is-spread')) return;
-        var group = event.target.closest('.course-stack-group');
-        if (!group) return;
         clearTimeout(courseOpenTimer);
         clearTimeout(courseFoldTimer);
-        foldActiveGroup(group);
-        setGroupSpread(group, true);
-      });
-      grid.addEventListener('focusout', function (event) {
-        if (!courseHoverDesktop() || grid.classList.contains('is-spread')) return;
         var group = event.target.closest('.course-stack-group');
         if (!group) return;
-        clearTimeout(courseFoldTimer);
-        courseFoldTimer = setTimeout(function () {
-          if (courseHoverDesktop() && !grid.classList.contains('is-spread') && !group.matches(':hover') && !group.contains(document.activeElement)) {
-            setGroupSpread(group, false);
-          }
-        }, 280);
+        var gIdx = Number(group.getAttribute('data-stack-group'));
+        if (!isNaN(gIdx) && group.querySelectorAll('.home-course').length > 1) setActiveCourseStack(gIdx);
       });
+      grid.addEventListener('focusout', scheduleFold);
     }
     var guestStack = document.getElementById('guestCatalogStack');
     var guestSwipeState = null;
     var guestJustSwiped = false;
     if (guestStack) {
       guestStack.addEventListener('touchstart', function (event) {
-        if (_guestStackBusy || _guestStackOrder.length <= 1 || !event.touches || event.touches.length !== 1) return;
+        if (!isMobileHome() || _guestStackBusy || _guestStackOrder.length <= 1 || !event.touches || event.touches.length !== 1) return;
         var front = guestStack.querySelector('.index-card[data-stack-pos="0"]');
         if (!front) return;
         guestSwipeState = { startX: event.touches[0].clientX, startY: event.touches[0].clientY, dx: 0, active: false, card: front };
@@ -1792,6 +1864,7 @@
       guestStack.addEventListener('touchend', finishGuestSwipe, { passive: true });
       guestStack.addEventListener('touchcancel', finishGuestSwipe, { passive: true });
       guestStack.addEventListener('keydown', function (event) {
+        if (!isMobileHome()) return;
         var card = event.target.closest('.index-card[data-guest-stack-idx]');
         if (!card) return;
         if (event.key === 'ArrowRight') { event.preventDefault(); cycleGuestCatalogStack(1); }
@@ -1799,13 +1872,24 @@
         else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); card.click(); }
       });
     }
-    window.addEventListener('resize', function () { setCompactFeedTab(_compactData.feedKind); syncCourseShelf(); });
+    window.addEventListener('resize', function () {
+      if (!courseHoverDesktop() && _activeCourseStackIndex !== null) setActiveCourseStack(null);
+      setCompactFeedTab(_compactData.feedKind);
+      syncCourseShelf();
+    });
     home.addEventListener('click', function (event) {
       if (event.target.closest('.guest-login-btn, .guest-login-link')) { _pendingGuestCourse = null; }
       var guestStackStep = event.target.closest('[data-guest-stack-step]');
-      if (guestStackStep) { cycleGuestCatalogStack(Number(guestStackStep.dataset.guestStackStep)); return; }
+      if (guestStackStep) {
+        if (isMobileHome()) cycleGuestCatalogStack(Number(guestStackStep.dataset.guestStackStep));
+        return;
+      }
       var guestStackCard = event.target.closest('#guestCatalogStack .index-card[data-guest-stack-idx]');
       if (guestStackCard) {
+        if (!isMobileHome()) {
+          if (typeof showLoginModal === 'function') showLoginModal();
+          return;
+        }
         if (guestJustSwiped) return;
         var idx = Number(guestStackCard.getAttribute('data-guest-stack-idx'));
         var pos = Number(guestStackCard.getAttribute('data-stack-pos'));
