@@ -329,12 +329,13 @@ class PlazaGroupBrowserTest(StaticLiveServerTestCase):
         self.assertEqual(colors[0], colors[1])
         self.assertEqual(colors[2], colors[3])
         self.assertNotEqual(colors[0], colors[2])
-        for width in (1440, 768, 390):
+        for width in (1440, 1220, 768, 390):
             with self.subTest(width=width):
                 page.set_viewport_size({'width': width, 'height': 900})
                 sizes = items.evaluate_all("els => els.map(el => {const r=el.getBoundingClientRect(); return [r.width,r.height]})")
                 self.assertLess(max(s[1] for s in sizes) - min(s[1] for s in sizes), 1)
                 self.assertLess(max(s[0] for s in sizes) - min(s[0] for s in sizes), 1)
+                self.assertGreaterEqual(min(s[0] for s in sizes), 248)
                 self.assertTrue(page.locator('#plazaGrid > .plaza-card .pc-actions').first.is_visible())
                 self.assertTrue(page.locator('#plazaGrid > .plaza-card[data-id]').evaluate_all('''els => els.every(el => {
                   const title = el.querySelector('.pc-title');
@@ -346,7 +347,7 @@ class PlazaGroupBrowserTest(StaticLiveServerTestCase):
                 })'''))
                 self.assertTrue(page.locator('#plazaGrid > .plaza-card[data-id]').evaluate_all(
                     "els => els.every(el => el.querySelector('.pc-actions').getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom + 1)"))
-                if os.environ.get('BNU_BROWSER_SCREENSHOTS') and width in (1440, 390):
+                if os.environ.get('BNU_BROWSER_SCREENSHOTS') and width in (1440, 1220, 390):
                     page.screenshot(path=os.path.join(os.environ['BNU_BROWSER_SCREENSHOTS'], f'plaza-grid-{width}.png'))
 
     def test_lightweight_switch_works_in_both_views(self):

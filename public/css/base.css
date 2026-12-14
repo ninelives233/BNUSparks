@@ -5437,7 +5437,7 @@ body.bnu-auth-wall-open .mobile-bottom-nav { display: none; }
 /* 课程目录：轻纸卡片；只作用于课程浏览器。 */
 .explorer-view .folder-grid,
 html[data-bnu-layout="compact"] .explorer-view .folder-grid {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); grid-auto-rows: auto;
   gap: 12px; width: 100%; max-width: none; padding: 0 0 var(--space-xl); margin: 0;
 }
 .explorer-view .folder-card,
@@ -5467,7 +5467,6 @@ html[data-bnu-layout="compact"] .explorer-view .folder-card .fc-name { color: va
 .explorer-view .folder-card .fc-overview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .explorer-view .folder-card .fc-disclosure { display: none; }
 .explorer-view .folder-card .fli-fav-star { position: static; border: 0; background: transparent; cursor: pointer; }
-@media (max-width: 900px) { .explorer-view .folder-grid, html[data-bnu-layout="compact"] .explorer-view .folder-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 540px) { .explorer-view .folder-grid, html[data-bnu-layout="compact"] .explorer-view .folder-grid { grid-template-columns: 1fr; } }
 
 /* Compact home feed and course index stacks. */
