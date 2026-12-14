@@ -61,7 +61,7 @@
   }
 </script>
 <link rel="stylesheet" href="/static/css/tokens.css?v=444">
-<link rel="stylesheet" href="/static/css/base.css?v=444">
+<link rel="stylesheet" href="/static/css/base.css?v=446">
 <link rel="stylesheet" href="/static/css/user.css?v=440">
 <link rel="stylesheet" href="/static/css/files.css?v=441">
 <link rel="stylesheet" href="/static/css/announcement.css?v=426">
@@ -229,7 +229,7 @@
           <p class="guest-mail">仅限本校邮箱注册，登录后自动回到原页面。</p>
           <div class="guest-figures"><span><strong data-stat="total_files">—</strong> 份共享资料</span><span><strong data-stat="total_courses">—</strong> 门课程</span><span><strong data-stat="college_with_data_count">—</strong> 个学院学部</span></div>
         </div>
-        <div id="guestCatalogStack" class="catalog-stack" aria-hidden="true">
+        <div id="guestCatalogStack" class="catalog-stack">
           <div class="index-card index-front"><div class="index-head"><code>BNU SPARKS</code><small>课程索引</small></div><div class="index-body"><div class="index-title">正在读取站内课程…</div><div>真题 · 课件 · 笔记 · 习题</div></div><small class="index-note">登录后查看整门课的资料</small></div>
         </div>
       </header>
@@ -270,7 +270,7 @@
       <div class="home-grid home-user-grid">
         <div class="home-main">
           <section class="home-shelf" aria-labelledby="homeShelfTitle">
-            <div class="h8-section-head"><h2 id="homeShelfTitle">我的课程</h2><a class="text-btn" href="/timetable" onclick="event.preventDefault();ttNavTimetable()">管理课表 →</a></div>
+            <div class="h8-section-head"><h2 id="homeShelfTitle">我的课程</h2><div class="h8-head-actions"><button type="button" class="course-stack-toggle" aria-controls="homeCourseGrid" aria-expanded="false" hidden>展开滑动</button><button type="button" class="course-scroll-step" data-course-step="-1" aria-label="向左滚动课程" hidden>‹</button><button type="button" class="course-scroll-step" data-course-step="1" aria-label="向右滚动课程" hidden>›</button><a class="text-btn" href="/timetable" onclick="event.preventDefault();ttNavTimetable()">管理课表 →</a></div></div>
             <div id="homeCourseGrid" class="course-grid" aria-live="polite">正在读取课表…</div>
             <p id="homeCourseNote" role="status" aria-live="polite"></p>
           </section>
@@ -280,6 +280,8 @@
             <div class="h8-feed-tabs bnu-tabs-line" role="tablist" aria-label="推荐与最新上传">
               <button type="button" id="compactFeedTab-recommend" role="tab" aria-selected="true" aria-controls="compactRecommendations" class="is-active" data-compact-feed="recommend">为你推荐</button>
               <button type="button" id="compactFeedTab-recent" role="tab" aria-selected="false" aria-controls="compactRecentList" data-compact-feed="recent">最新上传</button>
+              <button type="button" id="compactFeedTab-download" class="h8-feed-tab--mobile" role="tab" aria-selected="false" aria-controls="compactFeedDownloadList" data-compact-feed="download">下载榜</button>
+              <button type="button" id="compactFeedTab-favorite" class="h8-feed-tab--mobile" role="tab" aria-selected="false" aria-controls="compactFeedFavoriteList" data-compact-feed="favorite">收藏榜</button>
             </div>
             <p id="compactFeedNote">结合你的在修课程与近期浏览推荐</p>
           </div>
@@ -296,6 +298,8 @@
           <div class="h8-skeleton-row" aria-hidden="true"><span class="sk-line"></span><span class="sk-col"><span class="sk-line sk-main"></span><span class="sk-line sk-sub"></span></span><span class="sk-line sk-metric"></span></div>
           <div class="h8-skeleton-row" aria-hidden="true"><span class="sk-line"></span><span class="sk-col"><span class="sk-line sk-main"></span><span class="sk-line sk-sub"></span></span><span class="sk-line sk-metric"></span></div>
         </div>
+        <div id="compactFeedDownloadList" class="h8-cards h8-rank-list h8-feed-panel--mobile" aria-busy="true" hidden></div>
+        <div id="compactFeedFavoriteList" class="h8-cards h8-rank-list h8-feed-panel--mobile" aria-busy="true" hidden></div>
       </section>
 
       <div class="h8-bottom" aria-label="热门排行榜">
@@ -1809,9 +1813,9 @@
 <script src="/static/js/explorer-core.js?v=440" defer></script>
 <script src="/static/js/explorer-file.js?v=436" defer></script>
 <script src="/static/js/explorer-preview.js?v=414" defer></script>
-<script src="/static/js/home.js?v=445" defer></script>
+<script src="/static/js/home.js?v=446" defer></script>
 <script src="/static/js/feature-loader.js?v=444" defer></script>
-<script src="/static/js/app.js?v=433" defer></script>
+<script src="/static/js/app.js?v=446" defer></script>
 
 </body>
 </html>

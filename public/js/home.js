@@ -39,7 +39,7 @@
     if (state.homeHotKind === 'download' || state.homeHotKind === 'favorite') {
       _compactData.hotKind = state.homeHotKind;
     }
-    if (state.homeFeedKindExplicit && (state.homeFeedKind === 'recommend' || state.homeFeedKind === 'recent')) {
+    if (state.homeFeedKindExplicit && (['recommend', 'recent', 'download', 'favorite'].indexOf(state.homeFeedKind) !== -1)) {
       _compactData.feedKind = state.homeFeedKind;
       _compactData.feedKindExplicit = true;
     }
@@ -150,46 +150,95 @@
     return num > 0 ? 'No. ' + String(num).padStart(4, '0') : '';
   }
 
+  var _guestStackCourses = [];
+  var _guestStackOrder = [];
+  var _guestStackBusy = false;
+
+  function guestIndexCardMarkup(course, pos, originalIndex) {
+    var posClass = pos === 0 ? 'index-front' : pos === 1 ? 'index-middle' : 'index-back';
+    var metaParts = [course.college || '通识课程', course.course_type_label || '课程', (course.material_count || 0) + ' 份资料'].filter(Boolean);
+    var typeItems = Array.isArray(course.type_counts) && course.type_counts.length
+      ? '<div class="index-counts">' + course.type_counts.map(function (t) {
+          return '<span>' + htmlEscape(t.name) + '<b>' + Number(t.count || 0) + '</b></span>';
+        }).join('') + '</div>'
+      : '<div>暂无细分资料统计</div>';
+    var updateParts = [];
+    if (course.last_updated) updateParts.push('最近更新 ' + course.last_updated);
+    if (Number(course.contributors) > 0) updateParts.push(course.contributors + ' 位同学贡献');
+    return '<div class="index-card ' + posClass + '" role="button" tabindex="0" data-stack-pos="' + pos + '" data-guest-stack-idx="' + originalIndex + '">' +
+      '<div class="index-head"><code>' + htmlEscape(course.code) + '</code><small>' + htmlEscape(formatCardNo(course)) + '</small></div>' +
+      '<div class="index-body">' +
+        '<div class="index-title">' + htmlEscape(course.name) + '</div>' +
+        '<div>' + htmlEscape(metaParts.join(' · ')) + '</div>' +
+        typeItems +
+        (updateParts.length ? '<div class="index-submeta">' + htmlEscape(updateParts.join(' · ')) + '</div>' : '') +
+      '</div>' +
+      '<small class="index-note">登录后查看整门课的资料</small>' +
+    '</div>';
+  }
+
+  function applyGuestStackOrder() {
+    var stack = document.getElementById('guestCatalogStack');
+    if (!stack || !_guestStackOrder.length) return;
+    var cards = Array.prototype.slice.call(stack.querySelectorAll('.index-card[data-guest-stack-idx]'));
+    cards.forEach(function (card) {
+      var idx = Number(card.getAttribute('data-guest-stack-idx'));
+      var pos = _guestStackOrder.indexOf(idx);
+      if (pos === -1) return;
+      card.setAttribute('data-stack-pos', String(pos));
+      card.classList.remove('index-front', 'index-middle', 'index-back');
+      card.classList.add(pos === 0 ? 'index-front' : pos === 1 ? 'index-middle' : 'index-back');
+    });
+    var posLabel = stack.querySelector('.guest-stack-pos');
+    if (posLabel) posLabel.textContent = String((_guestStackOrder[0] || 0) + 1);
+  }
+
+  function cycleGuestCatalogStack(step, targetIdx) {
+    if (_guestStackOrder.length <= 1) return;
+    if (typeof targetIdx === 'number') {
+      var pos = _guestStackOrder.indexOf(targetIdx);
+      if (pos > 0) _guestStackOrder = _guestStackOrder.slice(pos).concat(_guestStackOrder.slice(0, pos));
+    } else if (step < 0) {
+      _guestStackOrder = [_guestStackOrder[_guestStackOrder.length - 1]].concat(_guestStackOrder.slice(0, -1));
+    } else {
+      _guestStackOrder = _guestStackOrder.slice(1).concat([_guestStackOrder[0]]);
+    }
+    applyGuestStackOrder();
+  }
+
   function renderGuestCatalogCards(stats, error) {
     var stack = document.getElementById('guestCatalogStack');
     var courses = stats && Array.isArray(stats.featured_courses) ? stats.featured_courses : [];
     _guestCourses = courses;
     if (stack) {
       if (error) {
+        _guestStackCourses = [];
+        _guestStackOrder = [];
         stack.innerHTML = '<div class="index-card index-front"><div class="index-head"><code>BNU SPARKS</code><small>课程索引</small></div><div class="index-body"><div class="index-title">课程资料库</div><div>数据暂时无法读取，请稍后重试。</div></div><small class="index-note">登录后查看整门课的资料</small></div>';
       } else if (!courses.length) {
+        _guestStackCourses = [];
+        _guestStackOrder = [];
         stack.innerHTML = '<div class="index-card index-front"><div class="index-head"><code>BNU SPARKS</code><small>课程索引</small></div><div class="index-body"><div class="index-title">等待第一份课程资料</div><div>按学院与通识分类持续收录中</div></div><small class="index-note">登录后上传或查看资料</small></div>';
       } else {
-        var front = courses[0];
-        var middle = courses[1];
-        var back = courses[2];
-        var html = '';
-        if (back) {
-          html += '<div class="index-card index-back"><div class="index-head"><code>' + htmlEscape(back.code) + '</code><span>' + htmlEscape(back.name) + '</span><small>' + htmlEscape(formatCardNo(back)) + '</small></div></div>';
+        _guestStackCourses = courses.slice(0, 3);
+        _guestStackOrder = _guestStackCourses.map(function (_, index) { return index; });
+        var cardsHtml = [];
+        for (var pos = _guestStackOrder.length - 1; pos >= 0; pos--) {
+          var idx = _guestStackOrder[pos];
+          cardsHtml.push(guestIndexCardMarkup(_guestStackCourses[idx], pos, idx));
         }
-        if (middle) {
-          html += '<div class="index-card index-middle"><div class="index-head"><code>' + htmlEscape(middle.code) + '</code><span>' + htmlEscape(middle.name) + '</span><small>' + htmlEscape(formatCardNo(middle)) + '</small></div></div>';
+        if (_guestStackOrder.length > 1) {
+          cardsHtml.push(
+            '<div class="guest-stack-controls">' +
+              '<span><b class="guest-stack-pos">1</b> / ' + _guestStackOrder.length + ' · 左右滑动或悬停翻看</span>' +
+              '<span class="guest-stack-nav">' +
+                '<button type="button" data-guest-stack-step="-1" aria-label="上一张课程卡">‹</button>' +
+                '<button type="button" data-guest-stack-step="1" aria-label="下一张课程卡">›</button>' +
+              '</span>' +
+            '</div>'
+          );
         }
-        var metaParts = [front.college || '通识课程', front.course_type_label || '课程', (front.material_count || 0) + ' 份资料'].filter(Boolean);
-        var typeItems = Array.isArray(front.type_counts) && front.type_counts.length
-          ? '<div class="index-counts">' + front.type_counts.map(function (t) {
-              return '<span>' + htmlEscape(t.name) + '<b>' + Number(t.count || 0) + '</b></span>';
-            }).join('') + '</div>'
-          : '<div>暂无细分资料统计</div>';
-        var updateParts = [];
-        if (front.last_updated) updateParts.push('最近更新 ' + front.last_updated);
-        if (Number(front.contributors) > 0) updateParts.push(front.contributors + ' 位同学贡献');
-        html += '<div class="index-card index-front">' +
-          '<div class="index-head"><code>' + htmlEscape(front.code) + '</code><small>' + htmlEscape(formatCardNo(front)) + '</small></div>' +
-          '<div class="index-body">' +
-            '<div class="index-title">' + htmlEscape(front.name) + '</div>' +
-            '<div>' + htmlEscape(metaParts.join(' · ')) + '</div>' +
-            typeItems +
-            (updateParts.length ? '<div class="index-submeta">' + htmlEscape(updateParts.join(' · ')) + '</div>' : '') +
-          '</div>' +
-          '<small class="index-note">登录后查看整门课的资料</small>' +
-        '</div>';
-        stack.innerHTML = html;
+        stack.innerHTML = cardsHtml.join('');
       }
     }
     var grid = document.getElementById('guestHotCourses');
@@ -936,7 +985,12 @@
   }
 
   function setCompactFeedTab(kind, options) {
-    var activeKind = kind === 'recent' ? 'recent' : 'recommend';
+    var activeKind = ['recommend', 'recent', 'download', 'favorite'].indexOf(kind) !== -1 ? kind : 'recommend';
+    if (!isMobileHome() && (activeKind === 'download' || activeKind === 'favorite')) {
+      var meta = _compactData.recommendationMeta;
+      var missingTimetableFallback = meta && (meta.signals || []).indexOf('课程表') === -1 && (meta.mode !== 'personalized' || !(meta.items || []).length);
+      activeKind = missingTimetableFallback ? 'recent' : 'recommend';
+    }
     _compactData.feedKind = activeKind;
     if (options && options.explicit) _compactData.feedKindExplicit = true;
     if (!options || options.persist !== false) {
@@ -947,16 +1001,20 @@
       tab.classList.toggle('is-active', active);
       tab.setAttribute('aria-selected', active ? 'true' : 'false');
     });
-    var recEl = document.getElementById('compactRecommendations');
-    var recentEl = document.getElementById('compactRecentList');
-    if (recEl) recEl.hidden = activeKind !== 'recommend';
-    if (recentEl) recentEl.hidden = activeKind !== 'recent';
+    var panels = { recommend: 'compactRecommendations', recent: 'compactRecentList', download: 'compactFeedDownloadList', favorite: 'compactFeedFavoriteList' };
+    Object.keys(panels).forEach(function (key) {
+      var panel = document.getElementById(panels[key]);
+      if (panel) panel.hidden = key !== activeKind;
+    });
+    var notes = { recommend: '结合你的在修课程与近期浏览推荐', recent: '全站已审核资料 · 按上传日期', download: '按累计下载量排序', favorite: '按累计收藏量排序' };
     var note = document.getElementById('compactFeedNote');
-    if (note) note.textContent = activeKind === 'recent' ? '全站已审核资料 · 按上传日期' : '结合你的在修课程与近期浏览推荐';
+    if (note) note.textContent = notes[activeKind];
     var more = document.getElementById('compactFeedMore');
     if (more) {
       more.dataset.feedKind = activeKind;
-      more.setAttribute('href', activeKind === 'recent' ? '/recent' : '/recommendations');
+      if (activeKind === 'download' || activeKind === 'favorite') more.dataset.rankingType = activeKind;
+      else delete more.dataset.rankingType;
+      more.setAttribute('href', activeKind === 'recent' ? '/recent' : activeKind === 'recommend' ? '/recommendations' : '/rankings');
     }
   }
 
@@ -964,13 +1022,23 @@
     var hotHost = document.getElementById('compactHotList');
     var recentHost = document.getElementById('compactRecentList');
     if (!hotHost || !recentHost) return;
+    var rankPanels = [{ id: 'compactFeedDownloadList', key: 'top_downloaded', metric: 'download' },
+      { id: 'compactFeedFavoriteList', key: 'top_favorited', metric: 'favorite' }];
     if (error) {
       setHostError(hotHost, '热门资料暂时无法读取。', 'stats');
       setHostError(recentHost, '最近上传暂时无法读取。', 'stats');
+      rankPanels.forEach(function (panel) { var host = document.getElementById(panel.id); if (host) setHostError(host, '排行榜暂时无法读取。', 'stats'); });
       return;
     }
     renderCompactHot(_compactData.hotKind || 'download', options && options.animate);
     renderCompactRecent(options && options.animate);
+    rankPanels.forEach(function (panel) {
+      var host = document.getElementById(panel.id);
+      if (!host) return;
+      var items = stats && Array.isArray(stats[panel.key]) ? stats[panel.key].slice(0, 5) : [];
+      if (!items.length) { host.removeAttribute('aria-busy'); host.innerHTML = '<p class="compact-empty">暂无可展示的真实资料</p>'; return; }
+      renderHtmlWithMotion(host, items.map(function (item) { return materialMarkup(item, { metric: panel.metric }); }).join(''), options && options.animate);
+    });
     setCompactFeedTab(_compactData.feedKind || 'recommend', { persist: false });
   }
 
@@ -1031,10 +1099,12 @@
     _compactData.feedKind = 'recommend';
     _compactData.feedKindExplicit = false;
     _homeCourses = [];
+    var courseGrid = document.getElementById('homeCourseGrid');
+    if (courseGrid) { courseGrid.classList.remove('is-spread'); courseGrid.innerHTML = '正在读取课表…'; syncCourseShelf(); }
     var guestHost = document.getElementById('guestMaterials');
     if (guestHost) guestHost.textContent = '正在读取资料…';
     document.querySelectorAll('#homeView [data-stat]').forEach(function (element) { element.textContent = '—'; });
-    var ids = ['compactAnnouncement', 'compactCampusLinks', 'compactRecommendations', 'compactHotList', 'compactRecentList', 'compactDiscoveryList'];
+    var ids = ['compactAnnouncement', 'compactCampusLinks', 'compactRecommendations', 'compactHotList', 'compactRecentList', 'compactFeedDownloadList', 'compactFeedFavoriteList', 'compactDiscoveryList'];
     ids.forEach(function (id) {
       var host = document.getElementById(id);
       if (host) host.innerHTML = '<span class="compact-loading">正在读取…</span>';
@@ -1143,6 +1213,52 @@
     }).join('') : '<p class="compact-empty">暂无可展示的资料</p>';
   }
 
+  var courseFoldTimer;
+  var courseFlipAnimations = [];
+  function courseHoverDesktop() {
+    return window.matchMedia('(hover: hover) and (min-width: 701px)').matches;
+  }
+
+  function syncCourseShelf() {
+    var grid = document.getElementById('homeCourseGrid');
+    var shelf = grid && grid.closest('.home-shelf');
+    if (!shelf) return;
+    var spread = grid.classList.contains('is-spread');
+    var toggle = shelf.querySelector('.course-stack-toggle');
+    toggle.hidden = _homeCourses.length <= 1 || courseHoverDesktop();
+    toggle.textContent = spread ? '收起堆叠' : '展开滑动';
+    toggle.setAttribute('aria-expanded', String(spread));
+    shelf.classList.toggle('is-spread-scrollable', spread && grid.scrollWidth > grid.clientWidth + 1);
+    shelf.querySelectorAll('.course-scroll-step').forEach(function (button) { button.hidden = !shelf.classList.contains('is-spread-scrollable'); });
+    grid.querySelectorAll('.home-course').forEach(function (card) {
+      var first = card === card.parentElement.querySelector('.home-course');
+      var firstGroup = card.parentElement === grid.firstElementChild;
+      var available = spread || (first && (!isMobileHome() || firstGroup));
+      card.tabIndex = available ? 0 : -1;
+      if (available) card.removeAttribute('aria-hidden');
+      else card.setAttribute('aria-hidden', 'true');
+    });
+  }
+
+  function setCourseSpread(spread) {
+    var grid = document.getElementById('homeCourseGrid');
+    if (!grid || grid.classList.contains('is-spread') === spread) return;
+    courseFlipAnimations.forEach(function (animation) { animation.cancel(); });
+    courseFlipAnimations = [];
+    var cards = Array.from(grid.querySelectorAll('.home-course'));
+    var animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var before = animate ? cards.map(function (card) { return card.getBoundingClientRect(); }) : [];
+    grid.classList.toggle('is-spread', spread);
+    if (!spread) grid.scrollLeft = 0;
+    syncCourseShelf();
+    if (animate) cards.forEach(function (card, index) {
+      var after = card.getBoundingClientRect();
+      if (!before[index].width || !after.width) return;
+      courseFlipAnimations.push(card.animate([{ translate: (before[index].left - after.left) + 'px ' + (before[index].top - after.top) + 'px' },
+        { translate: '0px 0px' }], { duration: 240, easing: 'ease-out' }));
+    });
+  }
+
   function loadHomeCourses(context) {
     var host = document.getElementById('homeCourseGrid');
     if (!host) return;
@@ -1154,21 +1270,34 @@
         var key = course.code || course.name;
         if (!key || seen[key]) return false;
         seen[key] = true; return true;
-      }).slice(0, 4);
-      if (!_homeCourses.length) { host.innerHTML = '<p class="home-course-empty">还没有导入课表。<button type="button" onclick="ttNavTimetable()">去我的课程导入课表 →</button></p>'; return null; }
+      }).slice(0, 24);
+      if (!_homeCourses.length) { host.classList.remove('is-spread'); host.innerHTML = '<p class="home-course-empty">还没有导入课表。<button type="button" onclick="ttNavTimetable()">去我的课程导入课表 →</button></p>'; syncCourseShelf(); return null; }
       var codes = _homeCourses.map(function (course) { return course.code; }).filter(Boolean);
       return (codes.length ? api('/api/courses/timetable-summary/?codes=' + encodeURIComponent(codes.join(','))) : Promise.resolve({})).then(function (summary) {
         if (!isCurrent(context)) return;
         var colors = ['amber', 'sky', 'sage', 'rose'];
-        host.innerHTML = _homeCourses.map(function (course, index) {
-          var info = summary[course.code] || {};
-          course._homeExists = !!info.exists;
-          course._homeType = info.course_type;
-          return '<button type="button" class="home-course bnu-tone-' + colors[index] + '" data-home-course="' + index + '"><span>' + htmlEscape(course.code || '暂无课程代码') + '</span><strong>' + htmlEscape(course.name || course.code) + '</strong><small>' + (info.exists ? htmlEscape(info.file_count || 0) + ' 份资料' : '平台暂无匹配课程') + '</small></button>';
+        var groupCount = Math.min(3, _homeCourses.length);
+        var groups = Array.from({ length: groupCount }, function () { return []; });
+        _homeCourses.forEach(function (course, index) { groups[index % groupCount].push(index); });
+        host.dataset.courseCountMany = _homeCourses.length > 3 ? '1' : '0';
+        host.classList.remove('is-spread');
+        host.innerHTML = groups.map(function (group) {
+          var cards = group.map(function (index, position) {
+            var course = _homeCourses[index];
+            var info = summary[course.code] || {};
+            course._homeExists = !!info.exists;
+            course._homeType = info.course_type;
+            var badge = position === 0 && group.length > 1 ? '<em class="hc-stack-badge">共 ' + group.length + ' 门</em>' : '';
+            var fileText = info.exists ? htmlEscape(info.file_count || 0) + ' 份资料' : '平台暂无匹配课程';
+            return '<button type="button" class="home-course bnu-tone-' + colors[index % colors.length] + '" data-home-course="' + index + '" style="--course-idx:' + index + '"><span class="hc-index-head"><code>' + htmlEscape(course.code || '暂无课程代码') + '</code>' + badge + '<small>' + fileText + '</small></span><span class="hc-index-body"><strong>' + htmlEscape(course.name || course.code) + '</strong></span></button>';
+          }).join('');
+          for (var i = group.length; i < 3; i++) cards += '<span class="home-course-back" aria-hidden="true"></span>';
+          return '<div class="course-stack-group">' + cards + '</div>';
         }).join('');
+        syncCourseShelf();
       });
     }).catch(function () {
-      if (isCurrent(context)) host.innerHTML = '<p class="home-course-empty">课表暂时无法读取。<button type="button" data-home-course-retry>重试</button></p>';
+      if (isCurrent(context)) { _homeCourses = []; host.classList.remove('is-spread'); host.innerHTML = '<p class="home-course-empty">课表暂时无法读取。<button type="button" data-home-course-retry>重试</button></p>'; syncCourseShelf(); }
     });
   }
 
@@ -1478,15 +1607,103 @@
     var home = document.getElementById('homeView');
     if (!home || home.dataset.bound) return;
     home.dataset.bound = '1';
+    var shelf = document.querySelector('#compactHomeLayout .home-shelf');
+    var grid = document.getElementById('homeCourseGrid');
+    if (shelf && grid) {
+      shelf.addEventListener('mouseenter', function () { clearTimeout(courseFoldTimer); if (courseHoverDesktop() && _homeCourses.length > 1) setCourseSpread(true); });
+      shelf.addEventListener('mouseleave', function () { clearTimeout(courseFoldTimer); courseFoldTimer = setTimeout(function () { if (courseHoverDesktop() && !grid.contains(document.activeElement)) setCourseSpread(false); }, 180); });
+      grid.addEventListener('focusin', function () { if (courseHoverDesktop() && _homeCourses.length > 1) setCourseSpread(true); });
+      grid.addEventListener('focusout', function () { clearTimeout(courseFoldTimer); courseFoldTimer = setTimeout(function () { if (courseHoverDesktop() && !shelf.matches(':hover') && !grid.contains(document.activeElement)) setCourseSpread(false); }, 180); });
+    }
+    var guestStack = document.getElementById('guestCatalogStack');
+    var guestSwipeState = null;
+    var guestJustSwiped = false;
+    if (guestStack) {
+      guestStack.addEventListener('touchstart', function (event) {
+        if (_guestStackBusy || _guestStackOrder.length <= 1 || !event.touches || event.touches.length !== 1) return;
+        var front = guestStack.querySelector('.index-card[data-stack-pos="0"]');
+        if (!front) return;
+        guestSwipeState = { startX: event.touches[0].clientX, startY: event.touches[0].clientY, dx: 0, active: false, card: front };
+      }, { passive: true });
+      guestStack.addEventListener('touchmove', function (event) {
+        if (!guestSwipeState || !event.touches || event.touches.length !== 1) return;
+        var dx = event.touches[0].clientX - guestSwipeState.startX;
+        var dy = event.touches[0].clientY - guestSwipeState.startY;
+        if (!guestSwipeState.active) {
+          if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+          if (Math.abs(dy) >= Math.abs(dx)) { guestSwipeState = null; return; }
+          guestSwipeState.active = true;
+          guestSwipeState.card.classList.add('is-dragging');
+        }
+        guestSwipeState.dx = dx;
+        if (event.cancelable) event.preventDefault();
+        guestSwipeState.card.style.transform = 'translate3d(' + dx + 'px, 0, 0) rotate(' + (dx * 0.045) + 'deg)';
+        guestSwipeState.card.style.opacity = String(Math.max(0.55, 1 - Math.abs(dx) / 360));
+      }, { passive: false });
+      var finishGuestSwipe = function () {
+        if (!guestSwipeState) return;
+        var state = guestSwipeState;
+        guestSwipeState = null;
+        state.card.classList.remove('is-dragging');
+        state.card.style.transform = '';
+        state.card.style.opacity = '';
+        if (!state.active || Math.abs(state.dx) < 44) return;
+        guestJustSwiped = true;
+        setTimeout(function () { guestJustSwiped = false; }, 260);
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) {
+          cycleGuestCatalogStack(1);
+          return;
+        }
+        _guestStackBusy = true;
+        var flyClass = state.dx < 0 ? 'is-flying-left' : 'is-flying-right';
+        state.card.classList.add(flyClass);
+        setTimeout(function () {
+          state.card.classList.remove(flyClass);
+          cycleGuestCatalogStack(1);
+          _guestStackBusy = false;
+        }, 180);
+      };
+      guestStack.addEventListener('touchend', finishGuestSwipe, { passive: true });
+      guestStack.addEventListener('touchcancel', finishGuestSwipe, { passive: true });
+      guestStack.addEventListener('keydown', function (event) {
+        var card = event.target.closest('.index-card[data-guest-stack-idx]');
+        if (!card) return;
+        if (event.key === 'ArrowRight') { event.preventDefault(); cycleGuestCatalogStack(1); }
+        else if (event.key === 'ArrowLeft') { event.preventDefault(); cycleGuestCatalogStack(-1); }
+        else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); card.click(); }
+      });
+    }
+    window.addEventListener('resize', function () { setCompactFeedTab(_compactData.feedKind); syncCourseShelf(); });
     home.addEventListener('click', function (event) {
       if (event.target.closest('.guest-login-btn, .guest-login-link')) { _pendingGuestCourse = null; }
+      var guestStackStep = event.target.closest('[data-guest-stack-step]');
+      if (guestStackStep) { cycleGuestCatalogStack(Number(guestStackStep.dataset.guestStackStep)); return; }
+      var guestStackCard = event.target.closest('#guestCatalogStack .index-card[data-guest-stack-idx]');
+      if (guestStackCard) {
+        if (guestJustSwiped) return;
+        var idx = Number(guestStackCard.getAttribute('data-guest-stack-idx'));
+        var pos = Number(guestStackCard.getAttribute('data-stack-pos'));
+        if (pos > 0) cycleGuestCatalogStack(1, idx);
+        else if (_guestCourses[idx] && typeof showLoginModal === 'function') showLoginModal((_guestCourses[idx].name || _guestCourses[idx].code) + ' · 课程资料');
+        return;
+      }
       var guestCourse = event.target.closest('[data-guest-course]');
       if (guestCourse) { openGuestCourse(Number(guestCourse.dataset.guestCourse)); return; }
       if (event.target.closest('[data-home-course-retry]')) { loadHomeCourses(currentContext()); return; }
       var guestTab = event.target.closest('[data-guest-sort]');
       if (guestTab) { _guestSort = guestTab.dataset.guestSort; renderGuestMaterials(); return; }
       var course = event.target.closest('[data-home-course]');
-      if (course) { openHomeCourse(Number(course.dataset.homeCourse)); return; }
+      if (course) {
+        var grid = document.getElementById('homeCourseGrid');
+        if (!courseHoverDesktop() && _homeCourses.length > 1 && !grid.classList.contains('is-spread')) setCourseSpread(true);
+        else openHomeCourse(Number(course.dataset.homeCourse));
+        return;
+      }
+      var toggle = event.target.closest('.course-stack-toggle');
+      if (toggle) { setCourseSpread(!document.getElementById('homeCourseGrid').classList.contains('is-spread')); return; }
+      var step = event.target.closest('[data-course-step]');
+      if (step) { var rail = document.getElementById('homeCourseGrid'); rail.scrollBy({ left: Number(step.dataset.courseStep) * rail.clientWidth * 0.7, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
       var retry = event.target.closest('[data-compact-retry]');
       if (retry) { loadCompactHome(); return; }
       var feedTab = event.target.closest('[data-compact-feed]');
@@ -1494,7 +1711,8 @@
       var feedMore = event.target.closest('#compactFeedMore');
       if (feedMore) {
         event.preventDefault();
-        if ((_compactData.feedKind || 'recommend') === 'recent' && typeof showRecentAll === 'function') showRecentAll();
+        if ((_compactData.feedKind === 'download' || _compactData.feedKind === 'favorite') && typeof showTopDownloaded === 'function') showTopDownloaded(undefined, _compactData.feedKind);
+        else if (_compactData.feedKind === 'recent' && typeof showRecentAll === 'function') showRecentAll();
         else showRecommendations();
         return;
       }
