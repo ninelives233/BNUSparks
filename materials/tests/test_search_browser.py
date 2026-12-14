@@ -434,20 +434,26 @@ class SearchPageBrowserTest(StaticLiveServerTestCase):
         self.assertEqual(college_names[1], '经济与工商管理学院')
         self.page.keyboard.press('Escape')
 
-        # 「我的课程」辅助区默认收起，支持展开/收起并一键填入
-        self.page.wait_for_selector('#upQuickPanel.is-collapsed')
-        self.assertFalse(self.page.is_visible('#upMyList'))
-        self.assertEqual(self.page.get_attribute('#upQuickToggleBtn', 'aria-expanded'), 'false')
-        self.page.click('#upQuickToggleBtn')
+        # 桌面端右侧 1/4「我的课程」列表默认展开，左侧 3/4 上传表单与右侧栏并排展示；支持折叠并一键填入
         self.page.wait_for_selector('#upMyList .up-my-item')
         self.assertFalse(self.page.evaluate("document.getElementById('upQuickPanel').classList.contains('is-collapsed')"))
         self.assertTrue(self.page.is_visible('#upMyList'))
         self.assertEqual(self.page.get_attribute('#upQuickToggleBtn', 'aria-expanded'), 'true')
+        layout_metrics = self.page.evaluate("""() => {
+            const form = document.getElementById('upForm')?.getBoundingClientRect();
+            const rail = document.querySelector('.up-rail')?.getBoundingClientRect();
+            return form && rail ? { formWidth: form.width, railWidth: rail.width, formRight: form.right, railLeft: rail.left } : null;
+        }""")
+        self.assertIsNotNone(layout_metrics)
+        self.assertGreater(layout_metrics['formWidth'], layout_metrics['railWidth'] * 2)
+        self.assertLessEqual(layout_metrics['formRight'], layout_metrics['railLeft'] + 1)
         self.page.click('#upQuickToggleBtn')
         self.assertTrue(self.page.evaluate("document.getElementById('upQuickPanel').classList.contains('is-collapsed')"))
         self.assertFalse(self.page.is_visible('#upMyList'))
+        self.assertEqual(self.page.get_attribute('#upQuickToggleBtn', 'aria-expanded'), 'false')
         self.page.click('#upQuickToggleBtn')
         self.page.wait_for_selector('#upMyList .up-my-item')
+        self.assertEqual(self.page.get_attribute('#upQuickToggleBtn', 'aria-expanded'), 'true')
 
         self.page.click('#upMyList .up-my-item')
         self.assertEqual(self.page.input_value('#upCollegeInput'), '搜索学院')

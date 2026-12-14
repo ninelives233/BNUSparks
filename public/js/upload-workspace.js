@@ -9,8 +9,11 @@
   var QUICK_COLLAPSED_KEY = 'bnusparks_upload_quick_collapsed';
 
   function _readQuickCollapsed() {
-    try { return sessionStorage.getItem(QUICK_COLLAPSED_KEY) !== '0'; }
-    catch (e) { return true; }
+    try {
+      var saved = sessionStorage.getItem(QUICK_COLLAPSED_KEY);
+      if (saved === '0' || saved === '1') return saved === '1';
+    } catch (e) {}
+    return !!(window.matchMedia && window.matchMedia('(max-width: 960px)').matches);
   }
 
   function _writeQuickCollapsed(collapsed) {
@@ -214,6 +217,7 @@
             '</button>' +
           '</div>' +
         '</header>' +
+        '<div class="up-layout">' +
         '<form class="up-card up-sheet" id="upForm" novalidate>' +
           '<section class="up-step-block" aria-labelledby="upStep1Title">' +
             '<div class="nc-step up-step">' +
@@ -253,19 +257,6 @@
                 '<div class="up-majors-line" id="upMajorsLine"></div>' +
               '</div>' +
               '<button type="button" class="up-locate-btn" id="upLocateBtn">' + iconSvg('layers') + '<span>精准定位</span></button>' +
-            '</div>' +
-            '<div class="up-quick-panel' + (_state.quickCollapsed ? ' is-collapsed' : '') + '" id="upQuickPanel">' +
-              '<div class="up-quick-head" id="upQuickHead">' +
-                '<button type="button" class="up-quick-toggle" id="upQuickToggleBtn" aria-expanded="' + (_state.quickCollapsed ? 'false' : 'true') + '" aria-controls="upQuickBody">' +
-                  '<span class="up-quick-label">' + iconSvg('calendar') + '<span>辅助填入 · 我的课程（课表 / 收藏）</span><span class="up-quick-count" id="upQuickCount"></span></span>' +
-                  '<span class="up-quick-toggle-pill"><span id="upQuickToggleText">' + (_state.quickCollapsed ? '展开' : '收起') + '</span>' + iconSvg('chevron-right') + '</span>' +
-                '</button>' +
-                '<button type="button" class="up-quick-link" id="upQuickTimetableBtn">我的课表 ' + iconSvg('chevron-right') + '</button>' +
-              '</div>' +
-              '<div class="up-quick-body" id="upQuickBody"' + (_state.quickCollapsed ? ' hidden' : '') + '>' +
-                '<div class="up-my-list" id="upMyList"></div>' +
-                '<div class="up-my-note" id="upMyNote" style="display:none"></div>' +
-              '</div>' +
             '</div>' +
           '</section>' +
           '<section class="up-step-block" aria-labelledby="upStep2Title">' +
@@ -330,6 +321,23 @@
             '</div>' +
           '</div>' +
         '</form>' +
+        '<aside class="up-rail" aria-label="我的课程列表">' +
+          '<div class="up-quick-panel' + (_state.quickCollapsed ? ' is-collapsed' : '') + '" id="upQuickPanel">' +
+            '<div class="up-quick-head" id="upQuickHead">' +
+              '<button type="button" class="up-quick-toggle" id="upQuickToggleBtn" aria-expanded="' + (_state.quickCollapsed ? 'false' : 'true') + '" aria-controls="upQuickBody">' +
+                '<span class="up-quick-label">' + iconSvg('calendar') + '<span>我的课程</span><span class="up-quick-count" id="upQuickCount"></span></span>' +
+                '<span class="up-quick-toggle-pill"><span id="upQuickToggleText">' + (_state.quickCollapsed ? '展开' : '收起') + '</span>' + iconSvg('chevron-right') + '</span>' +
+              '</button>' +
+              '<button type="button" class="up-quick-link" id="upQuickTimetableBtn">我的课表 ' + iconSvg('chevron-right') + '</button>' +
+            '</div>' +
+            '<div class="up-quick-body" id="upQuickBody"' + (_state.quickCollapsed ? ' hidden' : '') + '>' +
+              '<p class="up-rail-hint">点选课表或收藏课程，自动填入左侧院系与课程</p>' +
+              '<div class="up-my-list" id="upMyList"></div>' +
+              '<div class="up-my-note" id="upMyNote" style="display:none"></div>' +
+            '</div>' +
+          '</div>' +
+        '</aside>' +
+      '</div>' +
       '</div>';
 
     _bindEvents();

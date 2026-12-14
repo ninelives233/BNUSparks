@@ -8,9 +8,22 @@
 }
 
 .up-page {
-  max-width: var(--content-width, 1320px);
+  max-width: 1180px;
   margin: 0 auto;
   padding: 2px var(--space-lg) var(--space-xl);
+}
+
+.up-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(248px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.up-rail {
+  position: sticky;
+  top: 82px;
+  min-width: 0;
 }
 
 /* ── 页头：标题与描述在左，方式切换分段胶囊在右（对齐 .qa-header / .h8-heading） ── */
@@ -97,8 +110,8 @@
 }
 
 .up-mode-tab.is-active {
-  background: var(--heading);
-  color: var(--sheet);
+  background: var(--action-bg);
+  color: var(--action-fg);
   font-weight: 600;
   box-shadow: var(--shadow-xs);
 }
@@ -164,34 +177,47 @@
 
 /* ── 我的课程 · 快捷带入区（置于核心搜索框之后作为辅助快捷入口） ── */
 .up-quick-panel {
-  background: color-mix(in oklab, var(--sheet) 82%, transparent);
+  background: var(--card-bg);
   border: 1px solid var(--card-border);
   border-radius: var(--radius-md);
-  padding: 12px 14px;
+  box-shadow: var(--card-shadow);
+  padding: 16px;
   margin-top: 0;
   margin-bottom: 0;
 }
 
 .up-quick-panel.is-empty {
-  background: transparent;
+  background: var(--card-bg);
   border-style: dashed;
-  padding: 9px 12px;
+  padding: 16px;
 }
 
 .up-quick-panel.is-collapsed {
-  padding: 9px 14px;
+  padding: 12px 14px;
 }
 
 .up-quick-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 6px 8px;
   margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line-light, rgba(24, 30, 38, 0.06));
 }
 
 .up-quick-panel.is-collapsed .up-quick-head {
   margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.up-rail-hint {
+  margin: 0 0 10px;
+  font-size: var(--fs-2xs);
+  line-height: 1.5;
+  color: var(--subtle);
 }
 
 .up-quick-toggle {
@@ -298,10 +324,11 @@
 
 .up-my-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-  max-height: 184px;
+  max-height: calc(100vh - 240px);
   overflow-y: auto;
+  padding-right: 2px;
 }
 
 .up-my-list.is-empty {
@@ -312,10 +339,9 @@
 
 .up-my-empty {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 14px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
   font-size: var(--fs-xs);
   color: var(--subtle);
   line-height: 1.5;
@@ -1066,6 +1092,22 @@
 }
 
 /* ── 窄屏适配 ── */
+@media (max-width: 960px) {
+  .up-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .up-rail {
+    position: static;
+    order: -1;
+  }
+  .up-my-list {
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    max-height: 220px;
+    padding-right: 0;
+  }
+}
+
 @media (max-width: 767px) {
   .up-page {
     padding: 0 var(--space-md) var(--space-lg);
