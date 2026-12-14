@@ -68,20 +68,20 @@
     --star-light: oklch(0.94 0.05 75);          /* ≈ #FFFBEA */
     --star-border: oklch(0.84 0.07 70);         /* ≈ #D4A843 */
 
-    --bg: oklch(0.956 0.008 65);
+    --bg: oklch(0.982 0.0045 75);
     --surface: oklch(1 0 0);
     --raised: oklch(1 0 0);
     --ink: oklch(0.16 0.007 55);
     --ink-soft: oklch(0.265 0.008 55);
     --ink-faint: oklch(0.47 0.007 55);
-    --border: oklch(0.835 0.008 65);
-    --border-light: oklch(0.905 0.006 65);
+    --border: oklch(0.865 0.006 72);
+    --border-light: oklch(0.925 0.005 72);
 
     /* 待审核暖纸色（v=148）：上传者 pill / 随附文件行 */
-    --pill-bg: oklch(0.985 0.004 80);
-    --pill-border: oklch(0.945 0.008 80);
-    --pill-hover: oklch(0.965 0.006 80);
-    --file-row-bg: oklch(0.99 0.003 80);
+    --pill-bg: oklch(0.99 0.003 75);
+    --pill-border: oklch(0.945 0.006 75);
+    --pill-hover: oklch(0.972 0.005 75);
+    --file-row-bg: oklch(0.995 0.002 75);
 
     --serif: "BNU Serif", "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, "Times New Roman", serif;
     --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
@@ -96,9 +96,9 @@
     --radius: var(--radius-md);
 
     /* 阴影（v=160 新增，暖色相 hue≈55 与奶油底同族，杜绝纯黑） */
-    --shadow-xs: 0 1px 2px oklch(0.45 0.01 55 / 0.08);
-    --shadow-sm: 0 1px 3px oklch(0.45 0.01 55 / 0.10), 0 2px 8px oklch(0.45 0.01 55 / 0.06);
-    --shadow-md: 0 2px 6px oklch(0.45 0.01 55 / 0.12), 0 6px 20px oklch(0.45 0.01 55 / 0.10);
+    --shadow-xs: 0 1px 2px oklch(0.45 0.01 55 / 0.05);
+    --shadow-sm: 0 1px 3px oklch(0.45 0.01 55 / 0.07), 0 2px 8px oklch(0.45 0.01 55 / 0.04);
+    --shadow-md: 0 2px 6px oklch(0.45 0.01 55 / 0.09), 0 6px 20px oklch(0.45 0.01 55 / 0.07);
     --shadow-lg: 0 4px 12px oklch(0.45 0.01 55 / 0.14), 0 12px 40px oklch(0.45 0.01 55 / 0.12);
     --shadow-xl: 0 8px 24px oklch(0.45 0.01 55 / 0.16), 0 24px 64px oklch(0.45 0.01 55 / 0.16);
     --focus-ring: 0 0 0 3px oklch(from var(--primary) l c h / 0.15);
@@ -265,14 +265,14 @@
      暗色下 --navy 为浅蓝、--on-navy 为深墨，不能单独拿 --navy 配白字。
      system 偏好由 index.html 首帧脚本与 appearance.js 解析为 warm/dark，因此无需单独分支。 */
   :root {
-    --paper: oklch(0.956 0.008 65);
-    --card-bg: oklch(0.993 0.004 70 / 0.56);
-    --card-bg-hover: oklch(0.995 0.003 70 / 0.78);
-    --card-border: color-mix(in oklab, var(--edge) 50%, transparent);
-    --card-shadow: var(--shadow-sm), inset 0 1px 0 oklch(1 0 0 / 0.65);
-    --card-shadow-hover: var(--shadow-md), inset 0 1px 0 oklch(1 0 0 / 0.78);
-    --card-stack-back: oklch(0.986 0.006 68 / 0.44);
-    --card-fan-bg: oklch(0.993 0.005 70 / 0.90);
+    --paper: oklch(0.982 0.0045 75);
+    --card-bg: oklch(0.996 0.002 75 / 0.80);
+    --card-bg-hover: oklch(0.999 0.001 75 / 0.94);
+    --card-border: color-mix(in oklab, var(--edge) 45%, transparent);
+    --card-shadow: var(--shadow-sm), inset 0 1px 0 oklch(1 0 0 / 0.72);
+    --card-shadow-hover: var(--shadow-md), inset 0 1px 0 oklch(1 0 0 / 0.86);
+    --card-stack-back: oklch(0.992 0.003 75 / 0.68);
+    --card-fan-bg: oklch(0.996 0.003 75 / 0.94);
     --campus-surface: color-mix(in oklab, var(--paper) 72%, var(--sheet));
     --ochre: oklch(94.5% .052 78);
     --ochre-ink: oklch(55% .165 50);
@@ -283,13 +283,13 @@
     --rose: oklch(94% .045 25);
     --rose-ink: oklch(50% .18 24);
     --sheet: oklch(1 0 0);
-    --muted: oklch(0.942 0.007 65);
+    --muted: oklch(0.962 0.005 72);
     --overlay: var(--sheet);
     --heading: oklch(0.16 0.007 55);
     --body: oklch(0.265 0.008 55);
     --subtle: oklch(0.47 0.007 55);
-    --line: oklch(0.905 0.006 65);
-    --edge: oklch(0.835 0.008 65);
+    --line: oklch(0.925 0.005 72);
+    --edge: oklch(0.865 0.006 72);
     --navy: oklch(0.46 0.17 254);
     --on-navy: oklch(1 0 0);
     --navy-hover: oklch(0.37 0.175 254);
