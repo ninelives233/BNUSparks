@@ -97,8 +97,8 @@
 }
 
 .up-mode-tab.is-active {
-  background: var(--heading);
-  color: var(--sheet);
+  background: var(--action-bg);
+  color: var(--action-fg);
   font-weight: 600;
   box-shadow: var(--shadow-xs);
 }
