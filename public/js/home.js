@@ -230,7 +230,7 @@
         if (_guestStackOrder.length > 1) {
           cardsHtml.push(
             '<div class="guest-stack-controls">' +
-              '<span><b class="guest-stack-pos">1</b> / ' + _guestStackOrder.length + ' · 左右滑动或悬停翻看</span>' +
+              '<span class="guest-stack-hint"><b class="guest-stack-pos">1</b> / ' + _guestStackOrder.length + '</span>' +
               '<span class="guest-stack-nav">' +
                 '<button type="button" data-guest-stack-step="-1" aria-label="上一张课程卡">‹</button>' +
                 '<button type="button" data-guest-stack-step="1" aria-label="下一张课程卡">›</button>' +
@@ -1213,6 +1213,7 @@
     }).join('') : '<p class="compact-empty">暂无可展示的资料</p>';
   }
 
+  var courseOpenTimer;
   var courseFoldTimer;
   var courseFlipAnimations = [];
   function courseHoverDesktop() {
@@ -1225,37 +1226,110 @@
     if (!shelf) return;
     var spread = grid.classList.contains('is-spread');
     var toggle = shelf.querySelector('.course-stack-toggle');
-    toggle.hidden = _homeCourses.length <= 1 || courseHoverDesktop();
+    toggle.hidden = _homeCourses.length <= 1;
     toggle.textContent = spread ? '收起堆叠' : '展开滑动';
     toggle.setAttribute('aria-expanded', String(spread));
     shelf.classList.toggle('is-spread-scrollable', spread && grid.scrollWidth > grid.clientWidth + 1);
     shelf.querySelectorAll('.course-scroll-step').forEach(function (button) { button.hidden = !shelf.classList.contains('is-spread-scrollable'); });
     grid.querySelectorAll('.home-course').forEach(function (card) {
-      var first = card === card.parentElement.querySelector('.home-course');
-      var firstGroup = card.parentElement === grid.firstElementChild;
-      var available = spread || (first && (!isMobileHome() || firstGroup));
+      var group = card.parentElement;
+      var first = group && card === group.querySelector('.home-course');
+      var groupSpread = Boolean(group && group.classList.contains('is-group-spread'));
+      var firstGroup = group === grid.firstElementChild;
+      var available = spread || groupSpread || (first && (!isMobileHome() || firstGroup));
       card.tabIndex = available ? 0 : -1;
       if (available) card.removeAttribute('aria-hidden');
       else card.setAttribute('aria-hidden', 'true');
     });
   }
 
+  function setGroupSpread(group, spread) {
+    var grid = document.getElementById('homeCourseGrid');
+    if (!grid || !group || grid.classList.contains('is-spread')) return;
+    var cards = Array.from(group.querySelectorAll('.home-course'));
+    if (spread && cards.length <= 1) return;
+    if (group.classList.contains('is-group-spread') === spread) return;
+    if (Array.isArray(group._flipAnims)) {
+      group._flipAnims.forEach(function (animation) { animation.cancel(); });
+    }
+    group._flipAnims = [];
+    var animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var beforeFront = animate && cards[0] ? cards[0].getBoundingClientRect() : null;
+    group.classList.toggle('is-group-spread', spread);
+    if (!spread) group.scrollLeft = 0;
+    syncCourseShelf();
+    if (!animate) return;
+    var easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    cards.forEach(function (card, index) {
+      var after = card.getBoundingClientRect();
+      if (spread) {
+        if (index === 0 && beforeFront && beforeFront.width && after.width) {
+          group._flipAnims.push(card.animate([
+            { translate: (beforeFront.left - after.left) + 'px ' + (beforeFront.top - after.top) + 'px' },
+            { translate: '0px 0px' }
+          ], { duration: 420, easing: easing }));
+        } else if (after.width) {
+          group._flipAnims.push(card.animate([
+            { opacity: 0, translate: '14px 0px' },
+            { opacity: 1, translate: '0px 0px' }
+          ], { duration: 360, delay: Math.min(index * 35, 140), easing: easing, fill: 'backwards' }));
+        }
+      } else if (index === 0 && beforeFront && beforeFront.width && after.width) {
+        group._flipAnims.push(card.animate([
+          { translate: (beforeFront.left - after.left) + 'px ' + (beforeFront.top - after.top) + 'px' },
+          { translate: '0px 0px' }
+        ], { duration: 400, easing: easing }));
+      }
+    });
+  }
+
   function setCourseSpread(spread) {
     var grid = document.getElementById('homeCourseGrid');
     if (!grid || grid.classList.contains('is-spread') === spread) return;
+    clearTimeout(courseOpenTimer);
+    clearTimeout(courseFoldTimer);
+    grid.querySelectorAll('.course-stack-group.is-group-spread').forEach(function (group) {
+      if (Array.isArray(group._flipAnims)) group._flipAnims.forEach(function (animation) { animation.cancel(); });
+      group.classList.remove('is-group-spread');
+      group.scrollLeft = 0;
+    });
     courseFlipAnimations.forEach(function (animation) { animation.cancel(); });
     courseFlipAnimations = [];
     var cards = Array.from(grid.querySelectorAll('.home-course'));
     var animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var mobile = isMobileHome();
     var before = animate ? cards.map(function (card) { return card.getBoundingClientRect(); }) : [];
+    var fronts = cards.map(function (card) {
+      var group = card.parentElement;
+      return Boolean(group && card === group.querySelector('.home-course') && (!mobile || group === grid.firstElementChild));
+    });
     grid.classList.toggle('is-spread', spread);
     if (!spread) grid.scrollLeft = 0;
     syncCourseShelf();
-    if (animate) cards.forEach(function (card, index) {
+    if (!animate) return;
+    var easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    cards.forEach(function (card, index) {
       var after = card.getBoundingClientRect();
-      if (!before[index].width || !after.width) return;
-      courseFlipAnimations.push(card.animate([{ translate: (before[index].left - after.left) + 'px ' + (before[index].top - after.top) + 'px' },
-        { translate: '0px 0px' }], { duration: 240, easing: 'ease-out' }));
+      if (spread) {
+        if (fronts[index] && before[index].width && after.width) {
+          courseFlipAnimations.push(card.animate([
+            { translate: (before[index].left - after.left) + 'px ' + (before[index].top - after.top) + 'px' },
+            { translate: '0px 0px' }
+          ], { duration: 460, easing: easing }));
+        } else if (after.width) {
+          courseFlipAnimations.push(card.animate([
+            { opacity: 0, translate: '16px 0px' },
+            { opacity: 1, translate: '0px 0px' }
+          ], { duration: 380, delay: Math.min(index * 24, 140), easing: easing, fill: 'backwards' }));
+        }
+      } else if (fronts[index] && before[index].width && after.width && before[index].right > 0 && before[index].left < window.innerWidth) {
+        var dx = Math.max(-420, Math.min(420, before[index].left - after.left));
+        var dy = before[index].top - after.top;
+        courseFlipAnimations.push(card.animate([
+          { translate: dx + 'px ' + dy + 'px' },
+          { translate: '0px 0px' }
+        ], { duration: 440, easing: easing }));
+      }
     });
   }
 
@@ -1610,10 +1684,63 @@
     var shelf = document.querySelector('#compactHomeLayout .home-shelf');
     var grid = document.getElementById('homeCourseGrid');
     if (shelf && grid) {
-      shelf.addEventListener('mouseenter', function () { clearTimeout(courseFoldTimer); if (courseHoverDesktop() && _homeCourses.length > 1) setCourseSpread(true); });
-      shelf.addEventListener('mouseleave', function () { clearTimeout(courseFoldTimer); courseFoldTimer = setTimeout(function () { if (courseHoverDesktop() && !grid.contains(document.activeElement)) setCourseSpread(false); }, 180); });
-      grid.addEventListener('focusin', function () { if (courseHoverDesktop() && _homeCourses.length > 1) setCourseSpread(true); });
-      grid.addEventListener('focusout', function () { clearTimeout(courseFoldTimer); courseFoldTimer = setTimeout(function () { if (courseHoverDesktop() && !shelf.matches(':hover') && !grid.contains(document.activeElement)) setCourseSpread(false); }, 180); });
+      var activeGroup = null;
+      var foldActiveGroup = function (nextGroup) {
+        grid.querySelectorAll('.course-stack-group.is-group-spread').forEach(function (other) {
+          if (other !== nextGroup) setGroupSpread(other, false);
+        });
+      };
+      grid.addEventListener('mouseover', function (event) {
+        if (!courseHoverDesktop() || grid.classList.contains('is-spread')) return;
+        var group = event.target.closest('.course-stack-group');
+        if (!group) return;
+        if (group === activeGroup && group.classList.contains('is-group-spread')) {
+          clearTimeout(courseFoldTimer);
+          return;
+        }
+        activeGroup = group;
+        clearTimeout(courseOpenTimer);
+        clearTimeout(courseFoldTimer);
+        foldActiveGroup(group);
+        courseOpenTimer = setTimeout(function () {
+          if (courseHoverDesktop() && !grid.classList.contains('is-spread') && group.matches(':hover')) {
+            setGroupSpread(group, true);
+          }
+        }, 120);
+      });
+      grid.addEventListener('mouseout', function (event) {
+        if (!courseHoverDesktop() || grid.classList.contains('is-spread')) return;
+        var group = event.target.closest('.course-stack-group');
+        if (!group || (event.relatedTarget && group.contains(event.relatedTarget))) return;
+        if (activeGroup === group) activeGroup = null;
+        clearTimeout(courseOpenTimer);
+        clearTimeout(courseFoldTimer);
+        courseFoldTimer = setTimeout(function () {
+          if (courseHoverDesktop() && !grid.classList.contains('is-spread') && !group.matches(':hover') && !group.contains(document.activeElement)) {
+            setGroupSpread(group, false);
+          }
+        }, 280);
+      });
+      grid.addEventListener('focusin', function (event) {
+        if (!courseHoverDesktop() || grid.classList.contains('is-spread')) return;
+        var group = event.target.closest('.course-stack-group');
+        if (!group) return;
+        clearTimeout(courseOpenTimer);
+        clearTimeout(courseFoldTimer);
+        foldActiveGroup(group);
+        setGroupSpread(group, true);
+      });
+      grid.addEventListener('focusout', function (event) {
+        if (!courseHoverDesktop() || grid.classList.contains('is-spread')) return;
+        var group = event.target.closest('.course-stack-group');
+        if (!group) return;
+        clearTimeout(courseFoldTimer);
+        courseFoldTimer = setTimeout(function () {
+          if (courseHoverDesktop() && !grid.classList.contains('is-spread') && !group.matches(':hover') && !group.contains(document.activeElement)) {
+            setGroupSpread(group, false);
+          }
+        }, 280);
+      });
     }
     var guestStack = document.getElementById('guestCatalogStack');
     var guestSwipeState = null;
@@ -1637,8 +1764,7 @@
         }
         guestSwipeState.dx = dx;
         if (event.cancelable) event.preventDefault();
-        guestSwipeState.card.style.transform = 'translate3d(' + dx + 'px, 0, 0) rotate(' + (dx * 0.045) + 'deg)';
-        guestSwipeState.card.style.opacity = String(Math.max(0.55, 1 - Math.abs(dx) / 360));
+        guestSwipeState.card.style.transform = 'translate3d(' + dx + 'px, 0, 0) rotate(' + (dx * 0.03) + 'deg)';
       }, { passive: false });
       var finishGuestSwipe = function () {
         if (!guestSwipeState) return;
@@ -1646,7 +1772,6 @@
         guestSwipeState = null;
         state.card.classList.remove('is-dragging');
         state.card.style.transform = '';
-        state.card.style.opacity = '';
         if (!state.active || Math.abs(state.dx) < 44) return;
         guestJustSwiped = true;
         setTimeout(function () { guestJustSwiped = false; }, 260);
