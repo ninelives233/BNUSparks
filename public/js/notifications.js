@@ -537,16 +537,17 @@
         var isRead = n.is_read || readSet.has(n.id);
         (isRead ? readItems : unreadItems).push(n);
       });
+      var chevSvg = typeof iconSvg === 'function' ? iconSvg('chevron-right') : '›';
       function itemHtml(n) {
         var isRead = n.is_read || readSet.has(n.id);
         return '<div class="notif-full-item' + (isRead ? '' : ' notif-full-item-unread') + '" data-nid="' + n.id + '">' +
           '<div class="notif-full-header" onclick="toggleFullNotif(' + n.id + ', this)">' +
             '<span class="notif-full-ico notif-ico-' + esc(n.type || 'operation') + '">' + _notifTypeIcon(n.type) + '</span>' +
             '<div class="notif-full-info">' +
-              '<div class="notif-full-title">' + esc(n.title) + '</div>' +
+              '<div class="notif-full-title">' + (!isRead ? '<span class="notif-unread-dot" aria-hidden="true"></span>' : '') + '<span>' + esc(n.title) + '</span></div>' +
               '<div class="notif-full-meta">' + esc(n.created_at) + ' · ' + esc(n.type || '通知') + '</div>' +
             '</div>' +
-            '<span class="notif-expand-icon">▾</span>' +
+            '<span class="notif-expand-icon" aria-hidden="true">' + chevSvg + '</span>' +
           '</div>' +
           '<div class="notif-full-body" style="display:none">' +
             '<div class="notif-full-msg">' + (n.message ? esc(n.message) : '') + '</div>' +
@@ -557,7 +558,7 @@
       html += '<div class="notif-full-list">';
       if (unreadItems.length) {
         html += '<div class="notif-full-group">' +
-          '<div class="notif-full-group-head" onclick="toggleFullGroup(this)"><span class="ng-dot"></span>未读 <em>' + unreadItems.length + '</em><span class="ng-chevron">▾</span></div>' +
+          '<div class="notif-full-group-head" onclick="toggleFullGroup(this)"><span class="ng-dot"></span>未读 <em>' + unreadItems.length + '</em><span class="ng-chevron" aria-hidden="true">' + chevSvg + '</span></div>' +
           '<div class="notif-full-group-list">' + unreadItems.map(itemHtml).join('') + '</div>' +
         '</div>';
       }
@@ -565,7 +566,7 @@
         // 已读组默认折叠（未读优先）；无未读时展开
         var readCollapsed = unreadItems.length > 0;
         html += '<div class="notif-full-group">' +
-          '<div class="notif-full-group-head' + (readCollapsed ? ' collapsed' : '') + '" onclick="toggleFullGroup(this)"><span class="ng-dot ng-dot--dim"></span>已读 <em>' + readItems.length + '</em><span class="ng-chevron">' + (readCollapsed ? '▸' : '▾') + '</span></div>' +
+          '<div class="notif-full-group-head' + (readCollapsed ? ' collapsed' : '') + '" onclick="toggleFullGroup(this)"><span class="ng-dot ng-dot--dim"></span>已读 <em>' + readItems.length + '</em><span class="ng-chevron" aria-hidden="true">' + chevSvg + '</span></div>' +
           '<div class="notif-full-group-list"' + (readCollapsed ? ' style="display:none"' : '') + '>' + readItems.map(itemHtml).join('') + '</div>' +
         '</div>';
       }
@@ -608,8 +609,6 @@
     var collapsed = list.style.display === 'none';
     list.style.display = collapsed ? '' : 'none';
     headEl.classList.toggle('collapsed', !collapsed);
-    var chev = headEl.querySelector('.ng-chevron');
-    if (chev) chev.textContent = collapsed ? '▾' : '▸';
   }
 
   function toggleFullNotif(nid, headerEl) {

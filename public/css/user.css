@@ -161,21 +161,26 @@
   .notif-full-group-head {
     display: flex; align-items: center; gap: 8px;
     padding: 10px 4px 8px;
-    font-size: 0.78rem; font-weight: 600;
-    color: var(--ink-soft);
+    font-size: 0.84rem; font-weight: 600;
+    color: var(--heading);
     cursor: pointer;
     user-select: none;
   }
-  .notif-full-group-head em { font-style: normal; color: var(--primary); margin-left: 2px; }
-  .notif-full-group-head.collapsed { color: var(--ink-faint); }
+  .notif-full-group-head em { font-style: normal; color: var(--subtle); font-weight: 500; margin-left: 2px; }
+  .notif-full-group-head.collapsed { color: var(--subtle); }
   .ng-dot {
-    width: 8px; height: 8px; border-radius: 50%;
-    background: var(--primary);
-    box-shadow: 0 0 0 3px oklch(0.93 0.03 250 / 0.4);
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--copper);
     flex-shrink: 0;
   }
-  .ng-dot--dim { background: var(--ink-faint); box-shadow: none; }
-  .ng-chevron { margin-left: auto; font-size: 0.7rem; color: var(--ink-faint); }
+  .ng-dot--dim { background: var(--ink-faint); }
+  .ng-chevron { display: inline-flex; align-items: center; justify-content: center; margin-left: auto; color: var(--ink-soft); transition: transform 0.18s ease, color 0.15s; }
+  .ng-chevron svg { width: 15px; height: 15px; }
+  .notif-full-group-head:not(.collapsed) .ng-chevron { transform: rotate(90deg); }
+  .notif-full-group-head:hover .ng-chevron { color: var(--heading); }
+  .notif-expand-icon { display: inline-flex; align-items: center; justify-content: center; color: var(--ink-faint); flex-shrink: 0; transition: transform 0.18s ease, color 0.15s; }
+  .notif-expand-icon svg { width: 16px; height: 16px; }
+  .notif-expand-icon.expanded { transform: rotate(90deg); color: var(--heading); }
   .notif-full-group-list { display: flex; flex-direction: column; gap: 8px; }
   /* v=164.1：通知中心翻页条（复用排行榜样式，去顶部分隔线；
      .leaderboard-pagination 基样式在文件后方，故用双类提高特异性覆盖） */
@@ -962,32 +967,33 @@
   display: flex;
   justify-content: center;
   gap: 6px;
-  padding: var(--space-md);
-  border-top: 1px solid var(--border-light);
+  padding: var(--space-md) 0;
 }
 
 .leaderboard-pagination button {
-  width: 34px; height: 34px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--raised);
-  color: var(--ink-soft);
+  min-width: 34px; height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  background: var(--card-bg);
+  color: var(--body);
   font-size: 0.82rem;
   cursor: pointer;
-  transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
   font-family: var(--sans);
 }
 
-.leaderboard-pagination button:hover {
+.leaderboard-pagination button:hover:not(:disabled) {
   border-color: var(--edge);
-  background: var(--navy-surface);
-  color: var(--link);
+  background: var(--card-bg-hover);
+  color: var(--heading);
 }
 
 .leaderboard-pagination button.active {
-  background: var(--action-bg);
-  color: var(--action-fg);
-  border-color: var(--action-bg);
+  background: var(--heading);
+  color: var(--sheet);
+  border-color: var(--heading);
+  font-weight: 600;
 }
 
 .leaderboard-pagination button:disabled {
@@ -1845,7 +1851,6 @@
 }
 
 /* 暗色主题表面兜底：避免历史浅色状态块在深色页面中形成高亮闪烁。 */
-html[data-bnu-theme="dark"] .notif-full-item-unread,
 html[data-bnu-theme="dark"] .notif-item-unread {
   background: var(--primary-surface);
 }
@@ -1927,10 +1932,16 @@ html[data-bnu-theme="dark"] .reupload-info {
 #profileView .profile-info, #profileView .profile-value { min-width: 0; overflow-wrap: anywhere; }
 #profileView .profile-public-card .ppc-title { font: 600 1.1rem/1.4 var(--serif); color: var(--heading); }
 #profileView .user-stat-card .usc-value { color: var(--heading); font-family: var(--serif); }
-#notifView .notif-full-head { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
-#notifView .notif-page-title { margin: 0; color: var(--heading); font: 700 26px/1.3 var(--serif); }
-#notifView .notif-full-item { background: var(--sheet); border: 1px solid var(--line); }
-#notifView .notif-full-item-unread { background: var(--navy-surface); }
+#notifView .notif-full-head { display: flex; align-items: baseline; justify-content: flex-start; gap: 12px; padding-bottom: 6px; margin-bottom: 8px; border-bottom: 0; }
+#notifView .notif-page-title { margin: 0; color: var(--heading); font: 600 26px/1.3 var(--serif); }
+#notifView .notif-full-count { font-size: 0.82rem; color: var(--subtle); }
+#notifView .notif-full-toolbar { margin: -36px 0 18px; }
+#notifView .nf-btn { min-height: 34px; padding: 6px 14px; border: 1px solid var(--card-border); border-radius: 6px; background: var(--card-bg); color: var(--heading); box-shadow: var(--card-shadow); }
+#notifView .nf-btn:hover { border-color: var(--edge); background: var(--card-bg-hover); }
+#notifView .nf-btn-danger { color: var(--copper); border-color: color-mix(in oklab, var(--copper) 26%, var(--card-border)); }
+#notifView .nf-btn-danger:hover { border-color: var(--copper); background: color-mix(in oklab, var(--copper) 8%, var(--card-bg)); }
+#notifView .notif-full-item { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-md); box-shadow: var(--card-shadow); }
+#notifView .notif-full-item-unread { background: color-mix(in oklab, var(--sheet) 82%, var(--card-bg)); border-color: color-mix(in oklab, var(--copper) 26%, var(--card-border)); }
 #rankingsView .rankings-header { border-bottom: 1px solid var(--line); padding-bottom: 16px; }
 #rankingsView .rankings-item, #leaderboardView .lb-list { background: var(--sheet); border-color: var(--line); }
 @media (max-width: 767px) {
@@ -2061,44 +2072,85 @@ html[data-bnu-theme="dark"] .reupload-info {
 
 .my-records-page > header { margin-bottom: 0; }
 .my-records-page .mu-tabs { margin-bottom: 0; }
-:is(.my-records-page, #userPublicView) .pc-list {
+:is(.my-records-page) .pc-list {
   background: transparent; border: 0; border-top: 1px solid color-mix(in oklab, var(--line) 48%, transparent); border-radius: 0; overflow: visible;
 }
 .my-records-page .mu-tabs + .pc-list { border-top: 0; }
-:is(.my-records-page, #userPublicView) .pc-item { border-bottom: 1px solid color-mix(in oklab, var(--line) 48%, transparent); }
+.my-records-page .pc-item { border-bottom: 1px solid color-mix(in oklab, var(--line) 48%, transparent); }
 .my-records-page .pc-empty { padding: 42px 16px; border-bottom: 1px solid color-mix(in oklab, var(--line) 48%, transparent); }
 .my-records-page .pc-empty-cta, .my-records-page .reupload-btn, .my-records-page .delete-rejected-btn { border-radius: 4px; }
 .my-records-page .reupload-info { border-radius: 4px; box-shadow: none; }
 #myUploadsView .review-badge { border-radius: 4px; }
 
 #userPublicView .up-card {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 240px); gap: 28px;
-  max-width: 980px; margin-bottom: 28px; padding: 24px 0;
-  background: transparent; border: 0; border-top: 2px solid var(--heading); border-bottom: 1px solid color-mix(in oklab, var(--line) 48%, transparent); border-radius: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 310px); align-items: center; gap: 28px;
+  width: 100%; max-width: none; margin-bottom: 22px; padding: 24px 28px; box-sizing: border-box;
+  background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-md); box-shadow: var(--card-shadow);
 }
-#userPublicView .up-btn { border-radius: 4px; background: transparent; }
-#userPublicView .up-stats { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; border: 0; }
-#userPublicView .up-stat { display: flex; flex-direction: row; justify-content: space-between; gap: 18px; padding: 9px 0; border: 0; border-bottom: 1px solid color-mix(in oklab, var(--line) 48%, transparent); }
-#userPublicView .up-stat-label { order: -1; }
-#userPublicView .up-stat-num { font: 400 1.3rem/1.2 var(--serif); font-variant-numeric: tabular-nums; }
-#userPublicView .user-public-files { max-width: 980px; }
+#userPublicView .up-avatar { background: var(--surface); border: 1px solid var(--card-border); color: var(--heading); }
+#userPublicView .up-btn { border-radius: 6px; border: 1px solid var(--card-border); background: var(--sheet); color: var(--body); }
+#userPublicView .up-btn:hover { border-color: var(--edge); color: var(--heading); background: var(--card-bg-hover); }
+#userPublicView .up-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0; padding: 6px 0; border: 0; border-left: 1px solid color-mix(in oklab, var(--line) 58%, transparent); }
+#userPublicView .up-stat { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 10px; border: 0; }
+#userPublicView .up-stat + .up-stat { border-left: 1px solid color-mix(in oklab, var(--line) 50%, transparent); }
+#userPublicView .up-stat-num { font: 400 1.65rem/1.15 var(--serif); font-variant-numeric: tabular-nums; color: var(--heading); }
+#userPublicView .up-stat-label { font-size: 0.76rem; color: var(--subtle); }
+#userPublicView .user-public-admin-tabs {
+  display: flex; align-items: center; gap: 24px; flex-wrap: nowrap; width: 100%;
+  margin: 0 0 18px; padding: 0; background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+}
+#userPublicView .up-admin-label { font-size: 0.8rem; color: var(--subtle); white-space: nowrap; }
+#userPublicView .up-admin-tab-group { display: flex; align-items: center; gap: 22px; }
+#userPublicView .up-admin-tab {
+  min-height: 44px; padding: 10px 0; border: 0; border-bottom: 2.5px solid transparent; border-radius: 0;
+  background: transparent; color: var(--subtle); font: inherit; font-size: 0.9rem; cursor: pointer; white-space: nowrap;
+  transition: color var(--t-fast), border-color var(--t-fast);
+}
+#userPublicView .up-admin-tab:hover { color: var(--heading); }
+#userPublicView .up-admin-tab.active { color: var(--heading); font-weight: 600; border-bottom-color: var(--copper); }
+#userPublicView .user-public-timetable-btn {
+  margin-left: auto; min-height: 34px; padding: 6px 14px; border: 1px solid var(--card-border); border-radius: 6px;
+  background: var(--card-bg); color: var(--body); font: inherit; font-size: 0.82rem; font-weight: 500; cursor: pointer; white-space: nowrap;
+  transition: border-color var(--t-fast), background-color var(--t-fast), color var(--t-fast);
+}
+#userPublicView .user-public-timetable-btn:hover { border-color: var(--edge); background: var(--card-bg-hover); color: var(--heading); }
+#userPublicView .user-public-timetable-btn.active { border-color: var(--copper); color: var(--copper); background: color-mix(in oklab, var(--copper) 8%, var(--card-bg)); font-weight: 600; }
+#userPublicView .user-public-timetable-panel { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-md); box-shadow: var(--card-shadow); }
+#userPublicView .user-files-head { margin: 8px 0 12px; font: 600 1.05rem/1.4 var(--serif); color: var(--heading); }
+#userPublicView .user-public-files, #userPublicView .user-download-trace-list { width: 100%; max-width: none; }
+#userPublicView .pc-list { display: flex; flex-direction: column; gap: 8px; background: transparent; border: 0; overflow: visible; }
+#userPublicView .pc-item { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-md); box-shadow: var(--card-shadow); padding: 12px 16px; transition: background-color 0.16s, border-color 0.16s, transform 0.16s; }
+#userPublicView .pc-item:hover { background: var(--card-bg-hover); border-color: var(--edge); transform: translateY(-1px); }
+#userPublicView .pc-item-title { color: var(--heading); }
 
 #profileView :is(.profile-card, .profile-public-card, .user-stats-row) { border-radius: 4px; background: transparent; box-shadow: none; }
-#notifView .notif-full-group-list { gap: 0; border-top: 0; }
-#notifView .notif-full-item { border: 0; border-bottom: 1px solid color-mix(in oklab, var(--line) 48%, transparent); border-radius: 0; background: transparent; box-shadow: none; }
-#notifView .notif-full-item-unread { background: var(--navy-surface); }
-#notifView .notif-full-item:hover { transform: none; box-shadow: inset 3px 0 0 var(--link); }
+#notifView .notif-full-group-list { display: flex; flex-direction: column; gap: 8px; border-top: 0; }
+#notifView .notif-full-item { border: 1px solid var(--card-border); border-radius: var(--radius-md); background: var(--card-bg); box-shadow: var(--card-shadow); transition: background-color 0.16s, border-color 0.16s, transform 0.16s; }
+#notifView .notif-full-item-unread { background: color-mix(in oklab, var(--sheet) 82%, var(--card-bg)); border-color: color-mix(in oklab, var(--copper) 26%, var(--card-border)); }
+#notifView .notif-full-item-unread .notif-full-title { font-weight: 600; color: var(--heading); display: flex; align-items: center; gap: 8px; }
+#notifView .notif-unread-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--copper); flex: none; }
+#notifView .notif-full-ico { border-radius: 8px; background: var(--surface); border: 1px solid color-mix(in oklab, var(--line) 72%, transparent); color: var(--ink-soft); }
+#notifView .notif-full-item-unread .notif-full-ico { background: var(--surface); color: var(--copper); border-color: color-mix(in oklab, var(--copper) 24%, var(--card-border)); }
+#notifView .notif-full-item:hover { transform: translateY(-1px); background: var(--card-bg-hover); border-color: var(--edge); box-shadow: var(--card-shadow); }
+#notifView .notif-full-item:not(.notif-full-item-unread):hover { box-shadow: var(--card-shadow); }
+#notifView .notif-full-body { border-top: 1px solid color-mix(in oklab, var(--line) 55%, transparent); }
 #qaComposeView .qa-l1-chip { border-radius: 4px; }
 #qaComposeView .qa-compose-card { border-radius: 4px; box-shadow: none; }
-:is(#aboutView, #rankingsView, #recentAllView, #myUploadsView, #myFavoritesView, #userPublicView) :is(button, a):focus-visible {
+:is(#aboutView, #rankingsView, #recentAllView, #myUploadsView, #myFavoritesView, #userPublicView, #notifView) :is(button, a):focus-visible {
   outline: 2px solid var(--focus); outline-offset: 3px;
 }
 @media (max-width: 700px) {
   #aboutView .about-tabs, .my-records-page .mu-tabs { gap: 20px; }
   #aboutView .about-section { grid-template-columns: 1fr; gap: 6px; padding: 18px 0; }
-  #userPublicView .up-card { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-  #userPublicView .up-stats { flex-direction: row; flex-wrap: wrap; gap: 8px 20px; }
-  #userPublicView .up-stat { flex: 1 1 90px; gap: 8px; }
+  #notifView .notif-full-toolbar { margin: 0 0 12px; }
+  #userPublicView .up-card { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 18px 16px; }
+  #userPublicView .up-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); border-left: 0; border-top: 1px solid color-mix(in oklab, var(--line) 52%, transparent); padding: 12px 0 0; }
+  #userPublicView .up-stat { padding: 2px 6px; }
+  #userPublicView .user-public-admin-tabs { gap: 14px; flex-wrap: wrap; }
+  #userPublicView .up-admin-label { display: none; }
+  #userPublicView .user-public-files .pc-item { flex-wrap: nowrap; align-items: center; padding: 12px 14px; gap: 12px; }
+  #userPublicView .user-public-files .pc-item-side { order: 0; margin: 0 0 0 auto; flex-shrink: 0; gap: 6px; }
+  #userPublicView .user-public-files .up-row-arrow { position: static; transform: none; }
   .my-records-page .pc-item { position: relative; flex-wrap: wrap; align-items: flex-start; }
   .my-records-page .pc-item-body { flex: 1 1 calc(100% - 60px); }
   .my-records-page .pc-item-side { margin-left: 56px; }
