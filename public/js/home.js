@@ -1259,6 +1259,20 @@
     }
   }
 
+  function courseRestPose(pos) {
+    if (pos === 0) return { x: 0, y: 0, rot: '0.8deg', opacity: 1 };
+    if (pos === 1) return { x: -3, y: -2, rot: '-1.5deg', opacity: 1 };
+    if (pos === 2) return { x: -6, y: -4, rot: '-3deg', opacity: 1 };
+    return { x: -6, y: -4, rot: '-3deg', opacity: 0 };
+  }
+
+  function trackCourseAnim(el, anim) {
+    courseFlipAnimations.push(anim);
+    var cleanup = function () { el.style.removeProperty('z-index'); };
+    anim.addEventListener('finish', cleanup);
+    anim.addEventListener('cancel', cleanup);
+  }
+
   function openCourseStack(groupIndex) {
     var grid = document.getElementById('homeCourseGrid');
     if (!grid || grid.classList.contains('is-spread')) return;
@@ -1267,30 +1281,29 @@
     if (!target || target.querySelectorAll('.home-course').length <= 1 || _openCourseStacks[groupIndex]) return;
     clearTimeout(courseOpenTimer);
     clearTimeout(courseFoldTimer);
-    cancelCourseAnimations(grid);
+
     var animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!grid.classList.contains('has-active-stack') && groups[0]) {
       var colW = groups[0].getBoundingClientRect().width;
       if (colW > 0) grid.style.setProperty('--course-card-w', colW.toFixed(1) + 'px');
     }
     var prevOpen = _openCourseStacks.slice();
+    var resuming = courseFlipAnimations.length > 0;
+    // 先量取屏幕上的实时视觉坐标，再取消旧动画并切换布局，避免中途打断导致瞬移抽搐
     var beforeGroupRects = animate ? groups.map(function (group) { return group.getBoundingClientRect(); }) : [];
     var allCards = Array.from(grid.querySelectorAll('.home-course'));
     var beforeCardRects = animate ? allCards.map(function (card) { return card.getBoundingClientRect(); }) : [];
+    var beforeCardOpacities = animate && resuming ? allCards.map(function (card) { return Number(getComputedStyle(card).opacity); }) : [];
 
     _openCourseStacks[groupIndex] = true;
     grid.classList.add('has-active-stack');
     target.classList.add('is-active-stack');
     syncCourseShelf();
+    cancelCourseAnimations(grid);
     if (!animate) return;
 
     var easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
-    var duration = 500;
-    var trackFinish = function (el, anim) {
-      courseFlipAnimations.push(anim);
-      anim.addEventListener('finish', function () { el.style.removeProperty('z-index'); });
-      anim.addEventListener('cancel', function () { el.style.removeProperty('z-index'); });
-    };
+    var duration = 520;
 
     groups.forEach(function (group, gIdx) {
       if (gIdx === groupIndex) return;
@@ -1301,7 +1314,7 @@
           if (!before || !before.width || !after.width) return;
           var dx = before.left - after.left;
           if (Math.abs(dx) < 0.5) return;
-          trackFinish(card, card.animate([
+          trackCourseAnim(card, card.animate([
             { transform: 'translate3d(' + dx + 'px, 0, 0)' },
             { transform: 'translate3d(0px, 0, 0)' }
           ], { duration: duration, easing: easing }));
@@ -1314,30 +1327,35 @@
       var dx = beforeGroupRect.left - afterGroupRect.left;
       if (Math.abs(dx) < 0.5) return;
       group.style.zIndex = '1';
-      trackFinish(group, group.animate([
+      trackCourseAnim(group, group.animate([
         { transform: 'translate3d(' + dx + 'px, 0, 0)' },
         { transform: 'translate3d(0px, 0, 0)' }
       ], { duration: duration, easing: easing }));
     });
 
     var openCards = Array.from(target.querySelectorAll('.home-course'));
-    var stackOrigin = beforeGroupRects[groupIndex] || (openCards[0] && beforeCardRects[allCards.indexOf(openCards[0])]);
+    var originRect = beforeGroupRects[groupIndex];
     openCards.forEach(function (card, pos) {
       var after = card.getBoundingClientRect();
-      var startRect = pos === 0 ? beforeCardRects[allCards.indexOf(card)] : stackOrigin;
-      if (!startRect || !after.width) return;
-      var dx = startRect.left - after.left;
-      var dy = pos === 0 ? startRect.top - after.top : 0;
-      var startRot = pos === 0 ? '0deg' : pos === 1 ? '-1.5deg' : '-3deg';
+      if (!originRect || !after.width) return;
+      var cardIdx = allCards.indexOf(card);
+      var before = beforeCardRects[cardIdx];
+      var rest = courseRestPose(pos);
+      var useLive = resuming && before && before.width;
+      var dx = (useLive ? before.left : originRect.left + rest.x) - after.left;
+      var dy = (useLive ? before.top : originRect.top + rest.y) - after.top;
+      var startRot = useLive ? '0deg' : rest.rot;
+      var startOp = useLive ? beforeCardOpacities[cardIdx] : rest.opacity;
       card.style.zIndex = String(openCards.length - pos + 10);
-      trackFinish(card, card.animate([
-        { transform: 'translate3d(' + dx + 'px, ' + dy + 'px, 0) rotate(' + startRot + ')' },
-        { transform: 'translate3d(0px, 0, 0) rotate(0deg)' }
-      ], {
+      var fromFrame = { transform: 'translate3d(' + dx + 'px, ' + dy + 'px, 0) rotate(' + startRot + ')' };
+      var toFrame = { transform: 'translate3d(0px, 0px, 0) rotate(0deg)' };
+      if (startOp < 0.99) {
+        fromFrame.opacity = startOp;
+        toFrame.opacity = 1;
+      }
+      trackCourseAnim(card, card.animate([fromFrame, toFrame], {
         duration: duration,
-        delay: pos === 0 ? 0 : Math.min(pos * 28, 110),
-        easing: easing,
-        fill: 'backwards'
+        easing: easing
       }));
     });
   }
@@ -1347,7 +1365,7 @@
     if (!grid || !hasAnyOpenCourseStack()) return;
     clearTimeout(courseOpenTimer);
     clearTimeout(courseFoldTimer);
-    cancelCourseAnimations(grid);
+
     var groups = Array.from(grid.querySelectorAll('.course-stack-group'));
     var animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var prevOpen = _openCourseStacks.slice();
@@ -1360,40 +1378,42 @@
     groups.forEach(function (group) { group.classList.remove('is-active-stack'); });
     grid.scrollLeft = 0;
     syncCourseShelf();
+    cancelCourseAnimations(grid);
     if (!animate) return;
 
     var easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
     var duration = 480;
-    var trackFinish = function (el, anim) {
-      courseFlipAnimations.push(anim);
-      anim.addEventListener('finish', function () { el.style.removeProperty('z-index'); });
-      anim.addEventListener('cancel', function () { el.style.removeProperty('z-index'); });
-    };
 
     groups.forEach(function (group, gIdx) {
+      var afterGroupRect = group.getBoundingClientRect();
       if (prevOpen[gIdx]) {
         var foldCards = Array.from(group.querySelectorAll('.home-course'));
         foldCards.forEach(function (card, pos) {
           var before = beforeCardRects[allCards.indexOf(card)];
-          var after = card.getBoundingClientRect();
-          if (!before || !before.width || !after.width) return;
-          var dx = Math.max(-1400, Math.min(1400, before.left - after.left));
-          var dy = before.top - after.top;
+          if (!before || !before.width || !afterGroupRect.width) return;
+          var rest = courseRestPose(pos);
+          var dx = Math.max(-1400, Math.min(1400, before.left - afterGroupRect.left));
+          var dy = before.top - afterGroupRect.top;
           card.style.zIndex = String(foldCards.length - pos + 10);
-          trackFinish(card, card.animate([
-            { transform: 'translate3d(' + dx + 'px, ' + dy + 'px, 0)' },
-            { transform: 'translate3d(0px, 0, 0)' }
-          ], { duration: duration, easing: easing }));
+          var fromFrame = { transform: 'translate3d(' + dx + 'px, ' + dy + 'px, 0) rotate(0deg)' };
+          var toFrame = { transform: 'translate3d(' + rest.x + 'px, ' + rest.y + 'px, 0) rotate(' + rest.rot + ')' };
+          if (rest.opacity < 1) {
+            fromFrame.opacity = 1;
+            toFrame.opacity = 0;
+          }
+          trackCourseAnim(card, card.animate([fromFrame, toFrame], {
+            duration: duration,
+            easing: easing
+          }));
         });
         return;
       }
       var beforeGroupRect = beforeGroupRects[gIdx];
-      var afterGroupRect = group.getBoundingClientRect();
       if (!beforeGroupRect || !beforeGroupRect.width || !afterGroupRect.width) return;
       var dx = Math.max(-1400, Math.min(1400, beforeGroupRect.left - afterGroupRect.left));
       if (Math.abs(dx) < 0.5) return;
       group.style.zIndex = '1';
-      trackFinish(group, group.animate([
+      trackCourseAnim(group, group.animate([
         { transform: 'translate3d(' + dx + 'px, 0, 0)' },
         { transform: 'translate3d(0px, 0, 0)' }
       ], { duration: duration, easing: easing }));
@@ -1817,7 +1837,7 @@
           if (courseHoverDesktop() && !grid.classList.contains('is-spread') && !_openCourseStacks[gIdx] && group.matches(':hover')) {
             openCourseStack(gIdx);
           }
-        }, 95);
+        }, 200);
       });
       grid.addEventListener('mouseenter', function () {
         if (!courseHoverDesktop() || grid.classList.contains('is-spread')) return;
