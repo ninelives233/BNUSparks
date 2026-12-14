@@ -1409,7 +1409,7 @@
 /* ── 分段胶囊 tab（去 emoji，账册式灰线分隔） ── */
 .my-records-page { max-width: var(--content-width); margin: 0 auto; padding: 0 clamp(16px, 2.4vw, 36px) 24px; box-sizing: border-box; }
 .my-records-page > header { margin-bottom: 24px; padding-bottom: var(--space-lg); border-bottom: 1px solid var(--line); }
-.my-records-page > header h1 { margin: 0; color: var(--ink); font: 700 clamp(1.6rem, 3vw, 2rem)/1.3 var(--serif); }
+.my-records-page > header h1 { margin: 0; color: var(--heading); font-family: var(--serif); font-size: clamp(1.6rem, 3vw, 1.95rem); font-weight: 700; letter-spacing: 0.02em; line-height: 1.2; }
 .my-records-page .pc-list { margin-top: 0; background: var(--sheet); border-color: var(--line); }
 @media (max-width: 700px) {
   .my-records-page > header { margin-bottom: 18px; }
@@ -1922,7 +1922,7 @@ html[data-bnu-theme="dark"] .reupload-info {
 /* 个人资料、通知与榜单的纸面布局。 */
 #profileView .profile-section-title {
   margin: 0 0 20px; padding-bottom: 16px; border-bottom: 1px solid var(--line);
-  color: var(--heading); font: 700 26px/1.3 var(--serif);
+  color: var(--heading); font-family: var(--serif); font-size: clamp(1.6rem, 3vw, 1.95rem); font-weight: 700; letter-spacing: 0.02em; line-height: 1.2;
 }
 #profileView .profile-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 #profileView .profile-card, #profileView .profile-public-card, #profileView .user-stat-card {
@@ -1933,7 +1933,7 @@ html[data-bnu-theme="dark"] .reupload-info {
 #profileView .profile-public-card .ppc-title { font: 600 1.1rem/1.4 var(--serif); color: var(--heading); }
 #profileView .user-stat-card .usc-value { color: var(--heading); font-family: var(--serif); }
 #notifView .notif-full-head { display: flex; align-items: baseline; justify-content: flex-start; gap: 12px; padding-bottom: 6px; margin-bottom: 8px; border-bottom: 0; }
-#notifView .notif-page-title { margin: 0; color: var(--heading); font: 600 26px/1.3 var(--serif); }
+#notifView .notif-page-title { margin: 0; color: var(--heading); font-family: var(--serif); font-size: clamp(1.6rem, 3vw, 1.95rem); font-weight: 700; letter-spacing: 0.02em; line-height: 1.2; }
 #notifView .notif-full-count { font-size: 0.82rem; color: var(--subtle); }
 #notifView .notif-full-toolbar { margin: -36px 0 18px; }
 #notifView .nf-btn { min-height: 34px; padding: 6px 14px; border: 1px solid var(--card-border); border-radius: 6px; background: var(--card-bg); color: var(--heading); box-shadow: var(--card-shadow); }
@@ -1957,7 +1957,7 @@ html[data-bnu-theme="dark"] .reupload-info {
 
 /* R3: 个人资料和排行榜纸面账册。 */
 #profileView .profile-page-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:20px; }
-#profileView .profile-section-title { margin:0; padding:0; border:0; font-weight:400; }
+#profileView .profile-section-title { margin:0; padding:0; border:0; font-weight:700; }
 #profileView .profile-public-link { border:1px solid var(--line); background:var(--sheet); color:var(--link); border-radius:5px; padding:9px 12px; cursor:pointer; }
 #profileView .user-stats-row { gap:0; background:var(--sheet); border:1px solid var(--line); border-radius:var(--radius-md); padding:20px 0; }
 #profileView .user-stat-card { border:0; border-radius:0; padding:4px 8px; background:transparent; }

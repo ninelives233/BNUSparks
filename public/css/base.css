@@ -631,7 +631,7 @@
     .ov-wrap { max-width: 560px; margin: 0 auto; padding: 22px 20px 48px; }
     .ov-head { padding-top: 14px; border-top: 2px solid var(--ink); }
     .ov-kicker { margin: 0; color: var(--accent); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; }
-    .ov-head h1 { margin: 6px 0 4px; color: var(--ink); font-family: var(--serif); font-size: 30px; font-weight: 650; letter-spacing: -0.5px; }
+    .ov-head h1 { margin: 6px 0 4px; color: var(--heading); font-family: var(--serif); font-size: clamp(1.6rem, 3vw, 1.95rem); font-weight: 700; font-synthesis: weight; letter-spacing: 0.02em; line-height: 1.2; }
     .ov-sub { margin: 0; color: var(--ink-soft); font-size: 13px; }
     .ov-list { display: grid; margin-top: 18px; border-top: 1px solid var(--border-light); }
     .ov-list button { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0; border: 0; border-bottom: 1px solid var(--border-light); background: transparent; color: var(--ink); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
@@ -1709,8 +1709,8 @@
   .rankings-mode-tabs button.is-active { color: var(--ink); font-weight: 600; }
   .rankings-mode-tabs button.is-active::after { position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; background: var(--primary); content: ''; }
   .about-title {
-    font-family: var(--serif); font-size: clamp(1.6rem, 3vw, 2rem);
-    font-weight: 700; color: var(--ink); margin-bottom: var(--space-xs);
+    font-family: var(--serif); font-size: clamp(1.6rem, 3vw, 1.95rem);
+    font-weight: 700; font-synthesis: weight; letter-spacing: 0.02em; line-height: 1.2; color: var(--heading); margin-bottom: var(--space-xs);
   }
   .about-subtitle {
     font-size: 0.9rem; color: var(--ink-faint); letter-spacing: 0.05em;
@@ -2761,7 +2761,7 @@
   .main-content:has(#homeView.active .home-eight) { background: var(--v9-surface); }
   .home-eight { max-width: 1440px; margin: 0 auto; padding-top: 30px; padding-bottom: 48px; }
   .h8-heading { display: flex; justify-content: space-between; gap: 24px; align-items: center; margin-bottom: 22px; }
-  .h8-heading h1 { color: var(--heading); font-family: var(--serif); font-size: 30px; font-weight: 650; letter-spacing: -0.7px; line-height: 1.35; }
+  .h8-heading h1 { color: var(--heading); font-family: var(--serif); font-size: clamp(1.6rem, 3vw, 1.95rem); font-weight: 700; font-synthesis: weight; letter-spacing: 0.02em; line-height: 1.2; }
   .h8-heading p { margin-top: 7px; color: var(--ink-soft); font-size: 13px; }
   .h8-scale { display: flex; align-items: baseline; justify-content: flex-end; flex-wrap: wrap; gap: 14px; color: var(--ink-faint); font-size: 11px; }
   .h8-scale strong { color: var(--ink); font-family: var(--serif); font-size: 28px; font-weight: 550; letter-spacing: -0.5px; }
@@ -3776,12 +3776,13 @@
 
 .recommendations-header h1 {
   margin-top: 8px;
-  color: var(--ink);
+  color: var(--heading);
   font-family: var(--serif);
-  font-size: clamp(32px, 4vw, 48px);
-  font-weight: 650;
-  letter-spacing: -1px;
-  line-height: 1.15;
+  font-size: clamp(1.6rem, 3vw, 1.95rem);
+  font-weight: 700;
+  font-synthesis: weight;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
   text-wrap: pretty;
 }
 
@@ -4091,7 +4092,7 @@
   }
 
   .recommendations-header h1 {
-    font-size: 34px;
+    font-size: clamp(1.5rem, 7vw, 1.9rem);
   }
 
   .recommendations-header p {
@@ -5054,10 +5055,16 @@ body:not([data-home-audience="guest"]) #guestHomeLayout { display:none !importan
 #guestHomeLayout .guest-actions .guest-login-btn:hover { background:var(--primary-dark); border-color:var(--primary-dark); }
 
 /* Pass R1：开放式首页资料账册。数据与交互仍由现有首页接口驱动。 */
-:where(.ov-head h1, .rankings-heading h1, .h8-heading h1, .h8-section-head h2) {
+:where(.ov-head h1, .rankings-heading h1, .h8-heading h1) {
+  font-family: var(--serif); font-size: clamp(1.6rem, 3vw, 1.95rem); font-weight: 700; font-synthesis: weight; letter-spacing: 0.02em; line-height: 1.2; color: var(--heading);
+}
+.h8-section-head h2 {
   font-weight: 600; font-synthesis: none; color: var(--heading);
 }
-#compactHomeLayout .h8-heading h1, #homeView .h8-section-head h2, #guestHomeLayout h1 {
+#compactHomeLayout .h8-heading h1 {
+  font-family: var(--serif); font-size: clamp(1.6rem, 3vw, 1.95rem); font-weight: 700; font-synthesis: weight; letter-spacing: 0.02em; line-height: 1.2; color: var(--heading);
+}
+#homeView .h8-section-head h2, #guestHomeLayout h1 {
   font-weight: 600; font-synthesis: none; color: var(--heading);
 }
 #compactHomeLayout .h8-heading { flex-direction: row; justify-content: space-between; }
@@ -5070,7 +5077,7 @@ body:not([data-home-audience="guest"]) #guestHomeLayout { display:none !importan
 html[data-bnu-theme="dark"] #compactHomeLayout .home-course { box-shadow: var(--shadow-sm), inset 0 1px 0 color-mix(in oklab, var(--drawing) 12%, transparent); }
 html[data-bnu-theme="dark"] #compactHomeLayout .home-course:hover { box-shadow: var(--shadow-md), inset 0 1px 0 color-mix(in oklab, var(--drawing) 12%, transparent); }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) {
-  #compactHomeLayout .home-course:hover { transform: translateY(-2px); }
+  #compactHomeLayout .home-course:not(#homeCourseGrid .home-course):hover { transform: translateY(-2px); }
 }
 #compactHomeLayout .home-course strong { color: inherit; font-size: 15px; line-height: 1.45; }
 #compactHomeLayout .home-course span, #compactHomeLayout .home-course small { color: inherit; }
@@ -5152,7 +5159,10 @@ html[data-bnu-theme="dark"] #compactHomeLayout .home-course:hover { box-shadow: 
 #homeView .h8-carousel-notice strong, #homeView .h8-carousel-promo strong { color: var(--heading); font-weight: 400; font-synthesis: none; }
 #homeView .guest-material-actions { display: flex; gap: 12px; color: var(--ink-soft); }
 #homeView .guest-material-actions svg { width: 18px; height: 18px; }
-.ov-head h1, .rankings-heading h1, .about-title, .h8-heading h1, .h8-section-head h2 {
+.ov-head h1, .rankings-heading h1, .about-title, .h8-heading h1 {
+  font-weight: 700; font-synthesis: weight; color: var(--heading);
+}
+.h8-section-head h2 {
   font-weight: 600; font-synthesis: none; color: var(--heading);
 }
 
@@ -5485,12 +5495,12 @@ html[data-bnu-layout="compact"] .explorer-view .folder-card .fc-name { color: va
 #compactHomeLayout #homeCourseGrid:not(.is-spread) .course-stack-group > :nth-child(3) { z-index: 1; transform: translate(-6px, -4px) rotate(-3deg); }
 #compactHomeLayout #homeCourseGrid:not(.is-spread) .course-stack-group > :nth-child(n+4) { opacity: 0; pointer-events: none; }
 #compactHomeLayout #homeCourseGrid:not(.is-spread) .course-stack-group > .home-course:not(:first-child) > * { opacity: 0; }
-#compactHomeLayout #homeCourseGrid.has-active-stack { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 16px; padding: 14px 12px 14px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; }
+#compactHomeLayout #homeCourseGrid.has-active-stack { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 16px; padding: 14px 12px 14px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 #compactHomeLayout #homeCourseGrid.has-active-stack::-webkit-scrollbar { display: none; }
 #compactHomeLayout #homeCourseGrid.has-active-stack .course-stack-group { flex: 0 0 var(--course-card-w, 260px); width: var(--course-card-w, 260px); }
 #compactHomeLayout #homeCourseGrid.has-active-stack .course-stack-group.is-active-stack { display: contents; }
 #compactHomeLayout #homeCourseGrid.has-active-stack .course-stack-group.is-active-stack .home-course-back { display: none; }
-#compactHomeLayout #homeCourseGrid.has-active-stack .course-stack-group.is-active-stack > .home-course { flex: 0 0 var(--course-card-w, 260px); width: var(--course-card-w, 260px); min-width: var(--course-card-w, 260px); height: 100%; transform: none; opacity: 1; pointer-events: auto; scroll-snap-align: start; }
+#compactHomeLayout #homeCourseGrid.has-active-stack .course-stack-group.is-active-stack > .home-course { flex: 0 0 var(--course-card-w, 260px); width: var(--course-card-w, 260px); min-width: var(--course-card-w, 260px); height: 100%; transform: none; opacity: 1; pointer-events: auto; }
 #compactHomeLayout #homeCourseGrid.has-active-stack .course-stack-group.is-active-stack > .home-course > * { opacity: 1; }
 #compactHomeLayout #homeCourseGrid.has-active-stack .course-stack-group.is-active-stack .hc-stack-badge { display: none; }
 #compactHomeLayout #homeCourseGrid.is-spread { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 10px; padding: 6px 2px 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
@@ -5520,7 +5530,7 @@ html[data-bnu-theme="dark"] #compactHomeLayout #homeCourseGrid .home-course, htm
   #compactHomeLayout .home-eight { padding: 8px 12px 24px; }
   #compactHomeLayout .h8-heading { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 10px; padding: 2px 0 8px; margin-bottom: 8px; border-bottom: 0; }
   #compactHomeLayout .h8-heading p { display: none; }
-  #compactHomeLayout .h8-heading h1 { display: block !important; font-size: 22px; line-height: 1.25; margin: 0; }
+  #compactHomeLayout .h8-heading h1 { display: block !important; font-size: clamp(1.5rem, 7vw, 1.9rem); line-height: 1.2; font-weight: 700; font-synthesis: weight; margin: 0; }
   #compactHomeLayout .h8-heading-tools { display: contents; }
   #compactHomeLayout .h8-actions { grid-row: 1; grid-column: 2; justify-self: end; border: 0; padding: 0; }
   #compactHomeLayout .home-summary { grid-row: 2; grid-column: 1 / -1; width: 100%; margin: 0; padding: 0; border: 0; justify-content: flex-start; gap: 2px 10px; flex-wrap: nowrap; overflow: hidden; font-size: 11px; }

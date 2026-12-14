@@ -36,8 +36,8 @@
 }
 .qa-head-left { min-width: 0; }
 #qaView .qa-header .about-title {
-  font-family: var(--serif); font-size: 26px; line-height: 34px;
-  font-weight: 700; color: var(--heading); margin: 0;
+  font-family: var(--serif); font-size: clamp(1.6rem, 3vw, 1.95rem); line-height: 1.2;
+  font-weight: 700; letter-spacing: 0.02em; color: var(--heading); margin: 0;
 }
 .qa-header .about-subtitle { font-size: 14px; line-height: 21px; color: var(--body); letter-spacing: 0; margin-top: 4px; }
 .qa-head-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
@@ -51,7 +51,7 @@
 .qa-ask-btn svg { width: 14px; height: 14px; }
 .qa-ask-btn:hover { background: var(--action-bg-hover); color: var(--action-fg-hover); }
 @media (max-width: 767px) {
-  #qaView .qa-header .about-title { font-size: 23px; line-height: 31px; }
+  #qaView .qa-header .about-title { font-size: clamp(1.5rem, 7vw, 1.9rem); line-height: 1.2; }
   .qa-header { margin-bottom: 12px; }
 }
 
@@ -709,7 +709,7 @@ a.qa-item-title:focus-visible { outline: 2px solid var(--focus); outline-offset:
 
 /* 提问：正文与分类分栏，窄屏按阅读顺序堆叠。 */
 .qa-compose-heading { padding: 0 0 16px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
-.qa-compose-heading h1 { margin: 0; font: 700 26px/1.3 var(--serif); color: var(--heading); }
+.qa-compose-heading h1 { margin: 0; font-family: var(--serif); font-size: clamp(1.6rem, 3vw, 1.95rem); font-weight: 700; letter-spacing: 0.02em; line-height: 1.2; color: var(--heading); }
 .qa-compose-heading p { margin: 5px 0 0; color: var(--subtle); font-size: var(--fs-sm); }
 .qa-compose-question { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .qa-compose-aside { display: grid; gap: 16px; min-width: 0; }
@@ -751,7 +751,7 @@ a.qa-item-title:focus-visible { outline: 2px solid var(--focus); outline-offset:
   .qa-compose-question { grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 20px; }
 }
 @media (max-width: 640px) {
-  .qa-compose-heading h1 { font-size: 23px; }
+  .qa-compose-heading h1 { font-size: clamp(1.5rem, 7vw, 1.9rem); line-height: 1.2; }
   .qa-compose-question .qa-compose-card { padding: var(--space-md); }
   .qa-compose-question { padding-bottom: 110px; }
   .qa-compose-question .qc-publish .qc-actions {
