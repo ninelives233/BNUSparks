@@ -9,11 +9,8 @@
   var QUICK_COLLAPSED_KEY = 'bnusparks_upload_quick_collapsed';
 
   function _readQuickCollapsed() {
-    try {
-      var saved = sessionStorage.getItem(QUICK_COLLAPSED_KEY);
-      if (saved === '0' || saved === '1') return saved === '1';
-    } catch (e) {}
-    return !!(window.matchMedia && window.matchMedia('(max-width: 960px)').matches);
+    try { return sessionStorage.getItem(QUICK_COLLAPSED_KEY) === '1'; }
+    catch (e) { return false; }
   }
 
   function _writeQuickCollapsed(collapsed) {

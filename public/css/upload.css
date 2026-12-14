@@ -1103,7 +1103,7 @@
   }
   .up-my-list {
     grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-    max-height: 220px;
+    max-height: 176px;
     padding-right: 0;
   }
 }
