@@ -347,6 +347,7 @@ def _search_courses_v2(request, query, page, page_size):
         for member in members_of(group):
             count_ids.add(member.id)
     count_map = {}
+    teacher_map = {}
     if count_ids:
         count_map = {
             row["course_id"]: row["n"]
@@ -354,6 +355,10 @@ def _search_courses_v2(request, query, page, page_size):
                 course_id__in=count_ids, review_status="approved",
             ).values("course_id").annotate(n=Count("id"))
         }
+        for course_id, teacher in Material.objects.filter(
+            course_id__in=count_ids, review_status="approved",
+        ).exclude(teacher="").values_list("course_id", "teacher").distinct().order_by("course_id", "teacher"):
+            teacher_map.setdefault(course_id, []).append(teacher)
 
     items = []
     for group in page_groups:
@@ -385,6 +390,9 @@ def _search_courses_v2(request, query, page, page_size):
             "course_type": root.course_type,
             "college": _college_payload(topo["colleges"], root.college_id),
             "approved_material_count": count,
+            "teachers": list(dict.fromkeys(
+                teacher for member in members for teacher in teacher_map.get(member.id, [])
+            ))[:3],
             "matched_fields": matched,
             "paths": paths,
         })
@@ -666,6 +674,9 @@ def _search_qa_v2(request, query, page, page_size):
     start = (page - 1) * page_size
     page_rows = confirmed[start:start + page_size]
 
+    answer_counts = dict(QaAnswer.objects.filter(
+        question_id__in=[q.id for q, _ in page_rows], status=QaAnswer.Status.PUBLISHED,
+    ).values_list("question_id").annotate(total=Count("id")))
     items = []
     for q, answer in page_rows:
         items.append({
@@ -681,6 +692,7 @@ def _search_qa_v2(request, query, page, page_size):
             "snippet": _qa_snippet(q.content, query) if answer is None
                 else _qa_snippet(answer.content, query),
             "answer_id": answer.id if answer is not None else None,
+            "answer_count": answer_counts.get(q.id, 0),
         })
     return total, total, page, items
 

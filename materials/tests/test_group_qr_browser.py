@@ -120,8 +120,13 @@ class GroupQrBrowserTest(StaticLiveServerTestCase):
         admin_page = self._new_page(user=self.super_admin)
         admin_page.goto(self.live_server_url + "/manage")
         admin_page.wait_for_selector("#groupQrAdminCard .gqr-status-empty")
+        file_input = admin_page.locator('#groupQrAdminCard input[name="image"]')
+        file_input.focus()
+        self.assertTrue(file_input.evaluate("el => document.activeElement === el"))
+        self.assertEqual(admin_page.locator("#groupQrAdminCard .gqr-file-name").inner_text(), "未选择图片")
 
         admin_page.set_input_files('#groupQrAdminCard input[name="image"]', str(self.sample_png))
+        self.assertEqual(admin_page.locator("#groupQrAdminCard .gqr-file-name").inner_text(), "sample-qr.png")
         admin_page.wait_for_selector("#groupQrAdminCard .gqr-admin-preview-tag")
         self.assertEqual(admin_page.locator("#groupQrAdminCard .gqr-admin-preview-tag").inner_text(), "待上传预览")
 
@@ -137,6 +142,7 @@ class GroupQrBrowserTest(StaticLiveServerTestCase):
         mobile_dark.goto(self.live_server_url + "/manage")
         mobile_dark.wait_for_selector("#groupQrAdminCard .gqr-status-active")
         self.assertEqual(mobile_dark.evaluate("() => document.documentElement.dataset.bnuTheme"), "dark")
+        self.assertEqual(mobile_dark.locator(".admin-tabs").evaluate("el => getComputedStyle(el).flexWrap"), "nowrap")
         overflow = mobile_dark.evaluate("() => document.documentElement.scrollWidth > document.documentElement.clientWidth")
         self.assertFalse(overflow)
         mobile_dark.locator('#groupQrAdminCard button[type="submit"]').focus()

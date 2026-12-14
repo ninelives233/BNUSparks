@@ -293,9 +293,15 @@
       colEl.textContent = item.college.name;
       meta.appendChild(colEl);
     }
+    if (item.teachers && item.teachers.length) {
+      var teacherEl = document.createElement('span');
+      teacherEl.className = 'sr-item-dim';
+      teacherEl.textContent = item.teachers.join('、');
+      meta.appendChild(teacherEl);
+    }
     var cnt = document.createElement('span');
     cnt.className = 'sr-item-dim' + (item.approved_material_count ? '' : ' sr-item-dim--empty');
-    cnt.textContent = item.approved_material_count ? item.approved_material_count + ' 份资料' : '暂无资料';
+    cnt.textContent = item.approved_material_count ? item.approved_material_count + ' 份资料 →' : '暂无资料';
     meta.appendChild(cnt);
     main.appendChild(meta);
 
@@ -361,6 +367,10 @@
     var row = document.createElement('div');
     row.className = 'sr-item sr-item--material';
     row.setAttribute('data-focus-key', 'material:' + item.id);
+    var mark = document.createElement('span');
+    mark.className = 'sr-file-mark';
+    if (typeof window.bnuFileMarkHtml === 'function') mark.innerHTML = window.bnuFileMarkHtml(item.file_type || '', 'bnu-file-mark--sm');
+    row.appendChild(mark);
     var main = document.createElement('div');
     main.className = 'sr-item-main';
     var title = document.createElement('a');
@@ -417,7 +427,7 @@
     var arrow = document.createElement('span');
     arrow.className = 'sr-item-arrow';
     arrow.setAttribute('aria-hidden', 'true');
-    arrow.textContent = '→';
+    arrow.textContent = '预览 ›';
     row.appendChild(arrow);
     return row;
   }
@@ -426,6 +436,13 @@
     var row = document.createElement('div');
     row.className = 'sr-item sr-item--qa';
     row.setAttribute('data-focus-key', 'qa:' + item.id);
+    var count = document.createElement('span');
+    count.className = 'sr-answer-count';
+    var countNumber = document.createElement('b');
+    countNumber.textContent = String(item.answer_count || 0);
+    count.appendChild(countNumber);
+    count.appendChild(document.createTextNode('回答'));
+    row.appendChild(count);
     var main = document.createElement('div');
     main.className = 'sr-item-main';
     var title = document.createElement('a');
@@ -501,7 +518,7 @@
     var card = el('section', 'sr-group');
     card.setAttribute('data-sr-group', type);
     var head = el('div', 'sr-group-head');
-    var label = el('h2', 'sr-group-title', TYPE_LABELS[type]);
+    var label = el('h2', 'sr-group-title', type === 'qa' ? '相关问答' : TYPE_LABELS[type]);
     head.appendChild(label);
     var badge = el('span', 'sr-group-count',
       countState === 'loading' ? '…' : (countState === 'error' ? '—' : String(count)));
@@ -570,14 +587,7 @@
   function renderShell(state) {
     var title = document.getElementById('searchTitle');
     if (title) {
-      title.textContent = '';
-      if (state.searchQuery) {
-        title.appendChild(document.createTextNode('「'));
-        title.appendChild(highlightSpan(state.searchQuery, state.searchQuery));
-        title.appendChild(document.createTextNode('」的搜索结果'));
-      } else {
-        title.textContent = '搜索';
-      }
+      title.textContent = '搜索结果';
     }
     var sourceBtn = document.getElementById('searchSourceBtn');
     if (sourceBtn) {
@@ -801,6 +811,8 @@
         var total = types.reduce(function (sum, t) {
           return sum + (results[t] && typeof results[t].keyword_total === 'number' ? results[t].keyword_total : 0);
         }, 0);
+        var sub = document.getElementById('searchSub');
+        if (sub) sub.textContent = state.searchQuery + ' · 共 ' + total + ' 条结果';
         if (total === 0) {
           body.appendChild(emptyCard('未找到相关结果', '试试其他关键词，或使用课程代码搜索'));
         }
@@ -845,7 +857,7 @@
       more.className = 'sr-group-more';
       more.href = 'javascript:void(0)';
       more.setAttribute('data-sr-view-all', type);
-      more.textContent = '查看全部 ' + n + ' ' + ({ course: '门课程', material: '份资料', qa: '条问答' }[type]);
+      more.textContent = '查看全部 ' + n + ' →';
       head.appendChild(more);
     }
   }
@@ -861,14 +873,6 @@
     items.forEach(function (item) {
       host.appendChild(itemEl(type, item, q));
     });
-    if (data.total > items.length) {
-      var more = document.createElement('a');
-      more.className = 'sr-group-morelink';
-      more.href = 'javascript:void(0)';
-      more.setAttribute('data-sr-view-all', type);
-      more.textContent = '查看全部 ' + data.keyword_total + ' ' + ({ course: '门课程', material: '份资料', qa: '条问答' }[type]);
-      host.appendChild(more);
-    }
   }
 
   // ── 分类页 ──
@@ -923,6 +927,8 @@
   }
 
   function applyCategoryData(type, host, data, state, fromSnapshot) {
+    var sub = document.getElementById('searchSub');
+    if (sub) sub.textContent = state.searchQuery + ' · 共 ' + (data.total || 0) + ' 条结果';
     host.textContent = '';
     // 「筛选后 N 条」就地更新，不重建工具栏（保留控件焦点）
     var totalEl = document.querySelector('#searchToolbar .sr-filtered-total');

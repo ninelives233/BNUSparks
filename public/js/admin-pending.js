@@ -157,7 +157,7 @@
       // ── 举报受理视图（v173：作为待审核第 3 个 seg，与文件上传/课程创建并列）──
       if (_pendingType === 'report') {
         if (!reportGroups.length) {
-          html += '<div class="admin-empty">' + iconSvg('sparkle') + ' 没有待处理的举报</div>';
+          html += '<div class="admin-empty">' + iconSvg('check-circle') + ' 没有待处理的举报</div>';
         } else {
           _reportGroups = {};
           var mg = reportData.material_groups || [];
@@ -193,7 +193,7 @@
         if (courseRequests.length) {
           html += _courseRequestsSectionHtml(courseRequests);
         } else {
-          html += '<div class="admin-empty">' + iconSvg('sparkle') + ' 没有待审核的课程创建申请</div>';
+          html += '<div class="admin-empty">' + iconSvg('check-circle') + ' 没有待审核的课程创建申请</div>';
         }
         content.innerHTML = html;
         return;
@@ -214,7 +214,7 @@
           forumItems.forEach(function(item) { html += _qaForumPendingCardHtml(item); });
           html += '</div>';
         } else {
-          html += '<div class="admin-empty">' + iconSvg('sparkle') + ' 没有待审核的问答区内容</div>';
+          html += '<div class="admin-empty">' + iconSvg('check-circle') + ' 没有待审核的问答区内容</div>';
         }
         // v183：用户提交的删除申请（有互动的内容删除需管理员批准）
         if (forumDelReqs.length) {
@@ -235,7 +235,7 @@
       }
 
       if (!list || list.length === 0) {
-        html += '<div class="admin-empty">' + iconSvg('sparkle') + ' 没有待审核的资料</div>';
+        html += '<div class="admin-empty">' + iconSvg('check-circle') + ' 没有待审核的资料</div>';
         content.innerHTML = html;
         return;
       }
@@ -440,7 +440,7 @@
       _updatePendingSegmentCount('course', -1, false);
     }
     if (list && list.classList.contains('admin-pending-list') && !list.querySelector('.admin-pending-card')) {
-      list.innerHTML = '<div class="admin-empty">' + iconSvg('sparkle') + ' 没有待审核的内容</div>';
+      list.innerHTML = '<div class="admin-empty">' + iconSvg('check-circle') + ' 没有待审核的内容</div>';
     }
   }
 
@@ -595,7 +595,7 @@
       _updatePendingSegmentCount('file', Object.keys(_pendingItems).length, true);
       var list = document.querySelector('#adminContent .admin-pending-list');
       if (list && !list.querySelector('.admin-pending-card')) {
-        list.innerHTML = '<div class="admin-empty">' + iconSvg('sparkle') + ' 没有待审核的内容</div>';
+        list.innerHTML = '<div class="admin-empty">' + iconSvg('check-circle') + ' 没有待审核的内容</div>';
       }
       var toolbar = btn && btn.closest ? btn.closest('.pc-toolbar') : null;
       if (toolbar) toolbar.remove();
@@ -629,6 +629,7 @@
       var tab = active ? active.getAttribute('data-tab') : 'pending';
       switchAdminTab(tab);
     }).catch(function(err) {
+      if (btn && btn.isConnected) btn.disabled = false;
       alert('操作失败：' + err.message);
     });
   }

@@ -22,17 +22,15 @@
     parent.innerHTML = html;
     parent.querySelectorAll('.folder-card').forEach(el => {
       el.addEventListener('click', function(e) {
-        if (e.target.closest('.fc-card-menu-btn, .fc-card-menu')) return;
+        if (e.target.closest('.fc-card-menu-btn, .fc-card-menu, .fli-fav-star')) return;
         navIn(el.dataset.n);
       });
-      if (document.documentElement.dataset.bnuLayout === 'compact') {
-        el.addEventListener('keydown', function(e) {
-          if (e.target.closest('.fc-card-menu-btn, .fc-card-menu')) return;
-          if (e.key !== 'Enter' && e.key !== ' ') return;
-          e.preventDefault();
-          navIn(el.dataset.n);
-        });
-      }
+      el.addEventListener('keydown', function(e) {
+        if (e.target.closest('.fc-card-menu-btn, .fc-card-menu, .fli-fav-star')) return;
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        navIn(el.dataset.n);
+      });
     });
   }
 
@@ -54,18 +52,20 @@
       : 0;
     const countUnit = isMajorIndex ? '专业' : '课程分区';
     const isCompactLayout = document.documentElement.dataset.bnuLayout === 'compact';
+    const codes = (item.courseCodes || (item.courseId ? [item.courseId] : [])).filter(code => !/^BNUX[0-9A-F]{32}$/i.test(code));
     const countMeta = item.children && (isCompactLayout || count)
       ? '<div class="fc-count">' + count + ' 个' + countUnit + '</div>'
-      : '';
-    const compactA11y = isCompactLayout
-      ? ' role="link" tabindex="0" aria-label="打开' + esc(item.name) + '"'
-      : '';
+      : (item.courseId ? '<div class="fc-count">' + esc(codes.join(' / ') || '课程代码待补充') + (item.fileCount != null ? ' · ' + item.fileCount + ' 个文件' : '') + '</div>' : '');
+    const overview = (item.children || []).filter(child => !child.divider && child.name).slice(0, 4).map(child => esc(child.name)).join(' · ');
+    const overviewHtml = overview ? '<div class="fc-overview">' + overview + '</div>' : '';
+    const cId = item.courseId;
+    const fav = cId && cId.indexOf('*') === -1 ? '<button type="button" class="fli-fav-star' + (_favoritedCourses.has(cId) ? ' favorited' : '') + '" data-code="' + esc(cId) + '" aria-label="收藏课程" aria-pressed="' + _favoritedCourses.has(cId) + '" onclick="event.stopPropagation();toggleCourseFavorite(this)">' + FD_ICONS[_favoritedCourses.has(cId) ? 'starFilled' : 'star'] + '</button>' : '';
+    const compactA11y = ' role="link" tabindex="0" aria-label="打开' + esc(item.name) + '"';
     return '<div class="folder-card"' + compactA11y + ' data-n="' + esc(item.name) + '">' +
       '<span class="fc-spine" aria-hidden="true"></span>' +
       '<div class="fc-icon">' + cardIconHtml(item) + '</div>' +
       '<div class="fc-copy"><div class="fc-name">' + esc(item.name) + '</div>' +
-      countMeta + '</div>' +
-      '<span class="fc-disclosure" aria-hidden="true">›</span>' +
+      countMeta + overviewHtml + '</div>' + fav +
       (canMgmt ? _mgmtCardMenuHtml(item) : '') +
     '</div>';
   }
@@ -87,6 +87,10 @@
       el.addEventListener('click', function(e) {
         if (e.target.closest('.fc-card-menu-btn, .fc-card-menu, .fli-fav-star')) return;
         navIn(el.dataset.n);
+      });
+      if (el.getAttribute('role') === 'link') el.addEventListener('keydown', function (e) {
+        if (e.target !== el || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault(); navIn(el.dataset.n);
       });
     });
   }
@@ -110,7 +114,7 @@
       return !/^BNUX[0-9A-F]{32}$/i.test(code);
     });
     const meta = cId
-      ? (codes.length ? '课程代码 ' + codes.join(' / ') : '课程代码待补充')
+      ? (codes.length ? codes.join(' / ') : '课程代码待补充')
       : (hasSub ? getEffectiveChildCount(item) + ' 项' : '');
     const metaTitle = cId ? ' title="' + esc(meta) + '"' : '';
     // 收藏课程星星：仅叶子课程节点（有真实课程代码，非通配符）
@@ -121,8 +125,10 @@
         '" title="收藏课程" onclick="event.stopPropagation();toggleCourseFavorite(this)">' +
         FD_ICONS[fav ? 'starFilled' : 'star'] + '</span>';
     }
-    return '<div class="folder-list-item" data-n="' + esc(item.name) + '">' +
-      '<span class="fli-icon">' + (hasSub ? '▸' : '·') + '</span>' +
+    return '<div class="folder-list-item"' + (cId ? ' role="link" tabindex="0"' : '') + ' data-n="' + esc(item.name) + '">' +
+      '<span class="fli-icon">' + (hasSub
+        ? '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ui-icon-folder"></use></svg>'
+        : '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ui-icon-book"></use></svg>') + '</span>' +
       '<div class="fli-info"><div class="fli-name" title="' + esc(item.name) + '">' + esc(item.name) + '</div><div class="fli-meta"' + metaTitle + '>' + esc(meta) + '</div></div>' +
       badge + favStar +
       (mgmt && item.id && (_userInScope(expPath) || _nodeInScope(item, expPath[0], expPath.length === 1)) ? _mgmtCardMenuHtml(item) : '') + '</div>';
@@ -565,7 +571,7 @@
     const isMobileLayout = _fileListIsMobile();
     var headerHtml = isMobileLayout
       ? _mfHeaderHtml(course, code, mergeCodes)
-      : '<div class="file-area-header"><h3 class="section-accent">' + esc(course.name) + ' — 资料列表</h3>' + mergeCodes + '<span class="fa-count" id="fileCount">加载中...</span><span class="fa-per-page" id="perPageControl"></span><span class="fa-filter-bar" id="filterBar">' + _typeFilterPillHtml() + _sortFilterPillHtml() + '</span>' + (code ? '<div class="fa-upload-header-btn">' + (currentUser ? '<button class="fa-upload-btn" onclick="showUploadModal(\'' + escJs(code) + '\',\'' + escJs(course.name) + '\',' + (course.id ? course.id : 'null') + ')">+ 上传资料</button><button class="fa-upload-btn fa-batch-dl-btn" id="multiSelectToggle" onclick="toggleMultiSelect()">' + iconSvg(isMgmtActive() ? 'clipboard' : 'arrow-down') + (isMgmtActive() ? ' 批量操作' : ' 批量下载') + '</button>' : '<button class="fa-upload-btn" onclick="showUploadModal(\'' + escJs(code) + '\',\'' + escJs(course.name) + '\',' + (course.id ? course.id : 'null') + ')">+ 上传资料</button>') + '</div>' : '') + '</div>';
+      : '<div class="file-area-header course-head"><div class="course-heading"><h1 class="section-accent">' + esc(course.name) + '</h1><div class="byline">' + (code ? esc(code) + ' · ' : '') + '共 <span class="fa-count" id="fileCount">加载中...</span></div>' + mergeCodes + '</div>' + (code ? '<div class="fa-upload-header-btn"><button type="button" class="course-join-btn" id="courseJoinTimetable">加入课表</button>' + (currentUser ? '<button class="fa-upload-btn" onclick="showUploadModal(\'' + escJs(code) + '\',\'' + escJs(course.name) + '\',' + (course.id ? course.id : 'null') + ')">+ 上传资料</button><button class="fa-upload-btn fa-batch-dl-btn" id="multiSelectToggle" onclick="toggleMultiSelect()">' + iconSvg(isMgmtActive() ? 'clipboard' : 'arrow-down') + (isMgmtActive() ? ' 批量操作' : ' 批量下载') + '</button>' : '<button class="fa-upload-btn" onclick="showUploadModal(\'' + escJs(code) + '\',\'' + escJs(course.name) + '\',' + (course.id ? course.id : 'null') + ')">+ 上传资料</button>') + '</div>' : '') + '</div><div class="course-filter-row"><div class="course-kind-tabs bnu-tabs-line" id="courseKindTabs" role="group" aria-label="资料类型">' + ['全部', '真题', '课件', '笔记', '习题', '汇总'].map(function (name) { return '<button type="button" data-course-kind="' + (name === '全部' ? '' : name) + '" aria-pressed="' + (name === '全部') + '">' + name + '</button>'; }).join('') + '</div><span class="fa-per-page" id="perPageControl"></span><span class="fa-filter-bar" id="filterBar">' + _typeFilterPillHtml() + _sortFilterPillHtml() + '</span></div>';
     var bodyHtml = isMobileLayout ? _mfBodyHtml() :
           '<div class="file-table-wrap"><div class="batch-dl-bar" id="batchDlBar"><span id="selectedCount">已选 0 个</span>' +
             '<button class="admin-btn admin-btn-sm" onclick="batchDeleteSelected()" id="batchDeleteBtn" style="display:none">' + iconSvg('trash') + ' 删除选中</button>' +
@@ -591,6 +597,21 @@
         '</div></div>' : '');
 
     if (!code) return;
+    var join = document.getElementById('courseJoinTimetable');
+    if (join) join.addEventListener('click', function () {
+      if (!currentUser) { showLoginModal(); return; }
+      ensureFeature('timetable').then(function () {
+        showTimetable();
+        ttOpenCourseEditor(null, { course: { code: code, name: course.name } });
+      }).catch(function () { alert('课表暂时无法打开，请稍后重试'); });
+    });
+    var kindTabs = document.getElementById('courseKindTabs');
+    if (kindTabs) kindTabs.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-course-kind]');
+      if (!button) return;
+      applyTypeFilter(button.dataset.courseKind);
+      kindTabs.querySelectorAll('button').forEach(function (entry) { entry.setAttribute('aria-pressed', String(entry === button)); });
+    });
 
     var proceed = function (allFiles) {
       if (course.name === code && allFiles && allFiles.length &&
@@ -604,9 +625,9 @@
             if (typeof renderBC === 'function') renderBC();
           }
         }
-        var headingEl = container.querySelector('.mf-course-name, .file-area-header h3');
+        var headingEl = container.querySelector('.mf-course-name, .file-area-header h1');
         if (headingEl) {
-          headingEl.textContent = isMobileLayout ? resolvedName : resolvedName + ' — 资料列表';
+          headingEl.textContent = resolvedName;
         }
       }
       // 缓存全量数据供筛选排序使用（断点跨越重渲染时直接复用，不再请求）
@@ -738,7 +759,7 @@
           }
           var dlLink = currentUser
             ? (f.can_download !== false
-                ? '<a href="javascript:void(0)" class="dl-link" onclick="handleDownloadClick(' + f.id + ',this,event)">' + iconSvg('arrow-down') + ' 下载</a><button type="button" class="pv-link" onclick="event.stopPropagation();showPreview(' + f.id + ')">预览</button>'
+                ? '<button type="button" class="pv-link" onclick="event.stopPropagation();showPreview(' + f.id + ')">预览</button><a href="javascript:void(0)" class="dl-link" onclick="handleDownloadClick(' + f.id + ',this,event)">' + iconSvg('arrow-down') + ' 下载</a>'
                 : '<span class="dl-link dl-disabled" title="审核通过后可下载">' + iconSvg('clock') + ' 待审核</span>')
             : '<a href="javascript:void(0)" class="dl-link" onclick="handleDownloadClick(' + f.id + ',this,event)">' + iconSvg('arrow-down') + ' 下载</a>';
           var isChecked = !!_selectedIds[f.id];
@@ -759,8 +780,8 @@
           var mgmtPin = mgmt && selfOrInScope && window.innerWidth > 768
             ? ('<span class="mgmt-pen mgmt-pin" onclick="event.stopPropagation();toggleFilePin(' + f.id + ',' + (f.is_pinned ? 1 : 0) + ',this)" title="' + (f.is_pinned ? '取消置顶' : '置顶此文件') + '">' + iconSvg('pin') + '</span>')
             : '';
-          return '<tr data-file-id="' + f.id + '"' + (f.is_pinned ? ' class="file-pinned"' : '') + '><td class="ft-name"><span class="fn-wrap">' + extBadge(f.file_name) + '<span class="fn-text" title="' + esc(f.title) + '">' + esc(f.title) + '</span>' + pinBadge + badgeHtml + mgmtPin + mgmtPens + mgmtDel + '</span></td>' +
-            '<td class="ft-type-cell">' + esc(f.user_material_type || f.file_type) + (mgmt && selfOrInScope ? '<span class="mgmt-type-dropdown-wrap"><select class="mgmt-type-select" onchange="mgmtChangeType(' + f.id + ',this)">' + MATERIAL_TYPES.map(function(t) { var sel = (f.user_material_type || '') === t.name ? ' selected' : ''; return '<option value="' + t.id + '"' + sel + '>' + t.name + '</option>'; }).join('') + '</select></span>' : '') + '</td>' +
+          return '<tr data-file-id="' + f.id + '"' + (f.is_pinned ? ' class="file-pinned"' : '') + '><td class="ft-name"><span class="fn-wrap">' + window.bnuFileMarkHtml(f.file_name, 'bnu-file-mark--sm') + '<span class="fn-text" title="' + esc(f.title) + '">' + esc(f.title) + '</span>' + pinBadge + badgeHtml + mgmtPin + mgmtPens + mgmtDel + '</span></td>' +
+            '<td class="ft-type-cell"><span class="ft-type-label">' + esc(f.user_material_type || f.file_type) + '</span>' + (mgmt && selfOrInScope ? '<span class="mgmt-type-dropdown-wrap"><select class="mgmt-type-select" onchange="mgmtChangeType(' + f.id + ',this)">' + MATERIAL_TYPES.map(function(t) { var sel = (f.user_material_type || '') === t.name ? ' selected' : ''; return '<option value="' + t.id + '"' + sel + '>' + t.name + '</option>'; }).join('') + '</select></span>' : '') + '</td>' +
             '<td class="ft-size-cell">' + formatSize(f.file_size) + '</td>' +
             '<td class="ft-uploader">' + esc(f.uploader) + '</td>' +
             '<td class="ft-teacher">' + esc(f.teacher || '') + teacherPen + '</td>' +

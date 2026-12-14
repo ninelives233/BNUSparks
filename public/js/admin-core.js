@@ -139,33 +139,62 @@
     ]).then(function(results) {
       var stats = results[0];
       var profile = results[1];
-      var html = '<div class="admin-section-label">' + iconSvg('chart') + ' 数据概览</div>' +
-        '<div class="admin-stats-grid">' +
-        '<div class="admin-stat-card stat-card--lead"><div class="stat-icon stat-icon--amber">' + iconSvg('clock') + '</div><div class="stat-number">' + (stats.pending_count || 0) + '</div><div class="stat-label">待审核</div></div>' +
-        '<div class="admin-stat-card"><div class="stat-icon">' + iconSvg('check-circle') + '</div><div class="stat-number">' + (stats.total_approved || 0) + '</div><div class="stat-label">已通过</div></div>' +
-        '<div class="admin-stat-card"><div class="stat-icon stat-icon--green">' + iconSvg('chart') + '</div><div class="stat-number">' + (stats.approved_today || 0) + '</div><div class="stat-label">今日通过</div></div>' +
-        '<div class="admin-stat-card"><div class="stat-icon stat-icon--orange">' + iconSvg('archive') + '</div><div class="stat-number">' + (stats.total_materials || 0) + '</div><div class="stat-label">管辖范围总数</div></div>' +
+      var html = '<div class="admin-stats-grid">' +
+        '<div class="admin-stat-card stat-card--lead"><div class="stat-label">' + iconSvg('clock') + ' 待审核</div><div class="stat-number">' + (stats.pending_count || 0) + '</div>' + (stats.pending_count ? '<button class="admin-stat-link" onclick="document.querySelector(\'[data-tab=pending]\').click()">去审核 →</button>' : '') + '</div>' +
+        '<div class="admin-stat-card"><div class="stat-label">' + iconSvg('check-circle') + ' 已通过</div><div class="stat-number">' + (stats.total_approved || 0) + '</div></div>' +
+        '<div class="admin-stat-card"><div class="stat-label">' + iconSvg('chart') + ' 今日通过</div><div class="stat-number">' + (stats.approved_today || 0) + '</div></div>' +
+        '<div class="admin-stat-card"><div class="stat-label">' + iconSvg('archive') + ' 管辖范围总数</div><div class="stat-number">' + (stats.total_materials || 0) + '</div></div>' +
         '</div>';
-      // 待审核快速入口（v180：收进卡片容器 + 分区线）
+      var hasTools = true;
+      var hasGroupQr = currentUser && currentUser.role === 'super_admin';
+      if (hasTools || hasGroupQr) html += '<div class="admin-overview-desk' + (hasTools && hasGroupQr ? ' has-two-columns' : '') + '">';
+      if (hasTools) html += '<div class="admin-overview-tools">';
+      // 待审核快速入口
       if (stats.pending_count > 0) {
-        html += '<div class="pc-section-divider"></div><div class="ov-tool-card"><div class="pc-title">' + iconSvg('clock') + ' 待审核快速入口</div>' +
-          '<button class="admin-btn admin-btn-primary" onclick="switchAdminTab(\'pending\');document.querySelector(\'[data-tab=pending]\').click()">查看 ' + stats.pending_count + ' 条待审核资料 →</button></div>';
+        html += '<div class="ov-tool-card"><div class="pc-title">待审核快速预览</div><div class="admin-quick-list">加载中…</div>' +
+          '<button class="admin-quick-more" onclick="document.querySelector(\'[data-tab=pending]\').click()">查看全部待审核 →</button></div>';
+      } else {
+        html += '<div class="ov-tool-card"><div class="pc-title">待审核快速预览</div><div class="admin-quick-empty">暂无待审核资料</div></div>';
       }
       // 自动托管开关（仅版主/小版主有 can_auto_approve 时显示，v180 收进卡片容器）
       if (profile.can_auto_approve) {
         var isOn = profile.auto_approve;
-        html += '<div class="pc-section-divider"></div><div class="ov-tool-card"><div class="admin-auto-toggle">' +
+        html += '<div class="ov-tool-card"><div class="admin-auto-toggle">' +
           '<span><strong>' + iconSvg('shield') + ' 自动托管审核</strong><br><span class="at-hint">开启后自动通过管辖板块内所有新上传的资料</span></span>' +
-          '<button class="admin-btn ' + (isOn ? 'admin-btn-approve' : 'admin-btn-secondary') + '" onclick="toggleAutoApprove(this)">' + iconSvg(isOn ? 'check-circle' : 'pause') + (isOn ? ' 已开启' : ' 已关闭') + '</button>' +
+          '<button type="button" class="admin-auto-switch' + (isOn ? ' is-on' : '') + '" aria-label="自动托管审核" aria-pressed="' + (isOn ? 'true' : 'false') + '" onclick="overviewToggleAutoApprove(this)"><span></span></button>' +
         '</div></div>';
       }
-      if (currentUser && currentUser.role === 'super_admin') {
-        html += '<div class="pc-section-divider"></div><div class="ov-tool-card gqr-admin-card" id="groupQrAdminCard"></div>';
+      if (hasTools) html += '</div>';
+      if (hasGroupQr) {
+        html += '<div class="ov-tool-card gqr-admin-card" id="groupQrAdminCard"></div>';
       }
+      if (hasTools || hasGroupQr) html += '</div>';
       content.innerHTML = html;
       renderGroupQrAdminCard(document.getElementById('groupQrAdminCard'));
+      var quick = content.querySelector('.admin-quick-list');
+      if (quick) api('/api/moderation/pending/?page=1&limit=3&hide_peer_approved=1').then(function(items) {
+        if (!quick.isConnected) return;
+        quick.innerHTML = items.slice(0, 3).map(function(item) {
+          var mark = typeof window.bnuFileMarkHtml === 'function' ? window.bnuFileMarkHtml(item.file_extension || item.file_type || '', 'bnu-file-mark--sm') : '';
+          return '<button class="admin-quick-row" onclick="document.querySelector(\'[data-tab=pending]\').click()">' + mark + '<span>' + esc(item.title || '未命名资料') + '</span><span aria-hidden="true">→</span></button>';
+        }).join('') || '<div class="admin-quick-empty">暂无待审核资料</div>';
+      }).catch(function() { if (quick.isConnected) quick.textContent = '预览加载失败，请进入待审核查看'; });
     }).catch(function(err) {
       content.innerHTML = '<div class="admin-empty">加载失败：' + esc(err.message) + '</div>';
+    });
+  }
+
+  function overviewToggleAutoApprove(btn) {
+    if (btn.disabled) return;
+    btn.disabled = true;
+    var ready = typeof ensureFeature === 'function' ? ensureFeature('admin-pending') : Promise.resolve();
+    ready.then(function() {
+      if (!btn.isConnected) return;
+      if (typeof toggleAutoApprove !== 'function') throw new Error('审核模块未就绪');
+      toggleAutoApprove(btn);
+    }).catch(function() {
+      if (btn.isConnected) btn.disabled = false;
+      alert('审核模块加载失败，请刷新重试。');
     });
   }
 
@@ -227,10 +256,11 @@
         '<div class="gqr-admin-body">' +
           '<div class="gqr-admin-preview"></div>' +
           '<form class="gqr-admin-form">' +
-            '<label class="gqr-field">' +
+            '<div class="gqr-field">' +
               '<span>' + (hasStored ? '新二维码图片（不选则仅修改有效期，PNG/JPG/WebP ≤ 2MB）' : '选择二维码图片（PNG/JPG/WebP ≤ 2MB）') + '</span>' +
-              '<input type="file" name="image" accept="image/png,image/jpeg,image/webp"' + (hasStored ? '' : ' required') + '>' +
-            '</label>' +
+              '<div class="gqr-file-row"><label class="gqr-file-picker"><input type="file" name="image" accept="image/png,image/jpeg,image/webp" aria-label="选择二维码图片"' + (hasStored ? '' : ' required') + '><span>选择图片</span></label>' +
+              '<span class="gqr-file-name" aria-live="polite">未选择图片</span></div>' +
+            '</div>' +
             '<div class="gqr-field">' +
               '<span>码上有效期（到期当日 0 点起失效）</span>' +
               '<div class="gqr-date-row">' +
@@ -252,6 +282,7 @@
 
       var form = host.querySelector('.gqr-admin-form');
       var fileInput = form.elements.image;
+      var fileName = form.querySelector('.gqr-file-name');
       var statusEl = form.querySelector('.gqr-status-msg');
       var submitBtn = form.querySelector('button[type="submit"]');
       var clearBtn = form.querySelector('[data-gqr-clear]');
@@ -264,6 +295,7 @@
       fileInput.addEventListener('change', function() {
         _revokeGroupQrPreview(host);
         var file = fileInput.files && fileInput.files[0];
+        fileName.textContent = file ? file.name : '未选择图片';
         if (!file) {
           _renderGroupQrPreviewBox(previewBox, state.available ? state.image_url : '', '');
           setStatus('', false);
@@ -272,6 +304,7 @@
         if (file.size > 2 * 1024 * 1024) {
           setStatus('图片不能超过 2MB', true);
           fileInput.value = '';
+          fileName.textContent = '未选择图片';
           _renderGroupQrPreviewBox(previewBox, state.available ? state.image_url : '', '');
           return;
         }

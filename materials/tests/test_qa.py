@@ -96,6 +96,16 @@ class QaGuestGateTests(QaBaseTestCase):
 # ── 列表 / 详情 ──
 
 class QaBrowseTests(QaBaseTestCase):
+    def test_list_status_filters_before_pagination(self):
+        self.ans1.is_accepted = True
+        self.ans1.save()
+        open_data = self.client.get_json('/api/qa/questions/', {'state': 'open', 'pageSize': 1}).json()['data']
+        done_data = self.client.get_json('/api/qa/questions/', {'state': 'done', 'pageSize': 1}).json()['data']
+        self.assertEqual(open_data['total'], 1)
+        self.assertEqual(open_data['items'][0]['id'], self.q2.id)
+        self.assertEqual(done_data['total'], 1)
+        self.assertEqual(done_data['items'][0]['id'], self.q1.id)
+
     def test_detail_includes_question_and_answer_avatars(self):
         self.admin.profile.avatar.save(
             "qa-avatar.png", SimpleUploadedFile("qa-avatar.png", _make_png_bytes(), "image/png"),

@@ -37,10 +37,10 @@
     --brand-hue: 250;
 
     /* 主色：恢复蓝色的存在感，深色稳重、浅色有层次，避免灰蓝化。 */
-    --primary: oklch(0.43 0.12 250);
-    --primary-dark: oklch(0.32 0.13 250);
+    --primary: oklch(0.46 0.17 254);
+    --primary-dark: oklch(0.37 0.175 254);
     --primary-light: oklch(0.86 0.065 250);
-    --primary-surface: oklch(0.93 0.04 250);
+    --primary-surface: oklch(0.945 0.036 252);
     /* 主色按钮/徽章专用前景（V03）：浅色主题主色深 → 白字；
        暗色主题主色变浅蓝 → 深墨字，保证 ≥4.5:1。 */
     --on-primary: #ffffff;
@@ -49,9 +49,9 @@
     --home-upload: oklch(0.40 0.09 250);
     --home-upload-hover: oklch(0.32 0.11 250);
 
-    --accent: oklch(0.52 0.13 45);
-    --accent-hover: oklch(0.45 0.15 45);
-    --accent-light: oklch(0.90 0.06 50);
+    --accent: oklch(0.565 0.185 36);
+    --accent-hover: oklch(0.495 0.195 36);
+    --accent-light: oklch(0.955 0.028 42);
 
     --success: oklch(0.48 0.12 150);
     --success-light: oklch(0.88 0.06 150);
@@ -68,14 +68,14 @@
     --star-light: oklch(0.94 0.05 75);          /* ≈ #FFFBEA */
     --star-border: oklch(0.84 0.07 70);         /* ≈ #D4A843 */
 
-    --bg: oklch(0.97 0.005 60);
-    --surface: oklch(0.995 0.003 60);
+    --bg: oklch(0.956 0.008 65);
+    --surface: oklch(1 0 0);
     --raised: oklch(1 0 0);
-    --ink: oklch(0.18 0.01 55);
-    --ink-soft: oklch(0.35 0.01 55);
-    --ink-faint: oklch(0.55 0.008 55);
-    --border: oklch(0.86 0.012 65);
-    --border-light: oklch(0.91 0.008 65);
+    --ink: oklch(0.16 0.007 55);
+    --ink-soft: oklch(0.265 0.008 55);
+    --ink-faint: oklch(0.47 0.007 55);
+    --border: oklch(0.835 0.008 65);
+    --border-light: oklch(0.905 0.006 65);
 
     /* 待审核暖纸色（v=148）：上传者 pill / 随附文件行 */
     --pill-bg: oklch(0.985 0.004 80);
@@ -150,14 +150,18 @@
     --space-2xl: 64px;
     --space-3xl: 80px;
 
-    --content-width: 1080px;
-    --header-height: 64px;
+    --content-width: 1480px;
+    --header-height: 74px;
+    --brand-mark: #a61f29;
   }
+
+  @media (max-width: 900px) { :root { --header-height: 64px; } }
+  @media (max-width: 540px) { :root { --header-height: 60px; } }
 
   *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
   a { color: inherit; text-decoration: none; }
-  body { background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; font-size: 15px; line-height: 1.6; }
-  .container { max-width: var(--content-width); margin: 0 auto; padding: 0 var(--space-lg); }
+  body { background: var(--paper); color: var(--body); font-family: var(--sans); -webkit-font-smoothing: antialiased; font-size: 15px; line-height: 1.6; }
+  .container { max-width: var(--content-width); margin: 0 auto; padding: 0 clamp(16px, 2.4vw, 36px); }
 
   /* ── Selection ──────────────────────────────────────── */
   ::selection { background: oklch(from var(--primary) l c h / 0.18); color: var(--primary-dark); }
@@ -185,7 +189,7 @@
     --accent: oklch(0.54 0.12 65);
     --accent-hover: oklch(0.46 0.14 65);
     --accent-light: oklch(0.91 0.05 75);
-    --bg: oklch(0.965 0.006 235);
+    --bg: oklch(0.962 0.006 235);
     --surface: oklch(0.995 0.002 235);
     --ink: oklch(0.18 0.014 240);
     --ink-soft: oklch(0.35 0.015 240);
@@ -244,37 +248,144 @@
     --shadow-md: 0 2px 6px oklch(0.05 0.01 250 / 0.48), 0 6px 20px oklch(0.05 0.01 250 / 0.34);
   }
 
-  html[data-bnu-theme="dark"] body,
-  html[data-bnu-theme="dark"] .site-header,
-  html[data-bnu-theme="dark"] .side-nav,
-  html[data-bnu-theme="dark"] .mobile-drawer,
-  html[data-bnu-theme="dark"] .notif-drawer,
-  html[data-bnu-theme="dark"] .modal-content,
-  html[data-bnu-theme="dark"] .modal-box,
-  html[data-bnu-theme="dark"] .file-info-modal,
-  html[data-bnu-theme="dark"] .preview-modal {
-    background: var(--bg);
-    color: var(--ink);
+  /* 原生控件只提供默认配色，组件的透明输入、禁用态和焦点边框优先。 */
+  :where(html[data-bnu-theme="dark"]) :where(input, textarea, select) {
+    background-color: var(--muted);
+    color: var(--body);
+    border-color: var(--edge);
   }
 
-  html[data-bnu-theme="dark"] .site-header,
-  html[data-bnu-theme="dark"] .side-nav,
-  html[data-bnu-theme="dark"] .mobile-drawer,
-  html[data-bnu-theme="dark"] .notif-drawer,
-  html[data-bnu-theme="dark"] .profile-card,
-  html[data-bnu-theme="dark"] .home-panel,
-  html[data-bnu-theme="dark"] .file-card,
-  html[data-bnu-theme="dark"] .course-card,
-  html[data-bnu-theme="dark"] input,
-  html[data-bnu-theme="dark"] textarea,
-  html[data-bnu-theme="dark"] select {
-    background-color: var(--raised);
-    color: var(--ink);
-    border-color: var(--border);
+  /* ── 新外形语义令牌────────────────────────
+     来源：docs/frontend-audit/claude-redesign-preview/base.css 与 dark-theme.css。
+     与上方旧令牌并存；默认主题的对应色值保持一致。
+     预览中与生产同名但含义不同的两个令牌改名接入：
+       预览 --surface（容器纸面）→ --sheet
+       预览 --ink（藏蓝标题墨）  → --heading
+     动作色必须成对使用：--action-bg 配 --action-fg，--search-bg 配 --search-fg；
+     暗色下 --navy 为浅蓝、--on-navy 为深墨，不能单独拿 --navy 配白字。
+     system 偏好由 index.html 首帧脚本与 appearance.js 解析为 warm/dark，因此无需单独分支。 */
+  :root {
+    --paper: oklch(0.956 0.008 65);
+    --card-bg: oklch(0.993 0.004 70 / 0.56);
+    --card-bg-hover: oklch(0.995 0.003 70 / 0.78);
+    --card-border: color-mix(in oklab, var(--edge) 50%, transparent);
+    --card-shadow: var(--shadow-sm), inset 0 1px 0 oklch(1 0 0 / 0.65);
+    --card-shadow-hover: var(--shadow-md), inset 0 1px 0 oklch(1 0 0 / 0.78);
+    --card-stack-back: oklch(0.986 0.006 68 / 0.44);
+    --card-fan-bg: oklch(0.993 0.005 70 / 0.90);
+    --campus-surface: color-mix(in oklab, var(--paper) 72%, var(--sheet));
+    --ochre: oklch(94.5% .052 78);
+    --ochre-ink: oklch(55% .165 50);
+    --sky: oklch(94% .038 245);
+    --sky-ink: oklch(46% .155 254);
+    --sage: oklch(94% .04 155);
+    --sage-ink: oklch(46% .145 155);
+    --rose: oklch(94% .045 25);
+    --rose-ink: oklch(50% .18 24);
+    --sheet: oklch(1 0 0);
+    --muted: oklch(0.942 0.007 65);
+    --overlay: var(--sheet);
+    --heading: oklch(0.16 0.007 55);
+    --body: oklch(0.265 0.008 55);
+    --subtle: oklch(0.47 0.007 55);
+    --line: oklch(0.905 0.006 65);
+    --edge: oklch(0.835 0.008 65);
+    --navy: oklch(0.46 0.17 254);
+    --on-navy: oklch(1 0 0);
+    --navy-hover: oklch(0.37 0.175 254);
+    --navy-surface: oklch(0.945 0.036 252);
+    --link: var(--navy);
+    --copper: oklch(0.565 0.185 36);
+    --on-copper: oklch(1 0 0);
+    --copper-hover: oklch(0.495 0.195 36);
+    --tint: oklch(0.955 0.028 42);
+    --focus: oklch(0.48 0.15 250);
+    --float: 0 12px 44px oklch(0.19 0.04 253 / 0.16);
+    --veil: oklch(0.18 0.04 253 / 0.42);
+
+    --action-bg: var(--navy);
+    --action-fg: var(--on-navy);
+    --action-bg-hover: var(--navy-hover);
+    --action-fg-hover: var(--on-navy);
+    --search-bg: var(--copper);
+    --search-fg: var(--on-copper);
+    --search-bg-hover: var(--copper-hover);
+    --search-fg-hover: var(--on-copper);
   }
 
-  html[data-bnu-theme="dark"] .hero,
-  html[data-bnu-theme="dark"] .site-footer {
-    background: var(--surface);
-    color: var(--ink);
+  /* 冷色：沿用旧令牌的冷调做法（中性色相 ≈235，主色 230，强调色偏暖）。 */
+  html[data-bnu-theme="cool"] {
+    --paper: oklch(0.955 0.007 235);
+    --card-bg: oklch(0.996 0.002 235 / 0.58);
+    --card-bg-hover: oklch(0.998 0.002 235 / 0.80);
+    --card-border: color-mix(in oklab, var(--edge) 48%, transparent);
+    --card-shadow: var(--shadow-sm), inset 0 1px 0 oklch(1 0 0 / 0.65);
+    --card-shadow-hover: var(--shadow-md), inset 0 1px 0 oklch(1 0 0 / 0.78);
+    --card-stack-back: oklch(0.988 0.004 235 / 0.44);
+    --card-fan-bg: oklch(0.996 0.003 235 / 0.92);
+    --campus-surface: color-mix(in oklab, var(--navy-surface) 42%, var(--sheet));
+    --ochre: oklch(94% .034 85);
+    --ochre-ink: oklch(55% .165 50);
+    --sky: oklch(93% .028 230);
+    --sky-ink: oklch(46% .155 254);
+    --sage: oklch(93% .029 164);
+    --sage-ink: oklch(46% .145 155);
+    --rose: oklch(93% .034 32);
+    --rose-ink: oklch(50% .18 24);
+    --sheet: oklch(0.995 0.003 235);
+    --muted: oklch(0.95 0.012 235);
+    --heading: oklch(0.16 0.008 240);
+    --body: oklch(0.28 0.01 240);
+    --subtle: oklch(0.48 0.01 240);
+    --line: oklch(0.89 0.013 235);
+    --edge: oklch(0.79 0.018 235);
+    --navy: oklch(0.43 0.12 230);
+    --navy-hover: oklch(0.31 0.13 230);
+    --navy-surface: oklch(0.93 0.035 230);
+    --copper: oklch(0.54 0.175 40);
+    --copper-hover: oklch(0.44 0.13 60);
+    --tint: oklch(0.95 0.025 75);
+    --focus: oklch(0.48 0.15 230);
+  }
+
+  /* 暗色：取预览 dark-theme.css 精校值，画布 19 → 容器 24 → 控件 29 → 浮层 34。 */
+  html[data-bnu-theme="dark"] {
+    --brand-mark: var(--copper);
+    --paper: oklch(0.19 0.019 250);
+    --card-bg: oklch(0.255 0.022 250 / 0.62);
+    --card-bg-hover: oklch(0.295 0.024 250 / 0.80);
+    --card-border: color-mix(in oklab, var(--edge) 42%, transparent);
+    --card-shadow: 0 2px 8px oklch(0 0 0 / 0.24), inset 0 1px 0 oklch(1 0 0 / 0.07);
+    --card-shadow-hover: 0 6px 20px oklch(0 0 0 / 0.34), inset 0 1px 0 oklch(1 0 0 / 0.11);
+    --card-stack-back: oklch(0.235 0.020 250 / 0.46);
+    --card-fan-bg: oklch(0.265 0.023 250 / 0.92);
+    --campus-surface: color-mix(in oklab, var(--navy-surface) 68%, var(--sheet));
+    --ochre: oklch(31% .037 74);
+    --ochre-ink: oklch(87% .085 78);
+    --sky: oklch(31% .043 246);
+    --sky-ink: oklch(87% .066 240);
+    --sage: oklch(31% .033 160);
+    --sage-ink: oklch(87% .06 161);
+    --rose: oklch(31% .04 40);
+    --rose-ink: oklch(87% .08 41);
+    --sheet: oklch(0.24 0.022 250);
+    --muted: oklch(0.29 0.025 250);
+    --overlay: oklch(0.34 0.024 250);
+    --heading: oklch(0.96 0.022 250);
+    --body: oklch(0.88 0.012 85);
+    --subtle: oklch(0.77 0.014 245);
+    --line: oklch(0.39 0.023 250);
+    --edge: oklch(0.57 0.026 250);
+    --navy: oklch(0.78 0.105 250);
+    --on-navy: oklch(0.21 0.055 250);
+    --navy-hover: oklch(0.86 0.065 250);
+    --navy-surface: oklch(0.34 0.075 250);
+    --link: oklch(0.84 0.085 250);
+    --copper: oklch(0.76 0.145 45);
+    --on-copper: oklch(0.20 0.025 55);
+    --copper-hover: oklch(0.84 0.105 67);
+    --tint: oklch(0.30 0.035 58);
+    --focus: oklch(0.84 0.105 250);
+    --float: 0 18px 52px oklch(0 0 0 / 0.55), 0 1px 0 oklch(1 0 0 / 0.05) inset;
+    --veil: oklch(0.07 0.012 250 / 0.76);
   }

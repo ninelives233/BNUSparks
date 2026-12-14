@@ -58,7 +58,7 @@ function ttClassroomsAllowed() {
 // 冷组 ∈ [158,305]，组间间隔 ≥76°；组内区分度由 CSS 八档水洗阶梯承担。
 // 与 timetable.css 的 .tt-sch-* 变量同一份色相表，两处需同步维护。
 var TT_SCHEMES = [
-  { id: 'zhongguo', name: '暖秋', w: [15, 45, 65, 82, 355, 55, 25, 335],  c: [225, 195, 165, 250, 275, 210, 185, 300] },
+  { id: 'zhongguo', name: '暖秋', w: [16, 42, 58, 66, 10, 48, 28, 22],  c: [222, 196, 176, 240, 252, 208, 186, 230] },
   { id: 'danqing',  name: '丹青', w: [5, 28, 350, 45, 325, 12, 55, 335],  c: [200, 230, 172, 255, 185, 245, 215, 285] },
   { id: 'nuan',     name: '海棠', w: [350, 15, 45, 340, 55, 322, 25, 70], c: [268, 292, 246, 300, 254, 280, 238, 286] },
   { id: 'zi',       name: '绛纱', w: [355, 20, 335, 10, 40, 322, 30, 50], c: [245, 270, 230, 290, 238, 300, 222, 255] },
@@ -1240,17 +1240,19 @@ function ttInitShell(viewerUserId) {
   shell.dataset.ready = '1';
   shell.innerHTML =
     '<div class="tt-top">' +
-    '<div class="tt-title" id="ttTitle">我的课程<small id="ttSubTitle"></small></div>' +
+    '<div><h1 class="tt-title" id="ttTitle">我的课程</h1><small class="tt-term" id="ttSubTitle"></small></div>' +
       '<div class="tt-actions">' +
-        '<button type="button" class="tt-btn" id="ttManageBtn" aria-haspopup="true" aria-expanded="false">管理</button>' +
+        '<button type="button" class="tt-btn" id="ttManageBtn" aria-haspopup="true" aria-expanded="false">管理课表</button>' +
+        '<button type="button" class="tt-btn primary" id="ttHeaderAdd">＋ 添加课程</button>' +
       '</div>' +
     '</div>' +
     '<div class="tt-viewbar">' +
-      '<div class="pc-seg" id="ttViewSeg" role="tablist" aria-label="视图切换">' +
+      '<div class="pc-seg switcher" id="ttViewSeg" role="tablist" aria-label="视图切换">' +
         '<button type="button" class="pc-seg-btn" data-view="list" aria-pressed="true"><span class="seg-l">课程列表</span><span class="seg-s">列表</span></button>' +
         '<button type="button" class="pc-seg-btn" data-view="grid" aria-pressed="false"><span class="seg-l">周课表</span><span class="seg-s">课表</span></button>' +
         // [废案禁用] '<button type="button" class="pc-seg-btn" data-view="classrooms" aria-pressed="false">教室查询</button>' +
       '</div>' +
+      '<span class="tt-summary" id="ttSummary"></span>' +
       '<div class="tt-view-select"><button type="button" class="tt-btn" id="ttViewPicker" aria-haspopup="menu" aria-expanded="false" aria-controls="ttViewMenu">课程列表 ▾</button>' +
         '<div id="ttViewMenu" class="tt-view-menu" role="menu" aria-label="切换我的课程视图" hidden>' +
           '<button type="button" role="menuitemradio" tabindex="-1" data-view="list">课程列表</button>' +
@@ -1268,6 +1270,7 @@ function ttInitShell(viewerUserId) {
     '<div id="ttBody"></div>' +
     '<input type="file" id="ttFileInput" accept=".xls,.xlsx,.html,.htm" hidden />';
 
+  document.getElementById('ttHeaderAdd').addEventListener('click', function () { ttOpenCourseEditor(null); });
   document.getElementById('ttManageBtn').addEventListener('click', function (e) {
     e.stopPropagation();
     // 编辑态下按钮即「完成」：一键退出，不必再进菜单
@@ -1604,7 +1607,7 @@ function ttApplyEditMode() {
   var btn = document.getElementById('ttManageBtn');
   if (shell) shell.classList.toggle('tt-editing', !!ttState.editing);
   if (btn) {
-    btn.textContent = ttState.editing ? '完成' : '管理';
+    btn.textContent = ttState.editing ? '完成' : '管理课表';
     btn.setAttribute('aria-pressed', ttState.editing ? 'true' : 'false');
     btn.classList.toggle('is-active', !!ttState.editing);
   }
@@ -1691,7 +1694,7 @@ function ttToggleManagePop() {
         : '') +
     '</div>' +
     // 移动端把「学期起点」收进菜单：周条整行让位，日期仍是低频设置
-    (!ttState.viewerMode && window.matchMedia && window.matchMedia('(max-width: 480px)').matches
+    (!ttState.viewerMode && window.matchMedia && window.matchMedia('(max-width: 767px)').matches
       ? '<div class="tt-mg-sec" role="group" aria-label="学期">' +
         '<div class="tt-mg-label">学期</div>' +
         '<label class="tt-mg-date">学期起点' +
@@ -1935,15 +1938,30 @@ function ttDeleteSlot(sid, btn) {
   ttToast('已删除「' + name + '」');
 }
 
+function ttUpdateSummary() {
+  var summary = ttScopedElement('ttSummary');
+  if (!summary) return;
+  var courses = ttState.data && ttState.data.courses || [];
+  var links = courses.map(function (course) { return course.code && ttState.links[course.code]; });
+  var resolved = links.filter(function (link) { return link && (link.state === 'missing' || (link.state === 'linked' && typeof link.fileCount === 'number')); });
+  var count = resolved.reduce(function (sum, link) { return sum + (link.fileCount || 0); }, 0);
+  summary.textContent = courses.length + ' 门课' + (courses.length && ttLinksEnabled() && resolved.length === courses.length ? ' · ' + count + ' 份资料' : '');
+}
+
 function ttRenderAll(options) {
   var body = ttScopedElement('ttBody');
   if (!body) return;
+  var mainShell = body.closest('#ttShell');
+  var oldStart = mainShell && mainShell.querySelector('.tt-viewbar > .tt-start-edit, .tt-viewbar > .tt-start-readonly');
+  if (oldStart) oldStart.remove();
   if (ttState.view === 'classrooms' && !ttState.viewerMode && !ttClassroomsAllowed()) {
     // 无权限却停留在教室查询（旧视图记录/会话中角色变动）：静默回落课程列表
     ttState.view = 'list';
     try { localStorage.setItem(ttViewKey(), 'list'); } catch (e) {}
   }
   ttApplyViewMode();
+  if (ttState.data) ttResolveCourseLinks();
+  ttUpdateSummary();
   if (ttState.view === 'classrooms' && !ttState.viewerMode && currentUser) {
     window.BnuClassrooms.mount(body, ttClassroomConfig());
     return;
@@ -3296,7 +3314,10 @@ function ttOpenCourseEditor(cid, preset) {
   var wc = isNew
     ? { id: ttNewId(), code: '', name: '', teachers: [], color: null, meetings: [], src: 'manual' }
     : JSON.parse(JSON.stringify(src));
-  if (isNew && preset) {
+  if (isNew && preset && preset.course) {
+    wc.code = preset.course.code || '';
+    wc.name = preset.course.name || '';
+  } else if (isNew && preset) {
     wc.meetings = [{ ws: 1, we: Math.max(ttState.maxWeek, 16), parity: 0, day: preset.day, ps: preset.ps, pe: preset.ps, room: '' }];
   }
   ttRenderCourseModal(wc, isNew);
@@ -3795,6 +3816,8 @@ function ttApplyStartDate(raw) {
 }
 
 function ttRenderGrid(body, animate) {
+  ttResolveCourseLinks();
+  ttUpdateSummary();
   var data = ttState.data;
   var meta = data.meta || {};
   var sub = ttScopedElement('ttSubTitle');
@@ -3834,6 +3857,16 @@ function ttRenderGrid(body, animate) {
     if (changed) ttRenderGrid(body);
   });
 
+  // 主课表把同一个日期控件移到视图行；内嵌管理员视图继续使用自己的周条。
+  var mainShell = body.closest('#ttShell');
+  var topNav = mainShell && mainShell.querySelector('.tt-weeknav-top');
+  var start = body.querySelector('.tt-start-edit, .tt-start-readonly');
+  if (topNav && start) {
+    var previous = topNav.parentNode.querySelector('.tt-start-edit, .tt-start-readonly');
+    if (previous) previous.remove();
+    topNav.parentNode.insertBefore(start, topNav);
+  }
+
   ttPaintGrid(animate);
 }
 
@@ -3847,6 +3880,8 @@ function ttStepWeek(d) {
 // 课程树异步就绪后重绘当前视图（链接状态可能已变化）
 function ttRepaintCurrent(animate) {
   if (!ttState.data) return;
+  ttResolveCourseLinks();
+  ttUpdateSummary();
   if (ttState.view === 'classrooms') { ttRenderAll({ animate: false }); return; }
   var shouldAnimate = animate === true;
   if (ttState.view === 'list') {
@@ -3905,6 +3940,12 @@ function ttPaintGrid(animate) {
       '<span class="dt">' + ttFmtDate(dayDate) + '</span>' +
       '<span class="dj">今</span>' +
     '</div>';
+  }
+
+  // 列底纸面与今日标记独立于课程块，让空白时段也保持网格层次。
+  for (var col = 1; col <= dayCount; col++) {
+    html += '<div class="tt-column' + (isCurrentWeek && todayWd === col ? ' is-today' : '') +
+      '" aria-hidden="true" style="grid-column:' + (col + 1) + ';grid-row:2 / span 12"></div>';
   }
 
   // 时间轴
@@ -4116,7 +4157,7 @@ function ttCompactSched(c) {
 
 // 资料状态签：与课表卡同一冷暖语言（无=冷、有=暖、丰富=更深）
 function ttFileCountTag(n) {
-  if (n >= 10) return '<span class="tt-tag tt-tag-warm2">资料丰富</span>';
+  if (n >= 10) return '<span class="tt-tag tt-tag-warm2">' + n + ' 份资料 · 资料丰富</span>';
   if (n >= 1) return '<span class="tt-tag tt-tag-warm">' + n + ' 份资料</span>';
   return '<span class="tt-tag tt-tag-cold">暂无资料</span>';
 }
@@ -4170,6 +4211,7 @@ function ttStatusTag(link, code) {
 function ttRenderList(body, animate) {
   var data = ttState.data;
   ttResolveCourseLinks();
+  ttUpdateSummary();
   var sub = ttScopedElement('ttSubTitle');
   if (sub) {
     sub.textContent = (data.meta && data.meta.semester) || '';
@@ -4215,9 +4257,9 @@ function ttRenderList(body, animate) {
     if (c.credits) meta.push(c.credits + ' 学分');
     var metaHtml = meta.join(' · ');
     var auxHtml = '';
-    if (metaHtml && sched) auxHtml = metaHtml + '<span class="tt-lsched">' + esc(sched) + '</span>';
+    if (metaHtml && sched) auxHtml = metaHtml + '<span class="tt-lsched">' + iconSvg('clock') + esc(sched) + '</span>';
     else if (metaHtml) auxHtml = metaHtml;
-    else if (sched) auxHtml = '<span class="tt-lsched">' + esc(sched) + '</span>';
+    else if (sched) auxHtml = '<span class="tt-lsched">' + iconSvg('clock') + esc(sched) + '</span>';
     else if (!c.meetings.length) auxHtml = '自学 / 补修 · 无排课';
     var requestNoteHtml = link && link.state === 'rejected'
       ? '<span class="tt-request-note">驳回原因：' + esc(link.reviewNotes || '未填写') + '</span>' : '';

@@ -44,7 +44,8 @@
     const node = getNode(expPath);
     if (!node) return;
     if (node.children) {
-      expPath.length === 1 ? renderGrid(node.children) : renderList(node.children);
+      if (expPath.length <= 1) renderGrid(node.children);
+      else renderList(node.children);
     } else {
       renderFiles(node);
     }
@@ -137,7 +138,7 @@
     introduction: {
       title: '平台介绍',
       sections: [
-        { icon: 'sparkle', heading: '我们的使命', text: '致力于贯彻开源精神，抹平信息差，让每一位北师大同学都能免费获取优质学习资源。' },
+        { icon: 'book', heading: '我们的使命', text: '致力于贯彻开源精神，抹平信息差，让每一位北师大同学都能免费获取优质学习资源。' },
         { icon: 'alert', heading: '免责声明', text: '木铎星火由学生自发创建和维护，与北京师范大学及其任何官方机构无关，也不代表学校立场。本站内容主要由用户贡献，仅供学习交流参考。' },
         { icon: 'book', heading: '平台内容', text: '课程笔记、复习资料、考试真题、学术论文、软件教程等一切对学习有帮助的资源。' },
         { icon: 'handshake', heading: '贡献方式', text: '任何同学都可以上传资料。我们鼓励每人都贡献一份自己的力量——星星之火，可以燎原！觉得网站有帮助的话，也欢迎 <a href="/static/donate-qr.png?v=1" target="_blank" rel="noopener">资助我们</a>（微信扫码，点击二维码可查看大图）。<a class="qr-thumb-link" href="/static/donate-qr.png?v=1" target="_blank" rel="noopener"><img class="qr-thumb" src="/static/donate-qr.png?v=1" width="112" height="112" alt="赞赏码，点击查看大图"></a>' },
@@ -182,9 +183,10 @@
   function renderAboutContent(sectionKey) {
     const data = aboutContent[sectionKey] || aboutContent.introduction;
     const container = document.getElementById('aboutSectionContent');
-    container.innerHTML = data.sections.map(s =>
-      '<section class="about-section"><h3>' + iconSvg(s.icon, 'about-section-icon') + esc(s.heading) + '</h3><p>' + s.text + '</p></section>'
-    ).join('');
+    container.innerHTML = '<header class="about-folio"><p>BNU SPARKS / 阅读栏目</p><h2>' + esc(data.title) + '</h2></header>' +
+      '<div class="about-reading">' + data.sections.map((s, i) =>
+        '<section class="about-section"><h3><span aria-hidden="true">' + String(i + 1).padStart(2, '0') + '</span>' + esc(s.heading) + '</h3><p>' + s.text + '</p></section>'
+      ).join('') + '</div>';
     if (sectionKey === 'contact') hydrateGroupQr(container);
     // Update tabs
     document.querySelectorAll('.about-tab').forEach(function(t) {
@@ -238,7 +240,7 @@
         { icon: 'document', heading: '查看、预览和收藏', text: '点击资料行或文件名可查看标题、课程、文件大小、资料类型、教师、上传者、简介、下载量和收藏量。可在线预览 PDF、图片和常见文本/代码文件；ZIP 文件可以查看内部目录结构。PPT/PPTX 等暂不支持在线渲染，可直接下载。觉得资料有用时点击「收藏」，之后从右上角头像菜单 →「我的收藏」查看课程、资料和问答帖子。' },
         { icon: 'arrow-down', heading: '下载资料', text: '登录后点击资料右侧「下载」即可保存。普通用户每天最多下载 15 个不同资料，管理员角色不限额；待审核资料通过后才会对其他用户开放。一次要下多份时，可点列表上方的「批量下载」进入选择模式，勾选多行后点「下载选中」。部分浏览器（如 Edge）会限制连续多文件下载，建议允许本站的多文件下载权限，或使用 Chrome、分小批下载。' },
         { icon: 'upload', heading: '上传资料', text: '登录后进入课程页面，点击「上传资料」；首页的「上传文件」按钮会先搜索课程。上传时选择资料类型并填写任课教师，可补充简介；单个文件不超过 50 MB，也可以切换到「文字录入」模式提交文本。普通用户上传后进入审核队列，通过后对所有人可见；被驳回时，通知和「我的上传」会显示原因，点击「重新上传」即可修改后再次提交。' },
-        { icon: 'sparkle', heading: '找不到课程？申请新建课程', text: '在上传入口中点击「新建课程」。通识课需要填写课程名称、课程代码和通识分类；专业课需要选择学院、专业和课程归属层级。可以在申请中附带文件或文字资料。系统会检查课程代码：如果该位置已有课程，应直接进入课程上传；如果课程已在其他位置存在，申请通过后会链接到原有课程。普通用户的新建课程申请需要管理员审核。' },
+        { icon: 'edit', heading: '找不到课程？申请新建课程', text: '在上传入口中点击「新建课程」。通识课需要填写课程名称、课程代码和通识分类；专业课需要选择学院、专业和课程归属层级。可以在申请中附带文件或文字资料。系统会检查课程代码：如果该位置已有课程，应直接进入课程上传；如果课程已在其他位置存在，申请通过后会链接到原有课程。普通用户的新建课程申请需要管理员审核。' },
         { icon: 'bell', heading: '通知中心和个人中心', text: '点击右上角头像：「通知中心」会显示审核、资料删除、举报处理、公告和问答互动等消息；「我的上传」可按已发布、审核中、已驳回、已删除查看资料；「我的下载」可查看正式下载记录；「我的收藏」可管理课程、资料和问答收藏；「个人中心」可修改昵称、简介、联系方式、头像、培养层次/学院/专业身份标签和密码。普通用户每天可修改一次完整身份标签，也可以决定这些身份是否显示在公开主页。' },
         { icon: 'comment', heading: '问答区', text: '进入左侧「问答区」后，首次访问的未登录访客需要填写学号完成当前标签页验证。登录用户可以在站点开放提问/回答时参与内容创作。问答区支持两级标签筛选、默认/最新/最热排序、搜索、精选置顶、收藏问题或回答、回答点赞和采纳最佳回答。普通用户发布的问题和回答会先进入审核；被驳回后编辑内容即可重新提交。作者删除内容时需要填写理由，已有回答、点赞或收藏的内容会转为管理员审核的删除申请。' },
         { icon: 'alert', heading: '举报与反馈', text: '资料详情和问答内容中都有「举报」入口。至少选择一个举报原因；选择「其他原因」时必须填写详细说明。普通用户每天最多提交 15 次举报。网站问题、课程树缺失、课程申请建议或合作事项，可通过 bnusparks@163.com 联系维护者，也可以在 GitHub 项目提交 Issue 或 PR。' },
@@ -248,7 +250,7 @@
     announcements: {
       title: '公告',
       sections: [
-        { icon: 'sparkle', heading: '平台上线', text: 'BNU Sparks 现已正式上线！欢迎访问 bnu.icu，获取和分享学习资料。' },
+        { icon: 'megaphone', heading: '平台上线', text: 'BNU Sparks 现已正式上线！欢迎访问 bnu.icu，获取和分享学习资料。' },
         { icon: 'megaphone', heading: '招募贡献者', text: '我们正在招募平台维护者和内容贡献者。如果你对开源、教育资源开放感兴趣，欢迎通过邮箱联系我们。' },
         { icon: 'clipboard', heading: '后续规划', text: '平台将持续更新课程数据，逐步覆盖全校所有专业的培养方案课程。同时将开发更多实用功能，如个人收藏、资料评论等。' },
       ]
@@ -347,7 +349,7 @@
         });
         colleges.sort();
 
-        var html = '<div class="filter-bar">';
+        var html = '<div class="filter-bar" role="group" aria-label="课程范围筛选">';
         html += '<button class="fb-pill' + (!filterCollege && !filterType ? ' fb-active' : '') + '" data-filter-college="" data-filter-type="">全部</button>';
         html += '<button class="fb-pill' + (filterType === 'general' ? ' fb-active' : '') + '" data-filter-college="" data-filter-type="general">通识课</button>';
         colleges.forEach(function(c){
@@ -358,20 +360,31 @@
         if (!filtered.length) {
           html += '<div class="rankings-item" style="justify-content:center;color:var(--ink-faint);border:none;background:none">暂无该学院的资料</div>';
         } else {
+          html += '<div class="ranking-paper">';
           html += filtered.map(function(m, i){
             var idx = allItems.indexOf(m) + 1;
+            var metaParts = [m.course_name, m.college].filter(Boolean).map(esc);
+            var secondaryMetric = isFavoriteRanking
+              ? ((m.download_count || 0) + ' 次下载')
+              : ((m.favorite_count || 0) + ' 次收藏');
             return '<a href="/file/' + Number(m.id) + '" class="rankings-item" onclick="openListedMaterial(event,' + Number(m.id) + ')">' +
-              '<span class="ri-rank">#' + idx + '</span>' +
-              '<div class="ri-info"><div class="ri-name">' + esc(m.title) + '</div><div class="ri-meta">' + esc(m.course_name) + '</div></div>' +
-              '<span class="ri-stat">' + (isFavoriteRanking ? (m.favorite_count || 0) + ' 次收藏' : (m.download_count || 0) + ' 次下载') + '</span>' +
+              '<span class="ri-rank' + (idx <= 3 ? ' top-' + idx : '') + '">' + idx + '</span>' +
+              (typeof window.bnuFileMarkHtml === 'function' ? window.bnuFileMarkHtml(m.file_extension || m.file_type || '', 'bnu-file-mark--sm') : '') +
+              '<div class="ri-info"><div class="ri-name">' + esc(m.title) + '</div><div class="ri-meta">' + metaParts.join(' · ') + '</div></div>' +
+              '<span class="ri-extra">' + esc(secondaryMetric) + (m.file_size ? ' · ' + formatSize(m.file_size) : '') + '</span>' +
+              '<span class="ri-stat"><b>' + (isFavoriteRanking ? (m.favorite_count || 0) : (m.download_count || 0)) + '</b><small>' + (isFavoriteRanking ? '次收藏' : '次下载') + '</small></span>' +
             '</a>';
           }).join('');
+          html += '</div>';
         }
 
         container.innerHTML = html;
         container.querySelectorAll('.fb-pill').forEach(function(btn){
+          btn.setAttribute('aria-pressed', String(btn.classList.contains('fb-active')));
           btn.addEventListener('click', function(){
             renderList(this.dataset.filterCollege, this.dataset.filterType);
+            var selected = container.querySelector('.fb-pill.fb-active');
+            if (selected) selected.focus({ preventScroll: true });
           });
         });
         if (restoreScrollY) requestAnimationFrame(function(){ window.scrollTo({top:restoreScrollY}); });
@@ -411,7 +424,7 @@
         });
         colleges.sort();
 
-        var html = '<div class="filter-bar">';
+        var html = '<div class="filter-bar" role="group" aria-label="课程范围筛选">';
         html += '<button class="fb-pill' + (!filterCollege && !filterType ? ' fb-active' : '') + '" data-filter-college="" data-filter-type="">全部</button>';
         html += '<button class="fb-pill' + (filterType === 'general' ? ' fb-active' : '') + '" data-filter-college="" data-filter-type="general">通识课</button>';
         colleges.forEach(function(c){
@@ -432,8 +445,11 @@
 
         container.innerHTML = html;
         container.querySelectorAll('.fb-pill').forEach(function(btn){
+          btn.setAttribute('aria-pressed', String(btn.classList.contains('fb-active')));
           btn.addEventListener('click', function(){
             renderList(this.dataset.filterCollege, this.dataset.filterType);
+            var selected = container.querySelector('.fb-pill.fb-active');
+            if (selected) selected.focus({ preventScroll: true });
           });
         });
         if (restoreScrollY) requestAnimationFrame(function(){ window.scrollTo({top:restoreScrollY}); });
@@ -550,7 +566,7 @@
 
   // 来源快照白名单：只复制标量/数组字段，不保存 DOM、响应全文或外部 URL
   var _SEARCH_SOURCE_FIELDS = ['view', 'scrollY', 'expPath', 'userId', 'fileId',
-    'prevView', 'qaId', 'answerId', 'tagL1', 'tagL2', 'sort', 'page',
+    'prevView', 'qaId', 'answerId', 'tagL1', 'tagL2', 'qaStatus', 'sort', 'page',
     'rankingType', 'leaderboardType', 'announcementId', 'aboutSection',
     'myUploadTab', 'myFavoriteTab'];
 
@@ -738,11 +754,11 @@
         else if (u.rank === 3) rowClass += ' top-3';
         var sealClass = 'lb-rank-seal' + (u.rank <= 3 ? ' top-' + u.rank : '');
         var avatarHtml = u.avatar_url
-          ? '<img src="' + esc(u.avatar_url) + '" class="lb-avatar" onclick="showUserPublic(' + u.user_id + ')">'
-          : '<span class="lb-avatar-placeholder" onclick="showUserPublic(' + u.user_id + ')">' + esc((u.nickname || '?').charAt(0).toUpperCase()) + '</span>';
+          ? '<img src="' + esc(u.avatar_url) + '" class="lb-avatar" alt="">'
+          : '<span class="lb-avatar-placeholder" aria-hidden="true">' + esc((u.nickname || '?').charAt(0).toUpperCase()) + '</span>';
         html += '<div class="' + rowClass + '">' +
           '<span class="' + sealClass + '">' + u.rank + '</span>' +
-          '<div class="lb-user-cell">' + avatarHtml + '<span class="lb-user-name" onclick="showUserPublic(' + u.user_id + ')">' + esc(u.nickname) + '</span></div>' +
+          '<button type="button" class="lb-user-cell" onclick="showUserPublic(' + Number(u.user_id) + ')">' + avatarHtml + '<span class="lb-user-name">' + esc(u.nickname) + '</span></button>' +
           '<div class="lb-stat"><span class="lb-count">' + u.count + '</span><span class="lb-metric">' + metricName + '</span></div>' +
         '</div>';
       });

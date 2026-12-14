@@ -166,9 +166,25 @@ class PersonalHomeApiTest(BnuTestCase):
         Favorite.objects.create(user=self.user, material=material)
         response = self.client.get_json("/api/stats/?limit=4")
         self.assertEqual(response.status_code, 200)
-        favorite_rows = response.json()["data"]["top_favorited"]
+        data = response.json()["data"]
+        favorite_rows = data["top_favorited"]
         self.assertEqual(favorite_rows[0]["id"], material.id)
         self.assertEqual(favorite_rows[0]["favorite_count"], 1)
+        self.assertTrue(any(c["code"] == "GEN9901" and c["name"] == "学习方法" for c in data["featured_courses"]))
+        self.assertIsInstance(data["material_type_counts"], dict)
+
+    def test_stats_report_real_contributors_and_file_metadata(self):
+        course = create_course(code="HOMEFILE1", name="资料统计")
+        approved = create_material(course, self.user, review_status="approved")
+        Material.objects.filter(pk=approved.pk).update(file_name="lecture.PDF", file_size=2048)
+        create_material(course, self.admin, review_status="pending")
+        data = self.client.get_json("/api/stats/?limit=4").json()["data"]
+        self.assertEqual(data["total_contributors"], 1)
+        for key in ("top_downloaded", "top_favorited", "recent_uploads"):
+            row = next(row for row in data[key] if row["id"] == approved.id)
+            self.assertEqual(row["file_extension"], "pdf")
+            self.assertEqual(row["file_size"], 2048)
+            self.assertIn("download_count", row)
 
     def test_campus_reorder_requires_complete_unique_integer_set(self):
         first = CampusLink.objects.create(name="教务系统", url="https://jw.example.edu.cn", order=0)
@@ -215,6 +231,13 @@ class RecommendationApiTest(BnuTestCase):
         self.assertEqual(data["items"][0]["id"], self.timetable_material.id)
         self.assertEqual(data["items"][0]["relevance"], 1.0)
         self.assertTrue(data["items"][0]["reason"])
+
+    def test_recommendation_exposes_file_format_and_size(self):
+        Material.objects.filter(pk=self.timetable_material.pk).update(file_name="slides.pptx", file_size=4096)
+        data = self.client.get_json("/api/recommendations/?limit=4").json()["data"]
+        row = next(item for item in data["items"] if item["id"] == self.timetable_material.id)
+        self.assertEqual(row["file_extension"], "pptx")
+        self.assertEqual(row["file_size"], 4096)
 
     def test_recommendation_page_can_fill_thirteen_item_grid(self):
         extra_courses = [

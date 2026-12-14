@@ -80,6 +80,34 @@ class BreadcrumbBrowserTest(StaticLiveServerTestCase):
             Path(output).mkdir(parents=True, exist_ok=True)
             self.page.screenshot(path=str(Path(output) / (name + '.png')))
 
+    def test_qa_compose_columns_and_draft_survive_responsive_layout(self):
+        self.page.set_viewport_size({'width': 1280, 'height': 900})
+        self.open_path('/qa/compose', 'qaCompose')
+        self.page.wait_for_selector('#qcTitle')
+        self.page.wait_for_selector('#qcTagL1Row button')
+        self.page.wait_for_selector('#qcTagL2Row button')
+        editor = self.page.locator('#qcEditor .qa-editor-content')
+        title = self.page.locator('#qcTitle')
+        settings = self.page.locator('.qc-settings')
+        self.assertGreater(settings.bounding_box()['x'], title.bounding_box()['x'])
+        self.page.locator('.qc-submit').click()
+        self.assertIn('请填写标题', self.page.locator('#qcError').inner_text())
+        title.fill('测试问题标题')
+        editor.fill('测试问题正文')
+        self.page.locator('#qcTagL1Row button').first.click()
+        self.page.locator('#qcTagL2Row button').first.click()
+        self.page.wait_for_function("document.querySelector('#qcDraftStatus').textContent.includes('草稿已保存')")
+        self.page.reload()
+        self.page.wait_for_selector('#qcTitle')
+        self.assertEqual(title.input_value(), '测试问题标题')
+        self.assertIn('测试问题正文', editor.inner_text())
+        self.assertEqual(self.page.locator('#qcTagL1Row button.on').count(), 1)
+        self.assertEqual(self.page.locator('#qcTagL2Row button.on').count(), 1)
+        self.page.set_viewport_size({'width': 390, 'height': 844})
+        self.assertGreater(settings.bounding_box()['y'], editor.bounding_box()['y'])
+        self.assertEqual(self.page.evaluate('document.documentElement.scrollWidth - innerWidth'), 0)
+        self.assertEqual(self.errors, [])
+
     def test_shared_position_and_spacing_across_pages(self):
         from playwright.sync_api import expect
 

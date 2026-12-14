@@ -47,7 +47,7 @@ def api_moderation_pending(request):
     if hide_peer_approved:
         qs = qs.filter(review_status="pending")
 
-    qs = qs.order_by("-created_at")
+    qs = qs.order_by("-created_at", "-id")
 
     # 清理失效指派：仅清理指派给「非版主/小版主」的失效指派（普通用户/停用账号等
     # 无法审核的角色），版主与小版主指派一律保留（自动路由 + 总管理员手动指派均生效，
@@ -71,6 +71,12 @@ def api_moderation_pending(request):
             Q(review_status="approved") |
             ~(Q(review_status="pending") & Q(course_id__in=subordinate_course_ids))
         )
+
+    # 保持旧调用返回完整列表；概览按需请求有上限的预览。
+    if request.GET.get("limit"):
+        limit = _safe_int(request.GET.get("limit"), 3, lo=1, hi=100)
+        page = _safe_int(request.GET.get("page"), 1, lo=1)
+        qs = qs[(page - 1) * limit:page * limit]
 
     def _avatar_of(u):
         try:
@@ -104,6 +110,7 @@ def api_moderation_pending(request):
             "uploader_avatar": _avatar_of(m.uploader),
             "file_size": m.file_size,
             "file_type": _mtype.name if _mtype else (m.file_type or "其他"),
+            "file_extension": (m.file_name or "").rsplit(".", 1)[-1] if "." in (m.file_name or "") else "",
             "created_at": m.created_at.strftime("%Y-%m-%d %H:%M") if m.created_at else "",
             "is_own": m.uploader_id == request.user.id,
             "is_peer_approved": is_peer_approved,

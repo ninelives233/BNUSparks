@@ -220,6 +220,33 @@ class GraduateTimetableLinkageBrowserTest(StaticLiveServerTestCase):
         self.page.wait_for_selector('#explorerView.active, #plazaView.active')
         self.page.wait_for_function("(typeof expPath !== 'undefined' && expPath.includes('高级微观经济学')) || location.search.includes('category_id=%s')" % self.exact_leaf.id)
 
+    def test_course_list_and_week_view_responsive_presentation(self):
+        self.import_graduate()
+        self.page.wait_for_function("ttState.links['ECON2001'] && ttState.links['ECON2001'].state === 'linked'")
+        self.assertIn('12 份资料', self.page.evaluate("ttFileCountTag(12)"))
+        self.assertIn('资料丰富', self.page.evaluate("ttFileCountTag(12)"))
+        self.assertIn('1 份资料', self.page.evaluate("ttFileCountTag(1)"))
+        self.assertIn('暂无资料', self.page.evaluate("ttFileCountTag(0)"))
+
+        self.page.evaluate("ttSetView('grid'); ttState.week = 1; ttPaintGrid(false)")
+        self.page.locator('#ttGrid .tt-column').first.wait_for()
+        columns = self.page.locator('#ttGrid .tt-column').evaluate_all(
+            "els => els.map(el => ({border: getComputedStyle(el).borderLeftWidth, background: getComputedStyle(el).backgroundColor}))")
+        self.assertTrue(all(col['border'] == '0px' and col['background'] == 'rgba(0, 0, 0, 0)' for col in columns))
+        self.assertTrue(self.page.locator('#ttWeekNavTop').is_visible())
+        self.page.locator('#ttWeekNavTop [data-w="next"]').click()
+        self.assertIn('2', self.page.locator('#ttWeekNavTop .tt-week-label').inner_text())
+
+        self.page.set_viewport_size({'width': 390, 'height': 844})
+        self.page.evaluate("document.documentElement.dataset.bnuTheme = 'dark'")
+        self.page.locator('#ttViewSeg').wait_for(state='visible')
+        self.page.locator('#ttWeekNavTop').wait_for(state='visible')
+        self.assertLessEqual(self.page.evaluate('document.documentElement.scrollWidth'), 390)
+        self.page.locator('#ttViewSeg [data-view="grid"]').focus()
+        self.page.keyboard.press('ArrowLeft')
+        self.page.locator('.tt-lrow[data-code="ECON2001"]').wait_for(state='visible')
+        self.page.locator('#ttWeekNavTop').wait_for(state='hidden')
+
     def test_adopt_placeholder_code_preserves_material_and_alias(self):
         self.import_graduate()
         self.page.wait_for_function("ttState.links['ECON2002'] && ttState.links['ECON2002'].placeholder")

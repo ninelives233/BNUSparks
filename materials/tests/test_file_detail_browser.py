@@ -129,24 +129,23 @@ class FileDetailBrowserTest(StaticLiveServerTestCase):
         for region in ('title', 'meta', 'social', 'actions', 'preview'):
             self.assertAlmostEqual(result[region]['x'], 16, delta=1)
             self.assertAlmostEqual(result[region]['right'], width-16, delta=1)
-        self.assertEqual(len(result['attrs']), 4)
+        self.assertGreaterEqual(len(result['attrs']), 4)
         self.assertEqual(result['attrs'][0]['x'], result['attrs'][2]['x'])
         self.assertEqual(result['attrs'][1]['x'], result['attrs'][3]['x'])
         self.assertEqual(result['attrs'][0]['y'], result['attrs'][1]['y'])
+        if len(result['attrs']) > 4:
+            self.assertEqual(result['attrs'][0]['x'], result['attrs'][4]['x'])
         self.assertEqual(len(set(result['stats'])), 1)
         for btn in result['buttons']:
             self.assertAlmostEqual(btn['height'], 44)
         for btn in result['buttons'][1:]:
             self.assertAlmostEqual(btn['width'], 44)
             self.assertTrue(btn['label'])
-        if key != 'empty':
-            self.assertAlmostEqual(result['desc']['y']-result['title']['bottom'], 8, delta=1)
-            self.assertAlmostEqual(result['meta']['y']-result['desc']['bottom'], 16, delta=1)
-        else:
-            self.assertIsNone(result['desc'])
-            self.assertAlmostEqual(result['meta']['y']-result['title']['bottom'], 16, delta=1)
+        self.assertAlmostEqual(result['meta']['y']-result['title']['bottom'], 16, delta=1)
         self.assertAlmostEqual(result['social']['y']-result['meta']['bottom'], 16, delta=1)
-        self.assertAlmostEqual(result['actions']['y']-result['social']['bottom'], 16, delta=1)
+        self.assertIsNotNone(result['desc'])
+        self.assertAlmostEqual(result['desc']['y']-result['social']['bottom'], 16, delta=1)
+        self.assertAlmostEqual(result['actions']['y']-result['desc']['bottom'], 16, delta=1)
         self.assertAlmostEqual(result['preview']['y']-result['actions']['bottom'], 16, delta=1)
         self.assertEqual(self.page.locator('#fdMoreBtn, #fdFileInfo, .fdm-desc-toggle').count(), 0)
 
@@ -182,16 +181,62 @@ class FileDetailBrowserTest(StaticLiveServerTestCase):
         self.assertIn('求函数', self.page.locator('#fdPvTextContent').inner_text())
         self.assertEqual(self.errors, [])
 
+    def test_desktop_detail_paper_layout(self):
+        for theme in ('warm', 'cool', 'dark'):
+            with self.subTest(theme=theme):
+                self.open_file('description', 1200, theme)
+                self.assertNotIn('|', self.page.locator('.fd-meta1').inner_text())
+                self.assertNotIn('|', self.page.locator('.fd-meta2').inner_text())
+                self.assertGreaterEqual(self.page.locator('.fd-meta1 .fd-meta-item').count(), 4)
+                self.assertTrue(self.page.locator('#fdInfoArea .fd-uploader-card').is_visible())
+                self.assertEqual(self.page.locator('#fdRail .fd-info-card').count(), 0)
+                self.page.locator('#fdRail .fd-related-row .bnu-file-mark--sm').first.wait_for(state='visible')
+                self.assertTrue(self.page.locator('#fdPvTextContent').is_visible())
+                dimensions = self.page.evaluate('''() => {
+                    const rect = s => document.querySelector(s).getBoundingClientRect();
+                    return {preview: rect('#fdPreviewArea').width, info: rect('#fdInfoArea').width,
+                        previewBottom: rect('#fdPreviewArea').bottom, railTop: rect('#fdRail').top,
+                        heights: [...document.querySelectorAll('#fdActions button')].map(b => b.getBoundingClientRect().height),
+                        overflow: document.documentElement.scrollWidth > innerWidth};
+                }''')
+                self.assertFalse(dimensions['overflow'])
+                self.assertGreaterEqual(dimensions['preview'], dimensions['info'] - 2)
+                self.assertGreaterEqual(dimensions['railTop'], dimensions['previewBottom'] - 2)
+                self.assertEqual(len(set(dimensions['heights'])), 1)
+                self.screenshot(f'1200-{theme}-desktop')
+
+    def test_course_page_tabs_and_add_to_timetable(self):
+        self.open_file('description', 1200)
+        self.page.go_back()
+        self.page.locator('#courseKindTabs').wait_for()
+        self.page.locator('#fileTableBody tr[data-file-id]').first.wait_for()
+        self.assertEqual(self.page.locator('#fileTableBody .bnu-file-mark--sm').count(), 4)
+        self.page.locator('#courseKindTabs [data-course-kind="真题"]').click()
+        self.assertEqual(self.page.locator('#courseKindTabs [data-course-kind="真题"]').get_attribute('aria-pressed'), 'true')
+        self.page.locator('#courseJoinTimetable').click()
+        self.page.locator('#ttEdName').wait_for()
+        self.assertEqual(self.page.locator('#ttEdName').input_value(), '微积分 I')
+        self.assertEqual(self.page.locator('#ttEdCode').input_value(), 'FD_BROWSER')
+        self.assertEqual(self.errors, [])
+
+    def test_related_file_opens_from_desktop_rail(self):
+        self.open_file('description', 1200)
+        related = self.page.locator('#fdRail .fd-related-row').filter(has_text='课程复习提纲')
+        related.click()
+        self.page.wait_for_url('**/file/' + str(self.files['empty'].id))
+        self.assertIn('课程复习提纲', self.page.locator('#fdTitle').inner_text())
+        self.assertEqual(self.errors, [])
+
     def test_description_panel_and_report_warning_icon(self):
         for width in (320, 390, 1200):
             for theme in ('warm', 'dark'):
                 self.open_file('description', width, theme)
                 self.assertEqual(self.page.locator('.fd-desc-label').inner_text(), '资料说明')
                 style = self.page.locator('.fd-desc-card').evaluate('''el => ({
-                    border: getComputedStyle(el).borderLeftWidth,
+                    border: getComputedStyle(el).borderTopWidth,
                     overflow: el.scrollWidth > el.clientWidth
                 })''')
-                self.assertEqual(style['border'], '2px')
+                self.assertEqual(style['border'], '1px')
                 self.assertFalse(style['overflow'])
                 self.assertEqual(self.page.locator('#fdRepBtn use').get_attribute('href'), '#ui-icon-alert')
                 self.assertEqual(self.page.locator('#fdRepBtn svg').get_attribute('aria-hidden'), 'true')
@@ -205,7 +250,8 @@ class FileDetailBrowserTest(StaticLiveServerTestCase):
         self.db_call(Material.objects.filter(pk=self.files['description'].pk).update, description=' \n ')
         for width in (320, 1200):
             self.open_file('description', width)
-            self.assertFalse(self.page.locator('.fd-desc-area').is_visible())
+            self.assertTrue(self.page.locator('.fd-desc-area').is_visible())
+            self.assertEqual(self.page.locator('.fd-desc-body').inner_text(), '暂无简介')
         self.assertEqual(self.errors, [])
 
     def test_missing_fields_long_values_and_escaping(self):
@@ -223,7 +269,7 @@ class FileDetailBrowserTest(StaticLiveServerTestCase):
         material.material_type = None
         self.db_call(material.save, update_fields=['teacher', 'material_type'])
         self.open_file('empty', 320)
-        self.assertEqual(self.page.locator('.fdm-attr-label').all_text_contents(), ['类型', '大小', '上传'])
+        self.assertEqual(self.page.locator('.fdm-attr-label').all_text_contents(), ['类型', '课程', '大小', '上传'])
         self.assertNotIn('未填写', self.page.locator('.fd-meta1').inner_text())
         self.assertFalse(self.page.evaluate('document.documentElement.scrollWidth > innerWidth'))
         self.login(self.uploader)
@@ -232,7 +278,7 @@ class FileDetailBrowserTest(StaticLiveServerTestCase):
         self.page.locator('[data-field="teacher"] input').fill('新教师')
         self.page.keyboard.press('Enter')
         self.page.wait_for_function("document.querySelector('.fd-meta1').textContent.includes('新教师') && !document.querySelector('.fd-meta1 input')")
-        self.page.get_by_role('button', name='添加简介', exact=True).click()
+        self.page.locator('.fd-desc-area .fd-pen').click()
         self.page.locator('[data-field="description"] input').fill('新增简介')
         self.page.keyboard.press('Enter')
         self.page.wait_for_function("document.querySelector('.fd-desc-area').textContent.includes('新增简介') && !document.querySelector('.fd-desc-area input')")
@@ -274,7 +320,7 @@ class FileDetailBrowserTest(StaticLiveServerTestCase):
         self.open_file('empty', 320)
         self.assert_mobile_geometry('empty', 320)
         self.assertEqual(self.page.locator('#fdActions button').count(), 4)
-        self.page.get_by_role('button', name='添加简介', exact=True).click()
+        self.page.locator('.fd-desc-area .fd-pen').click()
         self.assertTrue(self.page.locator('[data-field="description"] input').is_visible())
         self.page.keyboard.press('Escape')
         dialogs = []

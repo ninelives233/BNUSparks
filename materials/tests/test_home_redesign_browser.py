@@ -1,0 +1,150 @@
+"""首页游客/登录切换、课表和窄屏排版的浏览器回归。"""
+import importlib.util
+import os
+import unittest
+
+from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.core.cache import cache
+
+from materials.models import UserTimetable
+from .helpers import _make_jwt, create_category, create_college, create_course, create_material, create_user
+
+
+@unittest.skipUnless(os.environ.get('BNU_BROWSER_TESTS') == '1' and importlib.util.find_spec('playwright'),
+                     '设置 BNU_BROWSER_TESTS=1 并安装 Playwright 后运行浏览器验收')
+class HomeRedesignBrowserTest(StaticLiveServerTestCase):
+    def setUp(self):
+        from playwright.sync_api import sync_playwright
+        cache.clear()
+        self.user = create_user('home_redesign_user')
+        college = create_college('首页测试学院', 'home-redesign')
+        self.course = create_course('HOME101', '首页测试课程', college=college, course_type='major')
+        root = create_category('专业课')
+        college_node = create_category('首页测试学院', parent=root)
+        create_category(self.course.name, parent=college_node, course=self.course)
+        create_material(self.course, self.user, review_status='approved')
+        UserTimetable.objects.create(user=self.user, data={'courses': [{'code': self.course.code, 'name': self.course.name}]})
+        self.pw = sync_playwright().start()
+        self.addCleanup(self.pw.stop)
+        self.browser = getattr(self.pw, os.environ.get('BNU_BROWSER_ENGINE', 'chromium')).launch()
+        self.addCleanup(self.browser.close)
+        self.context = self.browser.new_context(viewport={'width': 390, 'height': 844}, reduced_motion='reduce')
+        self.addCleanup(self.context.close)
+        self.page = self.context.new_page()
+        self.page.set_default_timeout(10000)
+        self.errors = []
+        self.page.on('pageerror', lambda error: self.errors.append(str(error)))
+        self.page.route('**/api/auth/tutorial/**', lambda route: route.fulfill(json={'ok': True, 'data': {'eligible': False}}))
+        self.addCleanup(lambda: self.assertEqual(self.errors, []))
+
+    def test_guest_tabs_and_auth_switch_preserve_single_announcement(self):
+        page = self.page
+        page.goto(self.live_server_url + '/')
+        page.wait_for_function('window._bnusparksReady === true')
+        page.wait_for_selector('#guestRailSlot #compactAnnouncement [data-tick-label="用户群"]')
+        page.wait_for_function('() => document.querySelector("#guestCatalogStack")?.innerText.includes("HOME101")')
+        self.assertIn('首页测试课程', page.locator('#guestCatalogStack').inner_text())
+        self.assertIn('首页测试课程', page.locator('#guestHotCourses').inner_text())
+        self.assertEqual(page.locator('#compactAnnouncement').count(), 1)
+        page.click('[data-guest-sort="recent_uploads"]')
+        self.assertEqual(page.locator('[data-guest-sort="recent_uploads"]').get_attribute('aria-selected'), 'true')
+        self.assertFalse(page.locator('#loginModal').is_visible())
+        page.click('#guestHotCourses [data-guest-course="0"]')
+        page.wait_for_selector('#loginModal', state='visible')
+        token = _make_jwt(self.user.id)
+        page.evaluate('''([token, id]) => {
+          sessionStorage.setItem('token', token);
+          setAuthenticatedUser({id, username:'home_redesign_user', nickname:'首页用户', role:'user'});
+        }''', [token, self.user.id])
+        page.wait_for_selector('#explorerView.active')
+        page.evaluate('closeAuthModal(); showHome();')
+        page.wait_for_selector('#homeView.active')
+        page.wait_for_selector('#userRailSlot #compactAnnouncement [data-tick-label="用户群"]')
+        page.wait_for_selector('#homeCourseGrid [data-home-course]')
+        self.assertEqual(page.locator('#compactAnnouncement').count(), 1)
+        self.assertIn('HOME101', page.locator('#homeCourseGrid').inner_text())
+        page.evaluate('clearAuthToken(); setAuthenticatedUser(null)')
+        page.wait_for_selector('#guestRailSlot #compactAnnouncement [data-tick-label="用户群"]')
+        self.assertEqual(page.locator('#compactAnnouncement').count(), 1)
+
+    def test_guest_auth_modals_fit_mobile_viewport(self):
+        page = self.page
+        for theme in ('warm', 'cool', 'dark'):
+            for action, modal, close in (
+                ('showLogin()', '#loginModal', 'closeAuthModal()'),
+                ('showRegister()', '#registerModal', 'closeAuthModal()'),
+                ('showForgotPassword()', '#forgotPwdModal', 'closeForgotPwdModal()'),
+            ):
+                with self.subTest(theme=theme, modal=modal):
+                    page.goto(self.live_server_url + '/')
+                    page.wait_for_function('window._bnusparksReady === true')
+                    page.wait_for_function('() => document.querySelector("#guestCatalogStack")?.innerText.includes("HOME101")')
+                    page.evaluate('(theme) => document.documentElement.dataset.bnuTheme = theme', theme)
+                    page.evaluate('showLoginModal()')
+                    page.evaluate(action)
+                    page.wait_for_selector(modal, state='visible')
+                    geometry = page.evaluate('''selector => {
+                      const modal = document.querySelector(selector);
+                      const card = modal.querySelector('.modal-card');
+                      const bounds = card.getBoundingClientRect();
+                      const controls = [...modal.querySelectorAll('.mf-email-wrap, .mf-ident-row, .mf-ident-row select')]
+                        .filter(el => el.getClientRects().length).map(el => {
+                          const rect = el.getBoundingClientRect();
+                          return {left: rect.left, right: rect.right, scroll: el.scrollWidth, width: el.clientWidth};
+                        });
+                      return {scroll: document.documentElement.scrollWidth, width: innerWidth,
+                        left: bounds.left, right: bounds.right, controls};
+                    }''', modal)
+                    self.assertEqual(geometry['scroll'], geometry['width'])
+                    self.assertGreaterEqual(geometry['left'], 0)
+                    self.assertLessEqual(geometry['right'], geometry['width'])
+                    for control in geometry['controls']:
+                        self.assertGreaterEqual(control['left'], geometry['left'])
+                        self.assertLessEqual(control['right'], geometry['right'])
+                        self.assertLessEqual(control['scroll'], control['width'])
+                    page.evaluate(close)
+                    self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), page.evaluate('innerWidth'))
+
+    def test_mobile_summary_and_course_navigation_in_each_theme(self):
+        page = self.page
+        page.add_init_script('sessionStorage.setItem("token", ' + repr(_make_jwt(self.user.id)) + ');')
+        page.goto(self.live_server_url + '/')
+        page.wait_for_function('window._bnusparksReady === true && currentUser')
+        page.wait_for_selector('#homeCourseGrid [data-home-course]')
+        for theme in ('warm', 'cool', 'dark'):
+            page.evaluate('(theme) => document.documentElement.dataset.bnuTheme = theme', theme)
+            geometry = page.evaluate('''() => {
+              const summary = document.querySelector('.home-summary');
+              const parts = [...summary.children].map(el => el.getBoundingClientRect());
+              const campus = document.querySelector('.compact-campus-block').getBoundingClientRect();
+              const shelf = document.querySelector('.home-shelf').getBoundingClientRect();
+              return {scroll:document.documentElement.scrollWidth, width:document.documentElement.clientWidth,
+                summaryScroll:summary.scrollWidth, summaryWidth:summary.clientWidth,
+                overlap:parts.some((a,i) => parts.slice(i+1).some(b => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top)),
+                campusTop:campus.top, shelfTop:shelf.top};
+            }''')
+            self.assertLessEqual(geometry['scroll'], geometry['width'])
+            self.assertLessEqual(geometry['summaryScroll'], geometry['summaryWidth'])
+            self.assertFalse(geometry['overlap'])
+            self.assertLess(geometry['campusTop'], geometry['shelfTop'])
+        page.locator('#homeCourseGrid [data-home-course]').focus()
+        page.keyboard.press('Enter')
+        page.wait_for_selector('#explorerView.active')
+
+    def test_material_ledger_and_carousel_controls(self):
+        page = self.page
+        page.add_init_script('sessionStorage.setItem("token", ' + repr(_make_jwt(self.user.id)) + ');')
+        page.goto(self.live_server_url + '/')
+        page.wait_for_function('window._bnusparksReady === true && currentUser')
+        page.wait_for_selector('#compactRecommendations .home-material')
+        page.wait_for_selector('#compactDiscoveryList .home-material')
+        self.assertEqual(page.locator('#compactRecommendations .home-material .bnu-file-mark').count(), 1)
+        self.assertTrue(page.locator('#compactRecommendations [data-favorite-id]').first.is_visible())
+        self.assertTrue(page.locator('#compactRecommendations [data-download-id]').first.is_visible())
+        self.assertIn('bnu-tone-amber', page.locator('#homeCourseGrid [data-home-course]').first.get_attribute('class'))
+        counter = page.locator('#compactAnnouncement .h8-carousel-counter')
+        before = counter.inner_text()
+        page.locator('#compactAnnouncement [data-carousel-step="1"]').click()
+        self.assertNotEqual(counter.inner_text(), before)
+        self.assertEqual(page.evaluate("bnuFileMarkHtml('report.DOCX').includes('data-type=\"DOC\"')"), True)
+        self.assertEqual(page.evaluate("bnuFileMarkHtml('x\" onmouseover=\"x').includes('onmouseover')"), False)

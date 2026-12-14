@@ -23,6 +23,12 @@
   var _tree = null;
   var _searchTimer = null;
   var _lastSignature = '';
+  var _treeExpanded = new Set();
+  var _treeQuery = '';
+  var _otherCollegesExpanded = false;
+  var _otherCollegesPath = '';
+  var _sidebarCollapsed = false;
+  try { _sidebarCollapsed = localStorage.getItem('bnu_plaza_tree_collapsed') === '1'; } catch (e) {}
 
   function rangeOfNav() {
     return _nav && _nav.course_type === 'major' ? '专业课' : '通识课';
@@ -160,6 +166,7 @@
     }
 
     closeOverlay(true);
+    closeSidebarDrawer();
     _nav = null;
     _requestSeq += 1;
     _active = true;
@@ -223,22 +230,23 @@
     if (!host || host.dataset.plazaShell === '1') return;
     host.dataset.plazaShell = '1';
     host.innerHTML =
-      '<div class="plaza-toolbar">' +
-        '<label class="plaza-search">' + iconSvg('search') +
+      '<div class="plaza-toolbar plaza-tools">' +
+        '<label class="plaza-search local-search">' + iconSvg('search') +
           '<input id="plazaSearchInput" type="search" autocomplete="off" placeholder="搜索资料或课程…" aria-label="搜索当前范围的资料">' +
           '<button type="button" class="plaza-search-filter" id="plazaMobileFilter" aria-label="筛选资料" aria-haspopup="dialog">' + iconSvg('filter') + '<span>筛选</span></button>' +
         '</label>' +
         '<div class="plaza-selects" id="plazaSelects">' +
-          filterPillHtml({ label: '类型', id: 'plazaTypeSelect', aria: '资料类型筛选', value: '全部' }) +
+          '<select id="plazaTypeSelect" aria-label="资料类型筛选" hidden></select>' +
           filterPillHtml({ label: '格式', id: 'plazaFormatSelect', aria: '文件格式筛选', value: '全部' }) +
           filterPillHtml({
             label: '排序', id: 'plazaSortSelect', aria: '排序方式', value: '智能推荐',
             options: '<option value="smart">智能推荐</option><option value="latest">最新上传</option><option value="downloads">下载最多</option><option value="favorites">收藏最多</option>'
           }) +
+          '<button type="button" id="plazaFavoritesOnly" class="plaza-favorites-only" aria-pressed="false">☆ 仅看收藏</button>' +
         '</div>' +
-        '<button type="button" class="plaza-upload" id="plazaUploadBtn" aria-label="上传文件">' + iconSvg('upload') + '<span>上传文件</span></button>' +
       '</div>' +
-      '<div class="plaza-summary"><span id="plazaScopeLabel">当前范围加载中…</span><span id="plazaCount"></span></div>' +
+      '<div class="plaza-subbar"><div class="plaza-subbar-kinds"><div class="plaza-kinds" id="plazaKinds" role="group" aria-label="资料类型"></div></div>' +
+        '<div class="plaza-scope"><span id="plazaScopeLabel"></span><span id="plazaCount" role="status"></span></div></div>' +
       '<div id="plazaEduPeekTop"></div>' +
       '<div class="plaza-filter-chips" id="plazaFilterChips"></div>' +
       '<div class="plaza-grid" id="plazaGrid" aria-live="polite"></div>' +
@@ -261,6 +269,10 @@
       loadMaterials();
     });
 
+    document.getElementById('plazaFavoritesOnly').addEventListener('click', function () {
+      if (!currentUser) { showLoginModal(); return; }
+      _state.favorites = !_state.favorites; _state.page = 1; renderChrome(); loadMaterials();
+    });
     document.getElementById('plazaUploadBtn').addEventListener('click', openUploadEntry);
     document.getElementById('plazaMobileFilter').addEventListener('click', function (event) {
       event.preventDefault();
@@ -292,8 +304,11 @@
         closeGroup(_openGroup.contains(document.activeElement));
       }
     });
-    window.addEventListener('resize', function () { if (_openGroup) closeGroup(); });
-    window.addEventListener('scroll', function () { if (_openGroup) closeGroup(); }, { passive: true });
+    window.addEventListener('resize', function () { if (_openGroup) closeGroup(); if (window.innerWidth >= 1100) closeSidebarDrawer(); });
+    document.addEventListener('scroll', function (event) {
+      var target = event.target;
+      if (_openGroup && !(target instanceof Element && target.closest('.plaza-stack-preview'))) closeGroup();
+    }, { capture: true, passive: true });
     grid.addEventListener('click', function (event) {
       var more = event.target.closest('[data-plaza-group-more]');
       if (more) {
@@ -402,26 +417,11 @@
     });
   }
 
-  function renderBrowseBar(range) {
+  function renderBrowseBar() {
     var host = document.getElementById('plazaBrowseBar');
     if (!host) return;
-    var activeRange = range || rangeOfNav() || '通识课';
-    host.innerHTML = '<div class="plaza-desktop-switches">' + browseSwitcherHtml('plaza', activeRange) + '</div>';
-    var modeGroup = host.querySelector('.browse-switcher[aria-label="资料浏览方式"]');
-    if (modeGroup) {
-      modeGroup.outerHTML = '<button type="button" class="browse-mode-link" data-browse-mode="directory" aria-label="切换到课程目录">' +
-        iconSvg('folder') + '<span>课程目录</span></button>';
-    }
-    if (_nav && _nav.path && _nav.path.length > 1) {
-      var rangeGroup = host.querySelector('.browse-switcher[aria-label="课程范围"]');
-      if (rangeGroup) rangeGroup.remove();
-    }
-    bindBrowseSwitcher(host, {
-      range: switchPlazaRange,
-      mode: function (mode) {
-        if (mode === 'directory') switchToDirectory();
-      }
-    });
+    host.innerHTML = '<button type="button" class="browse-mode-link" data-browse-mode="directory">' + iconSvg('folder') + '<span>课程目录</span></button>';
+    host.querySelector('button').addEventListener('click', function () { switchToDirectory(); });
   }
 
   function switchPlazaRange(range) {
@@ -436,8 +436,17 @@
   function switchToDirectory(skipPreference) {
     saveSession();
     if (!skipPreference && typeof setAppearance === 'function') setAppearance('material_browse_mode', 'directory');
-    var path = _nav && _nav.path.length ? _nav.path.map(function (level) { return level.name; }) : [rangeOfNav()];
-    if (typeof showExplorerPath === 'function') showExplorerPath(path);
+    var nav = _nav;
+    var range = rangeOfNav();
+    var path = nav && nav.path.length ? nav.path.map(function (level) { return level.name; }) : [range];
+    if (nav && !nav.can_expand_tree && nav.course_code && typeof _ensureCourseTreeReady === 'function') {
+      return _ensureCourseTreeReady().then(function () {
+        if (!_active || _nav !== nav) return false;
+        if (getNode(path)) return showExplorerPath(path);
+        return showDirectCourse(range, nav.course_code, nav.name);
+      }, function () { return _active && _nav === nav ? showDirectCourse(range, nav.course_code, nav.name) : false; });
+    }
+    if (typeof showExplorerPath === 'function') return showExplorerPath(path);
   }
 
   function renderChrome() {
@@ -463,6 +472,8 @@
     if (sortSelect && document.activeElement !== sortSelect) sortSelect.value = _state.sort;
     var search = document.getElementById('plazaSearchInput');
     if (search && document.activeElement !== search && search.value !== _state.q) search.value = _state.q;
+    var fav = document.getElementById('plazaFavoritesOnly');
+    if (fav) fav.setAttribute('aria-pressed', String(_state.favorites));
     renderFilterChips();
   }
 
@@ -517,6 +528,25 @@
       }).join('');
       typeSelect.value = typeValue;
       syncSelectPill(typeSelect);
+      var kinds = document.getElementById('plazaKinds');
+      var types = facets.material_types || [];
+      var names = ['全部', '课件', '真题', '笔记', '习题', '汇总'];
+      kinds.innerHTML = names.map(function (name) {
+        var type = types.find(function (entry) { return entry.name === name; });
+        var value = type ? String(type.id) : '';
+        var active = name === '全部' ? !typeValue : value && value === typeValue;
+        return '<button type="button" data-kind-value="' + value + '" aria-pressed="' + !!active + '"' + (name !== '全部' && !type ? ' disabled' : '') + '>' + name + '</button>';
+      }).join('');
+      kinds.querySelectorAll('button').forEach(function (button) {
+        button.addEventListener('click', function () {
+          var nextVal = button.dataset.kindValue || '';
+          kinds.querySelectorAll('button').forEach(function (peer) {
+            peer.setAttribute('aria-pressed', String((peer.dataset.kindValue || '') === nextVal));
+          });
+          typeSelect.value = nextVal;
+          typeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+      });
     }
     if (formatSelect) {
       formatSelect.innerHTML = '<option value="">全部</option>' + (facets.formats || []).map(function (format) {
@@ -655,7 +685,7 @@
     var cards = stack.querySelectorAll('.plaza-stack-cards .plaza-card');
     var narrow = window.innerWidth <= 640;
     var width = Math.min(narrow ? Math.max(150, window.innerWidth * .46) : 260, window.innerWidth - 24);
-    var height = 166;
+    var height = 142;
     var startX = Math.max(12, Math.min(window.innerWidth - width - 12, rect.left + (rect.width - width) / 2));
     var startY = Math.max(12, Math.min(window.innerHeight - height - 12, rect.top + (rect.height - height) / 2));
     var leftSpace = Math.max(0, startX - 24);
@@ -675,25 +705,33 @@
         : nextDown >= nextUp ? 1 : -1;
       slots.push({ vertical: vertical, rank: vertical > 0 ? ++downCount : ++upCount });
     }
-    var upStep = upCount ? Math.min(narrow ? 125 : 140, topSpace / upCount) : 0;
-    var downStep = downCount ? Math.min(narrow ? 125 : 140, bottomSpace / downCount) : 0;
+    var upStep = upCount ? Math.min(narrow ? 118 : 148, topSpace / upCount) : 0;
+    var downStep = downCount ? Math.min(narrow ? 118 : 148, bottomSpace / downCount) : 0;
     var maxDistance = Math.max(upCount * upStep, downCount * downStep);
     var radius = Math.max(180, maxDistance * 1.15);
-    cards.forEach(function (card, index) {
+    var positions = Array.from(cards, function (card, index) {
       var vertical = slots[index].vertical;
       var rank = slots[index].rank;
       var distance = rank * (vertical > 0 ? downStep : upStep);
       var curveOffset = radius - Math.sqrt(Math.max(0, radius * radius - distance * distance));
-      var targetX = startX + horizontal * Math.min(sideSpace, curveOffset);
-      var targetY = startY + vertical * distance;
+      return {
+        card: card, index: index, vertical: vertical, rank: rank,
+        targetX: startX + horizontal * Math.min(sideSpace, curveOffset),
+        targetY: startY + vertical * distance,
+        angle: horizontal * vertical * rank * 4
+      };
+    });
+    positions.sort(function (a, b) { return a.targetY - b.targetY; });
+    positions.forEach(function (position, visualRank) {
+      var card = position.card;
       card.style.setProperty('--fan-left', startX + 'px');
       card.style.setProperty('--fan-top', startY + 'px');
       card.style.setProperty('--fan-width', width + 'px');
-      card.style.setProperty('--fan-dx', (targetX - startX) + 'px');
-      card.style.setProperty('--fan-dy', (targetY - startY) + 'px');
-      card.style.setProperty('--fan-angle', (horizontal * vertical * rank * 4) + 'deg');
-      card.style.setProperty('--fan-delay', (index * 35) + 'ms');
-      card.style.setProperty('--fan-layer', 1004 - rank);
+      card.style.setProperty('--fan-dx', (position.targetX - startX) + 'px');
+      card.style.setProperty('--fan-dy', (position.targetY - startY) + 'px');
+      card.style.setProperty('--fan-angle', position.angle + 'deg');
+      card.style.setProperty('--fan-delay', (position.index * 35) + 'ms');
+      card.style.setProperty('--fan-layer', 1002 + visualRank);
     });
     stack.querySelector('.plaza-stack-preview').inert = false;
     stack.classList.add('is-open');
@@ -702,15 +740,16 @@
 
   function groupHtml(group, index) {
     var first = group.items[0];
-    return '<div class="plaza-stack">' +
+    var previewItems = group.items.slice(0, 6);
+    return '<div class="plaza-stack plaza-group-card">' +
       '<button type="button" class="plaza-stack-trigger" data-plaza-group-open aria-expanded="false" aria-label="展开 ' + esc(first.course_name + ' ' + first.teacher + ' ' + first.material_type) + '，共 ' + group.count + ' 份">' +
         '<span class="plaza-stack-sheet plaza-stack-sheet-back" aria-hidden="true"></span><span class="plaza-stack-sheet plaza-stack-sheet-mid" aria-hidden="true"></span>' +
         '<span class="plaza-stack-front"><span class="pc-course"><span class="pc-course-name">' + esc(first.course_name) + '</span><span class="pc-teacher"> · ' + esc(first.teacher.trim()) + '</span></span>' +
-        '<span class="pc-type">' + esc(first.material_type) + '</span><strong>' + esc(first.material_type) + '资料</strong><span>共 ' + group.count + ' 份</span>' +
+        '<span class="pc-type" data-kind="' + esc(first.material_type) + '">' + esc(first.material_type) + '</span><strong>' + esc(first.material_type) + '资料</strong><span>共 ' + group.count + ' 份</span>' +
         '<span class="plaza-stack-titles">' + group.items.slice(0, 2).map(function (item) { return esc(item.title); }).join('<br>') + '</span></span></button>' +
       '<button type="button" class="plaza-stack-hint" data-plaza-group-more="' + index + '" aria-label="查看 ' + esc(first.course_name + ' ' + first.teacher.trim() + ' ' + first.material_type) + '的全部资料">查看全部 ›</button>' +
       '<div class="plaza-stack-preview" inert><div class="plaza-stack-backdrop" data-plaza-group-close></div>' +
-        '<div class="plaza-stack-cards" aria-label="资料预览">' + group.items.map(function (item, i) { return cardHtml(item, i === 0 ? { index: index, count: group.count } : null); }).join('') + '</div></div></div>';
+        '<div class="plaza-stack-cards" aria-label="资料预览">' + previewItems.map(function (item, i) { return cardHtml(item, i === 0 ? { index: index, count: group.count } : null); }).join('') + '</div></div></div>';
   }
 
   function cardHtml(item, group) {
@@ -722,24 +761,17 @@
       : '<span class="pc-course-name">' + esc(courseName) + '</span>';
     return '<article class="plaza-card" data-id="' + item.id + '" tabindex="0" role="link" aria-label="查看资料：' + esc(item.title) + '">' +
       '<div class="pc-head">' +
-        '<div class="pc-course">' + course + (item.teacher ? '<span class="pc-teacher">' + teacher + '</span>' : '') + '</div>' +
-        '<div class="pc-tags"><span class="pc-type">' + esc(item.material_type || '其他') + '</span>' +
-          (item.format ? '<span class="pc-format">' + esc(item.format.toUpperCase()) + '</span>' : '') +
+        '<div class="pc-course">' + course + (item.course_code ? '<code>' + esc(item.course_code) + '</code>' : '') + (item.teacher ? '<span class="pc-teacher">' + teacher + '</span>' : '') + '</div>' +
+        '<div class="pc-tags"><span class="pc-type kind-label" data-kind="' + esc(item.material_type || '其他') + '">' + esc(item.material_type || '其他') + '</span>' +
           (item.is_pinned ? '<span class="pc-pin">' + iconSvg('pin') + '置顶</span>' : '') +
         '</div>' +
       '</div>' +
-      '<h3 class="pc-title">' + esc(item.title) + '</h3>' +
-      (group ? '<button type="button" class="plaza-stack-more" data-plaza-group-more="' + group.index + '"><span>查看全部 ' + group.count + ' 份</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>' : '') +
+      '<div class="pc-title-row">' + (typeof window.bnuFileMarkHtml === 'function' ? window.bnuFileMarkHtml(item.format || '', 'bnu-file-mark--sm') : '') + '<h3 class="pc-title">' + esc(item.title) + '</h3></div>' +
+      (group ? '<button type="button" class="plaza-stack-more" data-plaza-group-more="' + group.index + '"><span>查看全部 ' + group.count + ' 份</span> ›</button>' : '') +
       (item.description ? '<p class="pc-desc">' + esc(item.description) + '</p>' : '') +
-      '<div class="pc-meta">' + contributorHtml(item) +
-        '<span class="pc-date">' + esc(item.created_at) + '</span>' +
-        '<div class="pc-actions">' +
-          '<button type="button" class="pc-action" data-plaza-download="' + item.id + '" aria-label="下载 ' + esc(item.title) + '">' +
-            FD_ICONS.download + '<span>' + item.download_count + '</span></button>' +
-          '<button type="button" class="pc-action pc-fav' + (favorite ? ' is-on' : '') + '" data-plaza-fav="' + item.id + '" aria-pressed="' + favorite + '" aria-label="' + (favorite ? '取消收藏' : '收藏') + ' ' + esc(item.title) + '">' +
-            (favorite ? FD_ICONS.starFilled : FD_ICONS.star) + '<span>' + item.favorite_count + '</span></button>' +
-        '</div>' +
-      '</div>' +
+      '<div class="pc-meta"><div class="pc-author-meta">' + contributorHtml(item) + '<span class="pc-date">' + esc(item.created_at || '') + '</span></div><div class="pc-actions">' +
+      '<button type="button" class="pc-action" data-plaza-download="' + item.id + '" aria-label="下载 ' + esc(item.title) + '，' + item.download_count + ' 次">' + FD_ICONS.download + '<span>' + item.download_count + '</span></button>' +
+      '<button type="button" class="pc-action pc-fav' + (favorite ? ' is-on' : '') + '" data-plaza-fav="' + item.id + '" aria-pressed="' + !!favorite + '" aria-label="' + (favorite ? '取消收藏' : '收藏') + ' ' + esc(item.title) + '，' + item.favorite_count + ' 次">' + (favorite ? FD_ICONS.starFilled : FD_ICONS.star) + '<span>' + item.favorite_count + '</span></button></div></div>' +
     '</article>';
   }
 
@@ -836,18 +868,133 @@
   }
 
   function renderTreeHost() {
-    var host = document.getElementById('plazaNavCluster') || document.querySelector('#plazaView .plaza-top-row');
-    if (!host) return;
-    var old = host.querySelector('.plaza-tree-btn');
+    var cluster = document.getElementById('plazaNavCluster');
+    var old = document.getElementById('plazaTreeBtn');
     if (old) old.remove();
-    if (!_nav || !_nav.can_expand_tree) return;
+    if (!_nav || !cluster) return;
     var button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'plaza-tree-btn';
-    button.setAttribute('aria-label', '展开下级课程目录');
-    button.innerHTML = iconSvg('layers') + '<span>展开</span>';
-    button.addEventListener('click', openCourseTree);
-    host.appendChild(button);
+    button.type = 'button'; button.className = 'plaza-tree-btn'; button.id = 'plazaTreeBtn';
+    button.setAttribute('aria-label', '展开课程范围');
+    button.innerHTML = iconSvg('layers') + '<span>树形定位</span>';
+    button.addEventListener('click', function () {
+      if (window.innerWidth < 1100) openSidebarDrawer();
+      else { _sidebarCollapsed = false; persistTreeState(); renderSidebar(); renderTreeHost(); }
+    });
+    cluster.appendChild(button);
+    if (_nav.path) _nav.path.forEach(function (level) { _treeExpanded.add(String(level.id)); });
+    renderSidebar();
+  }
+
+  function persistTreeState() {
+    try { localStorage.setItem('bnu_plaza_tree_collapsed', _sidebarCollapsed ? '1' : '0'); } catch (e) {}
+  }
+
+  var _treeCounts = new WeakMap();
+  function treeCount(node) {
+    if (_treeCounts.has(node)) return _treeCounts.get(node);
+    var count = node.children ? node.children.reduce(function (sum, child) { return sum + treeCount(child); }, 0) : (node.courseId ? 1 : 0);
+    _treeCounts.set(node, count); return count;
+  }
+
+  function treeNodesHtml(nodes, depth, query) {
+    return (nodes || []).filter(function (node) { return !node.divider && node.name; }).map(function (node) {
+      var children = node.children || [];
+      var childHtml = (query || _treeExpanded.has(String(node.id))) ? treeNodesHtml(children, depth + 1, query) : '';
+      var matches = !query || node.name.toLocaleLowerCase().indexOf(query) !== -1;
+      if (query && !matches && !childHtml) return '';
+      var expanded = !!query || _treeExpanded.has(String(node.id));
+      var icon = depth === 0 ? cardIconHtml(node) : '';
+      var count = children.length ? treeCount(node) : node.fileCount;
+      var countLabel = children.length ? '下属课程' : '资料';
+      return '<div class="plaza-side-node"><div class="plaza-side-row' + (String(node.id) === String(_state.categoryId) ? ' is-current' : '') + (query && matches ? ' is-match' : '') + '" style="--depth:' + depth + '">' +
+        (children.length ? '<button type="button" class="plaza-side-expand" data-side-expand="' + node.id + '" aria-label="' + (expanded ? '收起' : '展开') + esc(node.name) + '" aria-expanded="' + expanded + '">' + (expanded ? '⌄' : '›') + '</button>' : '<span class="plaza-side-bullet">·</span>') +
+        (icon ? '<span class="plaza-side-icon">' + icon + '</span>' : '') +
+        '<button type="button" class="plaza-side-link" data-side-id="' + node.id + '">' + esc(node.name) + '</button>' +
+        (count != null ? '<span class="plaza-side-count" title="' + countLabel + '数量" aria-label="' + countLabel + ' ' + count + '">' + esc(String(count)) + '</span>' : '') + '</div>' + childHtml + '</div>';
+    }).join('');
+  }
+
+  function renderSidebar() {
+    var host = document.getElementById('plazaSidebar');
+    if (!host || !_nav) return;
+    host.classList.toggle('is-collapsed', _sidebarCollapsed);
+    var range = rangeOfNav();
+    host.innerHTML = '<div class="plaza-side-head"><strong>课程范围</strong><button type="button" data-side-close aria-label="收起课程范围">⌜</button></div>' +
+      '<div class="plaza-side-ranges" role="group" aria-label="课程范围">' + ['通识课', '专业课'].map(function (name) {
+        return '<button type="button" data-browse-range="' + name + '" aria-pressed="' + (range === name) + '">' + name + '</button>';
+      }).join('') + '</div><label class="plaza-side-search"><input type="search" aria-label="查找学院、专业或课程" placeholder="查找学院、专业或课程" value="' + esc(_treeQuery) + '"></label><div class="plaza-side-list"></div>';
+    host.querySelector('[data-side-close]').addEventListener('click', function () {
+      if (window.innerWidth < 1100) closeSidebarDrawer(true);
+      else { _sidebarCollapsed = true; persistTreeState(); renderSidebar(); renderTreeHost(); }
+    });
+    host.querySelectorAll('[data-browse-range]').forEach(function (button) { button.addEventListener('click', function () {
+      _treeQuery = ''; closeSidebarDrawer(); switchPlazaRange(button.dataset.browseRange);
+    }); });
+    var input = host.querySelector('input');
+    function paint() {
+      var root = courseTree && courseTree[range];
+      var list = host.querySelector('.plaza-side-list');
+      if (!root) { list.innerHTML = '<p class="plaza-side-empty">课程目录加载中…</p>'; return; }
+      var nodes = (root.children || []).filter(function (node) { return !node.divider && node.name; });
+      var query = _treeQuery.toLocaleLowerCase();
+      var college = currentUser && currentUser.identity_college;
+      if (range !== '专业课' || !college || query) { list.innerHTML = treeNodesHtml(nodes, 0, query); return; }
+      var own = nodes.filter(function (node) { return node.name === college; });
+      var others = nodes.filter(function (node) { return node.name !== college; });
+      if (!own.length || !others.length) { list.innerHTML = treeNodesHtml(nodes, 0, ''); return; }
+      var path = (_nav.path || []).map(function (level) { return String(level.id); });
+      var pathKey = path.join('/');
+      if (pathKey !== _otherCollegesPath) {
+        _otherCollegesPath = pathKey;
+        if (others.some(function (node) { return path.indexOf(String(node.id)) !== -1; })) _otherCollegesExpanded = true;
+      }
+      list.innerHTML = treeNodesHtml(own, 0, '') + (others.length
+        ? '<button type="button" class="plaza-side-other" data-side-other-toggle aria-expanded="' + _otherCollegesExpanded + '"><span>' + (_otherCollegesExpanded ? '⌄' : '›') + '　其他学院</span><span class="plaza-side-count">' + others.length + ' 个学院</span></button>' +
+          (_otherCollegesExpanded ? treeNodesHtml(others, 0, '') : '') : '');
+    }
+    input.addEventListener('input', function () { _treeQuery = input.value.trim(); paint(); });
+    host.querySelector('.plaza-side-list').addEventListener('click', function (event) {
+      var other = event.target.closest('[data-side-other-toggle]');
+      if (other) { _otherCollegesExpanded = !_otherCollegesExpanded; paint(); host.querySelector('[data-side-other-toggle]').focus(); return; }
+      var expand = event.target.closest('[data-side-expand]');
+      if (expand) { var id = expand.dataset.sideExpand; if (_treeExpanded.has(id)) _treeExpanded.delete(id); else _treeExpanded.add(id); paint(); var updated = host.querySelector('[data-side-expand="' + id + '"]'); if (updated) updated.focus(); return; }
+      var link = event.target.closest('[data-side-id]');
+      if (link) { closeSidebarDrawer(); navigateCategory(parseInt(link.dataset.sideId, 10)); }
+    });
+    if (courseTree && courseTree[range]) paint();
+    else _ensureCourseTreeReady().then(function () { if (_active && _nav && rangeOfNav() === range && host.isConnected && host.querySelector('.plaza-side-list')) paint(); }).catch(function () {
+      var list = host.querySelector('.plaza-side-list'); if (list) list.textContent = '课程目录加载失败，请稍后重试';
+    });
+    document.getElementById('plazaView').classList.toggle('plaza-tree-collapsed', _sidebarCollapsed);
+  }
+
+  function openSidebarDrawer() {
+    var host = document.getElementById('plazaSidebar');
+    if (!host || host.classList.contains('is-drawer-open')) return;
+    host.classList.add('is-drawer-open');
+    host.setAttribute('role', 'dialog'); host.setAttribute('aria-modal', 'true');
+    var backdrop = document.createElement('button'); backdrop.type = 'button'; backdrop.className = 'plaza-side-backdrop';
+    backdrop.setAttribute('aria-label', '关闭课程范围'); backdrop.addEventListener('click', function () { closeSidebarDrawer(true); });
+    host.before(backdrop); host.querySelector('input').focus();
+    document.addEventListener('keydown', sidebarEscape);
+  }
+  function sidebarEscape(event) {
+    if (event.key === 'Escape') { event.preventDefault(); closeSidebarDrawer(true); return; }
+    if (event.key !== 'Tab') return;
+    var host = document.getElementById('plazaSidebar');
+    var controls = host ? Array.from(host.querySelectorAll('button:not([disabled]), input:not([disabled])')) : [];
+    if (!controls.length) return;
+    var first = controls[0], last = controls[controls.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  }
+  function closeSidebarDrawer(restoreFocus) {
+    var host = document.getElementById('plazaSidebar');
+    if (host) { host.classList.remove('is-drawer-open'); host.removeAttribute('role'); host.removeAttribute('aria-modal'); }
+    var backdrop = document.querySelector('.plaza-side-backdrop'); if (backdrop) backdrop.remove();
+    document.removeEventListener('keydown', sidebarEscape);
+    var button = document.getElementById('plazaTreeBtn');
+    if (restoreFocus === true && button) button.focus();
   }
 
   function navigateCategory(categoryId, replace) {
@@ -888,6 +1035,7 @@
       }
       button.classList.toggle('is-on', !!data.favorited);
       button.setAttribute('aria-pressed', data.favorited ? 'true' : 'false');
+      if (item) button.setAttribute('aria-label', (data.favorited ? '取消收藏 ' : '收藏 ') + item.title + '，' + item.favorite_count + ' 次');
       button.innerHTML = (data.favorited ? FD_ICONS.starFilled : FD_ICONS.star) +
         '<span>' + (item ? item.favorite_count : '') + '</span>';
       if (_state.favorites) loadMaterials();
@@ -1043,22 +1191,26 @@
           block: true, label: '排序', id: 'plazaSheetSort', aria: '排序方式', value: '智能推荐',
           options: '<option value="smart">智能推荐</option><option value="latest">最新上传</option><option value="downloads">下载最多</option><option value="favorites">收藏最多</option>'
         }) +
-      '</div>' +
+      '<label class="plaza-sheet-favorites"><input type="checkbox" id="plazaSheetFavorites"> 仅看收藏</label></div>' +
       '<div class="plaza-overlay-foot"><button type="button" class="plaza-secondary" data-sheet-reset>重置</button>' +
       '<button type="button" class="plaza-primary" data-sheet-apply>应用筛选</button></div>';
     openOverlay('sheet', body, { onMount: function (overlay) {
       var type = overlay.querySelector('#plazaSheetType');
       var format = overlay.querySelector('#plazaSheetFormat');
       var sort = overlay.querySelector('#plazaSheetSort');
+      var favorites = overlay.querySelector('#plazaSheetFavorites');
+      favorites.checked = _state.favorites;
       type.value = _state.materialType || '';
       format.value = _state.format || '';
       sort.value = _state.sort;
       [type, format, sort].forEach(syncSelectPill);
       overlay.querySelector('[data-sheet-reset]').addEventListener('click', function () {
-        type.value = ''; format.value = ''; sort.value = 'smart';
+        type.value = ''; format.value = ''; sort.value = 'smart'; favorites.checked = false;
         [type, format, sort].forEach(syncSelectPill);
       });
       overlay.querySelector('[data-sheet-apply]').addEventListener('click', function () {
+        if (favorites.checked && !currentUser) { closeOverlay(true); showLoginModal(); return; }
+        _state.favorites = favorites.checked;
         _state.materialType = type.value ? parseInt(type.value, 10) : null;
         _state.format = format.value || '';
         _state.sort = sort.value;
@@ -1110,6 +1262,12 @@
     }
   }
 
+  document.addEventListener('bnuviewchange', function (event) {
+    if (event.detail && event.detail.view === 'plaza') return;
+    _active = false; _requestSeq += 1; _navRequestSeq += 1;
+    closeSidebarDrawer(); closeGroup();
+  });
+
   window.addEventListener('bnuauthchange', function () {
     var view = document.getElementById('plazaView');
     if (!_active || !view || !view.classList.contains('active')) return;
@@ -1118,7 +1276,11 @@
       _state.page = 1;
       renderChrome();
     }
-    loadMaterials();
+    show({ categoryId: _state.categoryId, keepFilters: true, replace: true });
+  });
+
+  window.addEventListener('bnucoursetreechange', function () {
+    if (_active && _nav) renderSidebar();
   });
 
   window.BnuPlaza = {

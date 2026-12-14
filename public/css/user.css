@@ -332,39 +332,42 @@
 .profile-edit-overlay {
   position: fixed;
   inset: 0;
-  background: oklch(0 0 0 / 0.3);
+  background: var(--veil);
   display: flex; align-items: center; justify-content: center;
   z-index: 1000;
 }
 .profile-edit-dialog {
-  background: #fff;
+  background: var(--overlay);
+  color: var(--body);
+  border: 1px solid var(--line);
   border-radius: var(--radius-md);
   padding: var(--space-lg);
   min-width: 320px;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--float);
 }
 .profile-edit-dialog h3 {
   margin: 0 0 var(--space-md);
   font-size: 1.1rem;
+  color: var(--heading);
 }
 .pe-actions {
   display: flex; gap: var(--space-sm);
   margin-top: var(--space-md);
 }
 .pe-actions .mf-btn-secondary {
-  background: var(--bg);
-  color: var(--ink);
-  border: 1px solid var(--border);
+  background: var(--muted);
+  color: var(--body);
+  border: 1px solid var(--line);
 }
 .pe-actions .mf-btn-secondary:hover {
-  background: var(--border-light);
+  background: var(--line);
 }
 
 /* ── 通知抽屉（v=164：层次感 + 边界感知） ── */
 .notif-drawer-overlay {
   position: fixed;
   inset: 0;
-  background: oklch(0 0 0 / 0.35);
+  background: oklch(from var(--veil) l c h / calc(alpha * 0.85));
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
   z-index: 999;
@@ -379,7 +382,7 @@
   top: 0; right: 0;
   width: 380px; max-width: 90vw;
   height: 100vh;
-  background: #fff;
+  background: var(--sheet); color: var(--ink);
   /* 圆角左缘 + 分层阴影 + 品牌发丝线：强化页面与抽屉的边界 */
   border-radius: var(--radius-lg) 0 0 var(--radius-lg);
   box-shadow: -12px 0 32px oklch(0.45 0.01 55 / 0.14), -1px 0 0 oklch(from var(--primary) l c h / 0.10);
@@ -394,7 +397,7 @@
 .notif-drawer-header {
   display: flex; align-items: center; justify-content: space-between;
   padding: var(--space-md) var(--space-lg);
-  border-bottom: 1px solid var(--border-light);
+  border-bottom: 1px solid var(--line);
 }
 .notif-drawer-header h3 {
   margin: 0;
@@ -530,7 +533,7 @@
   border-radius: var(--radius); cursor: pointer; transition: background 0.15s;
   display: inline-flex; align-items: center; gap: 5px;
 }
-.notif-mark-btn:hover { background: var(--primary); color: white; }
+.notif-mark-btn:hover { background: var(--action-bg); color: var(--action-fg); }
 .notif-btn-ico { display: inline-flex; }
 .notif-btn-ico svg { width: 13px; height: 13px; }
 /* v=164：抽屉底部跳转按钮（查看全部N条 / 进入通知中心） */
@@ -736,8 +739,8 @@
 .ppc-save-btn {
   margin-top: var(--space-sm);
   padding: 8px 24px;
-  background: var(--primary);
-  color: #fff;
+  background: var(--action-bg);
+  color: var(--action-fg);
   border: none;
   border-radius: var(--radius-sm);
   font-size: 0.85rem;
@@ -746,7 +749,7 @@
   transition: background 0.15s;
 }
 
-.ppc-save-btn:hover { background: var(--primary-dark); }
+.ppc-save-btn:hover { background: var(--action-bg-hover); color: var(--action-fg-hover); }
 
 .ppc-bio-text {
   font-size: 0.88rem;
@@ -976,15 +979,15 @@
 }
 
 .leaderboard-pagination button:hover {
-  border-color: var(--primary-light);
-  background: var(--primary-surface);
-  color: var(--primary);
+  border-color: var(--edge);
+  background: var(--navy-surface);
+  color: var(--link);
 }
 
 .leaderboard-pagination button.active {
-  background: var(--primary);
-  color: #fff;
-  border-color: var(--primary);
+  background: var(--action-bg);
+  color: var(--action-fg);
+  border-color: var(--action-bg);
 }
 
 .leaderboard-pagination button:disabled {
@@ -1080,7 +1083,8 @@
 }
 .up-meta-item .upi-ico svg { width: 13px; height: 13px; }
 
-.up-actions {
+/* 公开主页的操作行；上传工作台另有同名 class（upload.css 的 #uploadView .up-actions），按视图根分开。 */
+#userPublicView .up-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -1286,7 +1290,7 @@
   gap: 10px;
   padding: 14px 48px;
   background: var(--home-upload);
-  color: #fff;
+  color: var(--on-navy);
   border: none;
   border-radius: var(--radius-full);
   font-size: 1.05rem;
@@ -1397,6 +1401,14 @@
    ═══════════════════════════════════════════════════════════════ */
 
 /* ── 分段胶囊 tab（去 emoji，账册式灰线分隔） ── */
+.my-records-page { max-width: var(--content-width); margin: 0 auto; padding: 0 clamp(16px, 2.4vw, 36px) 24px; box-sizing: border-box; }
+.my-records-page > header { margin-bottom: 24px; padding-bottom: var(--space-lg); border-bottom: 1px solid var(--line); }
+.my-records-page > header h1 { margin: 0; color: var(--ink); font: 700 clamp(1.6rem, 3vw, 2rem)/1.3 var(--serif); }
+.my-records-page .pc-list { margin-top: 0; background: var(--sheet); border-color: var(--line); }
+@media (max-width: 700px) {
+  .my-records-page > header { margin-bottom: 18px; }
+  .my-records-page .mu-tabs { gap: 6px; margin-bottom: 16px; }
+}
 .mu-tabs {
   display: flex; gap: 6px; margin-bottom: 18px; flex-wrap: wrap;
   border-bottom: 1px solid var(--border-light);
@@ -1568,13 +1580,13 @@
   margin-top: 6px;
   padding: 4px 12px;
   font-size: 0.78rem;
-  background: var(--accent);
-  color: white;
+  background: var(--copper);
+  color: var(--on-copper);
   border: none;
   border-radius: var(--radius);
   cursor: pointer;
 }
-.reupload-btn:hover { background: var(--accent-hover); transform: translateY(-1px); }
+.reupload-btn:hover { background: var(--copper-hover); color: var(--on-copper); transform: translateY(-1px); }
 .delete-rejected-btn {
   background: var(--danger-light);
   color: var(--danger);
@@ -1833,11 +1845,6 @@
 }
 
 /* 暗色主题表面兜底：避免历史浅色状态块在深色页面中形成高亮闪烁。 */
-html[data-bnu-theme="dark"] .profile-edit-dialog,
-html[data-bnu-theme="dark"] .notif-drawer {
-  background: var(--raised);
-  color: var(--ink);
-}
 html[data-bnu-theme="dark"] .notif-full-item-unread,
 html[data-bnu-theme="dark"] .notif-item-unread {
   background: var(--primary-surface);
@@ -1865,9 +1872,10 @@ html[data-bnu-theme="dark"] .review-badge-rejected {
   color: var(--danger);
 }
 
-html[data-bnu-theme="dark"] .lb-row.top-1 { background: var(--star-light); }
-html[data-bnu-theme="dark"] .lb-row.top-2 { background: var(--primary-surface); }
-html[data-bnu-theme="dark"] .lb-row.top-3 { background: var(--accent-light); }
+html[data-bnu-theme="dark"] .lb-row:is(.top-1, .top-2, .top-3) { background: var(--sheet); }
+html[data-bnu-theme="dark"] .lb-row.top-1 { box-shadow: inset 3px 0 0 var(--star-border); }
+html[data-bnu-theme="dark"] .lb-row.top-2 { box-shadow: inset 3px 0 0 var(--line); }
+html[data-bnu-theme="dark"] .lb-row.top-3 { box-shadow: inset 3px 0 0 var(--accent); }
 html[data-bnu-theme="dark"] .lb-rank-seal.top-1 {
   color: var(--star);
   border-color: var(--star-border);
@@ -1904,4 +1912,197 @@ html[data-bnu-theme="dark"] .delete-rejected-btn:hover {
 html[data-bnu-theme="dark"] .reupload-info {
   background: var(--accent-light);
   border-color: oklch(from var(--accent) l c h / 0.3);
+}
+
+/* 个人资料、通知与榜单的纸面布局。 */
+#profileView .profile-section-title {
+  margin: 0 0 20px; padding-bottom: 16px; border-bottom: 1px solid var(--line);
+  color: var(--heading); font: 700 26px/1.3 var(--serif);
+}
+#profileView .profile-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+#profileView .profile-card, #profileView .profile-public-card, #profileView .user-stat-card {
+  background: var(--sheet); border: 1px solid var(--line); box-shadow: none;
+}
+#profileView .profile-card, #profileView .profile-public-card { margin: 0 0 var(--space-xl); min-width: 0; }
+#profileView .profile-info, #profileView .profile-value { min-width: 0; overflow-wrap: anywhere; }
+#profileView .profile-public-card .ppc-title { font: 600 1.1rem/1.4 var(--serif); color: var(--heading); }
+#profileView .user-stat-card .usc-value { color: var(--heading); font-family: var(--serif); }
+#notifView .notif-full-head { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+#notifView .notif-page-title { margin: 0; color: var(--heading); font: 700 26px/1.3 var(--serif); }
+#notifView .notif-full-item { background: var(--sheet); border: 1px solid var(--line); }
+#notifView .notif-full-item-unread { background: var(--navy-surface); }
+#rankingsView .rankings-header { border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+#rankingsView .rankings-item, #leaderboardView .lb-list { background: var(--sheet); border-color: var(--line); }
+@media (max-width: 767px) {
+  #profileView .profile-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  #profileView .user-stats-row { gap: 8px; }
+  #profileView .user-stat-card { min-width: 0; padding: 12px 6px; }
+  #profileView .profile-row { flex-wrap: wrap; }
+  #notifView .notif-full-item { margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #profileView *, #notifView *, #rankingsView *, #leaderboardView * { transition-duration: 0s !important; animation-duration: 0s !important; }
+}
+
+/* R3: 个人资料和排行榜纸面账册。 */
+#profileView .profile-page-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:20px; }
+#profileView .profile-section-title { margin:0; padding:0; border:0; font-weight:400; }
+#profileView .profile-public-link { border:1px solid var(--line); background:var(--sheet); color:var(--link); border-radius:5px; padding:9px 12px; cursor:pointer; }
+#profileView .user-stats-row { gap:0; background:var(--sheet); border:1px solid var(--line); border-radius:var(--radius-md); padding:20px 0; }
+#profileView .user-stat-card { border:0; border-radius:0; padding:4px 8px; background:transparent; }
+#profileView .user-stat-card + .user-stat-card { border-left:1px solid var(--line); }
+#profileView .user-stat-card .usc-value { font:400 36px/1.1 var(--serif); font-variant-numeric:tabular-nums; }
+#profileView .usc-label { display:flex; align-items:center; justify-content:center; gap:6px; }
+#profileView .usc-label .ui-icon { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.6; }
+#profileView .profile-layout { grid-template-columns:minmax(0,1.8fr) minmax(0,1fr); gap:20px; align-items:stretch; margin-bottom:var(--space-xl); }
+#profileView .profile-layout > :is(.profile-card, .profile-public-card) { margin:0; height:100%; }
+#profileView .profile-card { display:grid; grid-template-columns:80px minmax(0,1fr); grid-template-rows:auto 1fr; align-items:start; gap:16px; }
+#profileView .profile-card-title { grid-column:1/-1; margin:0; font:600 20px/1.4 var(--serif); color:var(--heading); }
+#profileView .profile-info { gap:0; height:100%; }
+#profileView .profile-row, #profileView .dm-toggle-row { border-top:1px solid var(--line); padding:11px 0; min-height:48px; }
+#profileView .profile-actions { margin-top:auto; padding-top:12px; border-top:1px solid var(--line); }
+#profileView .profile-edit-btn, #profileView .profile-action-btn { background:transparent; border:0; color:var(--link); box-shadow:none; }
+#profileView .profile-public-card { min-width:0; display:flex; flex-direction:column; }
+#profileView .profile-public-card .ppc-save-btn { margin-top:auto; align-self:flex-start; }
+#rankingsView .ranking-paper, #leaderboardView .lb-list { background:var(--sheet); border:1px solid var(--line); border-radius:var(--radius-md); overflow:hidden; box-shadow:none; }
+#rankingsView .ranking-paper .rankings-item { margin:0; border:0; border-radius:0; border-bottom:1px solid var(--line); background:transparent; }
+#rankingsView .ranking-paper .rankings-item:last-child { border-bottom:0; }
+#rankingsView .ri-rank, #leaderboardView .lb-rank-seal { width:30px; height:38px; display:inline-flex; align-items:center; justify-content:center; border:0; border-radius:0; color:var(--subtle); background:transparent; font:600 17px/1 var(--serif); }
+#rankingsView .ri-rank:is(.top-1,.top-2,.top-3), #leaderboardView .lb-rank-seal:is(.top-1,.top-2,.top-3) { clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%); padding-bottom:5px; }
+#rankingsView .ri-rank.top-1, #leaderboardView .lb-rank-seal.top-1 { background:var(--copper); color:var(--sheet); }
+#rankingsView .ri-rank.top-2, #leaderboardView .lb-rank-seal.top-2 { background:var(--heading); color:var(--sheet); }
+#rankingsView .ri-rank.top-3, #leaderboardView .lb-rank-seal.top-3 { background:var(--ochre); color:var(--ochre-ink); }
+#leaderboardView .lb-row:is(.top-1,.top-2,.top-3) { background:transparent; }
+#rankingsView .ri-stat, #leaderboardView .lb-count { font-family:var(--serif); font-size:1.4rem; font-variant-numeric:tabular-nums; color:var(--heading); }
+#leaderboardView .about-page { padding-top:0; }
+#leaderboardView .about-header { margin-bottom:10px; padding-bottom:0; border-bottom:0; }
+#leaderboardView .about-subtitle { margin-bottom:0; }
+#leaderboardView .leaderboard-tabs { gap:24px; border-bottom:1px solid var(--line); flex-wrap:nowrap; overflow-x:auto; margin-bottom:20px; }
+#leaderboardView .leaderboard-tabs .lb-tab { flex:none; border:0; border-bottom:3px solid transparent; border-radius:0; background:transparent; padding:10px 0; }
+#leaderboardView .leaderboard-tabs .lb-tab.active { color:var(--heading); border-bottom-color:var(--copper); }
+@media (max-width:640px) {
+  #leaderboardView .leaderboard-tabs { gap:14px; }
+  #leaderboardView .leaderboard-tabs .lb-tab { font-size:0.8rem; gap:4px; }
+}
+@media (max-width:767px) {
+  #profileView .profile-layout { grid-template-columns:minmax(0,1fr); gap:16px; }
+  #profileView .profile-layout > :is(.profile-card, .profile-public-card) { height:auto; }
+  #profileView .user-stats-row { gap:0; }
+  #profileView .user-stat-card .usc-value { font-size:28px; }
+  #profileView .profile-card { grid-template-columns:minmax(0,1fr); }
+  #profileView .profile-row { flex-wrap:wrap; }
+  #rankingsView .ri-stat { font-size:1rem; }
+}
+#rankingsView .ri-stat { display:flex; flex-direction:column; align-items:flex-end; line-height:1.2; }
+#rankingsView .ri-stat b { font:400 25px/1.1 var(--serif); }
+#rankingsView .ri-stat small { color:var(--subtle); font:400 12px/1.5 var(--sans); }
+#rankingsView .rankings-mode-tabs button.is-active::after { height:3px; background:var(--copper); }
+#leaderboardView button.lb-user-cell { border:0; background:transparent; text-align:left; padding:0; color:inherit; cursor:pointer; }
+#leaderboardView button.lb-user-cell:focus-visible, #profileView .profile-public-link:focus-visible { outline:2px solid var(--focus); outline-offset:3px; }
+.pc-item .bnu-file-mark { flex:none; }
+
+/* 阅读栏目、榜单与个人档案：用连续的纸面和细线组织内容。 */
+#aboutView .about-page { padding-top: 24px; }
+#aboutView .about-header { margin-bottom: 0; padding-bottom: 8px; border-bottom: 0; }
+#aboutView .about-content { max-width: 960px; }
+#aboutView .about-tabs, .my-records-page .mu-tabs {
+  display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 28px;
+  padding: 0; margin: 0; border-bottom: 1px solid var(--line);
+}
+#aboutView .about-tab, .my-records-page .mu-tab {
+  flex: none; position: relative; min-height: 48px; padding: 10px 0;
+  border: 0; border-bottom: 3px solid transparent; border-radius: 0;
+  background: transparent; box-shadow: none; color: var(--subtle); white-space: nowrap;
+}
+#aboutView .about-tab:hover, .my-records-page .mu-tab:hover { color: var(--link); background: transparent; }
+#aboutView .about-tab.active, .my-records-page .mu-tab.active {
+  color: var(--heading); background: transparent; border-bottom-color: var(--copper); box-shadow: none; font-weight: 600;
+}
+#aboutView #aboutSectionContent { display: block; }
+#aboutView .about-folio { padding: 20px 0 10px; border-bottom: 0; }
+#aboutView .about-folio p { margin: 0 0 8px; color: var(--subtle); font-size: .72rem; letter-spacing: .1em; }
+#aboutView .about-folio h2 { margin: 0; color: var(--heading); font: 400 clamp(1.5rem, 3vw, 2rem)/1.3 var(--serif); }
+#aboutView .about-reading { max-width: 780px; }
+#aboutView .about-section {
+  display: grid; grid-template-columns: minmax(120px, 180px) minmax(0, 1fr); gap: 24px;
+  margin: 0; padding: 18px 0; border: 0; border-bottom: 0;
+  border-radius: 0; background: transparent; box-shadow: none;
+}
+#aboutView .about-section h3 { margin: 0; color: var(--heading); font: 600 1rem/1.7 var(--serif); }
+#aboutView .about-section h3 span { color: var(--copper); font: italic .85rem var(--serif); margin-right: 10px; }
+#aboutView .about-section p { margin: 0; font-size: .95rem; line-height: 1.9; overflow-wrap: anywhere; }
+#aboutView .about-section a { text-decoration: underline; text-underline-offset: 3px; }
+
+#rankingsView .about-page { padding-top: 0; }
+#rankingsView .rankings-header { margin-bottom: 0; padding-bottom: 14px; }
+#rankingsView .rankings-content, #recentAllView .rankings-content { padding-top: 0; }
+:is(#rankingsView, #recentAllView) .filter-bar {
+  flex-wrap: nowrap; overflow-x: auto; gap: 22px; margin: 0 0 16px;
+  padding: 0; border-bottom: 1px solid var(--line);
+}
+:is(#rankingsView, #recentAllView) .filter-bar .fb-pill {
+  flex: none; min-height: 46px; padding: 9px 0; border: 0; border-bottom: 3px solid transparent;
+  border-radius: 0; background: transparent; color: var(--subtle); box-shadow: none;
+}
+:is(#rankingsView, #recentAllView) .filter-bar .fb-pill:hover { background: transparent; color: var(--link); }
+:is(#rankingsView, #recentAllView) .filter-bar .fb-pill.fb-active {
+  background: transparent; color: var(--heading); border-bottom-color: var(--copper); font-weight: 600;
+}
+:is(#rankingsView, #leaderboardView) :is(.ranking-paper, .lb-list) {
+  width: 100%; max-width: none; background: transparent; border: 0; border-top: 0; border-radius: 0;
+}
+#rankingsView .ranking-paper .rankings-item, #leaderboardView .lb-row {
+  gap: 16px; padding: 14px 16px; border-bottom: 1px solid color-mix(in oklab, var(--line) 48%, transparent); background: transparent;
+}
+#rankingsView .ri-extra { color: var(--subtle); font-size: 13px; white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+@media (max-width: 767px) { #rankingsView .ri-extra { display: none; } }
+#rankingsView .ranking-paper .rankings-item:last-child, #leaderboardView .lb-row:last-child { border-bottom: 1px solid color-mix(in oklab, var(--line) 48%, transparent); }
+#rankingsView .ranking-paper .rankings-item:hover, #leaderboardView .lb-row:hover { background: var(--navy-surface); }
+
+.my-records-page > header { margin-bottom: 0; }
+.my-records-page .mu-tabs { margin-bottom: 0; }
+:is(.my-records-page, #userPublicView) .pc-list {
+  background: transparent; border: 0; border-top: 1px solid color-mix(in oklab, var(--line) 48%, transparent); border-radius: 0; overflow: visible;
+}
+.my-records-page .mu-tabs + .pc-list { border-top: 0; }
+:is(.my-records-page, #userPublicView) .pc-item { border-bottom: 1px solid color-mix(in oklab, var(--line) 48%, transparent); }
+.my-records-page .pc-empty { padding: 42px 16px; border-bottom: 1px solid color-mix(in oklab, var(--line) 48%, transparent); }
+.my-records-page .pc-empty-cta, .my-records-page .reupload-btn, .my-records-page .delete-rejected-btn { border-radius: 4px; }
+.my-records-page .reupload-info { border-radius: 4px; box-shadow: none; }
+#myUploadsView .review-badge { border-radius: 4px; }
+
+#userPublicView .up-card {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 240px); gap: 28px;
+  max-width: 980px; margin-bottom: 28px; padding: 24px 0;
+  background: transparent; border: 0; border-top: 2px solid var(--heading); border-bottom: 1px solid color-mix(in oklab, var(--line) 48%, transparent); border-radius: 0;
+}
+#userPublicView .up-btn { border-radius: 4px; background: transparent; }
+#userPublicView .up-stats { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; border: 0; }
+#userPublicView .up-stat { display: flex; flex-direction: row; justify-content: space-between; gap: 18px; padding: 9px 0; border: 0; border-bottom: 1px solid color-mix(in oklab, var(--line) 48%, transparent); }
+#userPublicView .up-stat-label { order: -1; }
+#userPublicView .up-stat-num { font: 400 1.3rem/1.2 var(--serif); font-variant-numeric: tabular-nums; }
+#userPublicView .user-public-files { max-width: 980px; }
+
+#profileView :is(.profile-card, .profile-public-card, .user-stats-row) { border-radius: 4px; background: transparent; box-shadow: none; }
+#notifView .notif-full-group-list { gap: 0; border-top: 0; }
+#notifView .notif-full-item { border: 0; border-bottom: 1px solid color-mix(in oklab, var(--line) 48%, transparent); border-radius: 0; background: transparent; box-shadow: none; }
+#notifView .notif-full-item-unread { background: var(--navy-surface); }
+#notifView .notif-full-item:hover { transform: none; box-shadow: inset 3px 0 0 var(--link); }
+#qaComposeView .qa-l1-chip { border-radius: 4px; }
+#qaComposeView .qa-compose-card { border-radius: 4px; box-shadow: none; }
+:is(#aboutView, #rankingsView, #recentAllView, #myUploadsView, #myFavoritesView, #userPublicView) :is(button, a):focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 3px;
+}
+@media (max-width: 700px) {
+  #aboutView .about-tabs, .my-records-page .mu-tabs { gap: 20px; }
+  #aboutView .about-section { grid-template-columns: 1fr; gap: 6px; padding: 18px 0; }
+  #userPublicView .up-card { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  #userPublicView .up-stats { flex-direction: row; flex-wrap: wrap; gap: 8px 20px; }
+  #userPublicView .up-stat { flex: 1 1 90px; gap: 8px; }
+  .my-records-page .pc-item { position: relative; flex-wrap: wrap; align-items: flex-start; }
+  .my-records-page .pc-item-body { flex: 1 1 calc(100% - 60px); }
+  .my-records-page .pc-item-side { margin-left: 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(#aboutView, #recentAllView, #myUploadsView, #myDownloadsView, #myFavoritesView, #userPublicView) * { transition-duration: 0s !important; animation-duration: 0s !important; }
 }

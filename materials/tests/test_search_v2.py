@@ -76,6 +76,14 @@ class SearchV2Base(BnuTestCase):
 class SearchV2ContractTest(SearchV2Base):
     """版本分发、参数校验与 v1 兼容。"""
 
+    def test_course_teachers_only_include_approved_materials(self):
+        course = self.make_course("TEACH100", "教师来源课", self.college)
+        self.make_tree(["专业课", "搜索学院", "专业一", course.name], course=course)
+        self.make_material(course, "公开资料", teacher="公开教师")
+        self.make_material(course, "待审资料", teacher="待审教师", review_status="pending")
+        data = self.client.get("/api/search/", {"v": 2, "type": "course", "q": "教师来源"}).json()["data"]
+        self.assertEqual(data["items"][0]["teachers"], ["公开教师"])
+
     def test_v1_structure_unchanged_for_upload_picker(self):
         """无 v 参数：旧结构 {courses, materials}（上传选课与旧测试依赖）。"""
         course = self.make_course("V1C100", "版本兼容课", self.college)
@@ -523,6 +531,7 @@ class SearchV2QaTest(SearchV2Base):
         by_id = {i["id"]: i for i in data["items"]}
         self.assertEqual(by_id[q.id]["hit"], "answer")
         self.assertIsNotNone(by_id[q.id]["answer_id"])
+        self.assertEqual(by_id[q.id]["answer_count"], 1)
 
     def test_plain_text_confirmation_before_count(self):
         """仅 HTML 标签/属性命中的记录不进入计数。"""

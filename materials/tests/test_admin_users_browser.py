@@ -75,6 +75,7 @@ class AdminUsersBrowserTest(StaticLiveServerTestCase):
                      if "/api/admin/monitoring/" in request.url else None)
         self.page.goto(self.live_server_url + "/manage")
         self.page.wait_for_selector("#adminContent .college-share-percent")
+        self.page.evaluate("() => document.fonts.ready")
 
     def _assert_summary(self):
         self.assertTrue(self.page.locator("#adminUsersTab").is_visible())
@@ -116,9 +117,10 @@ class AdminUsersBrowserTest(StaticLiveServerTestCase):
         for width in (1440, 390):
             for theme in ("warm", "dark"):
                 with self.subTest(width=width, theme=theme):
-                    self.page.set_viewport_size({"width": width, "height": 1000})
                     self.page.emulate_media(reduced_motion="reduce")
-                    self.page.evaluate("theme => document.documentElement.dataset.bnuTheme = theme", theme)
+                    self.page.set_viewport_size({"width": width, "height": 1000})
+                    self.page.evaluate("theme => { document.documentElement.dataset.bnuTheme = theme; return document.fonts.ready; }", theme)
+                    self.page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
                     self._assert_summary()
                     self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
                     chart = self.page.locator(".identity-user-trend-card").bounding_box()
@@ -159,9 +161,10 @@ class AdminUsersBrowserTest(StaticLiveServerTestCase):
         for width in (1440, 390):
             for theme in ("warm", "dark"):
                 with self.subTest(width=width, theme=theme):
-                    self.page.set_viewport_size({"width": width, "height": 1000})
                     self.page.emulate_media(reduced_motion="reduce")
-                    self.page.evaluate("theme => document.documentElement.dataset.bnuTheme = theme", theme)
+                    self.page.set_viewport_size({"width": width, "height": 1000})
+                    self.page.evaluate("theme => { document.documentElement.dataset.bnuTheme = theme; return document.fonts.ready; }", theme)
+                    self.page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
                     self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
                     distribution = self.page.locator(".campus-distribution-card").bounding_box()
                     share = self.page.locator(".college-share-card").bounding_box()

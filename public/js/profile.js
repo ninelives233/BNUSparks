@@ -251,11 +251,12 @@
   var _IC_STAR = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.26 6.86.6-5.18 4.56 1.55 6.72L12 16.6l-6.13 3.54 1.55-6.72L2.24 8.86l6.86-.6z"/></svg>';
 
   function _fileGlyph(fileName, typeHint) {
+    if (typeof window.bnuFileMarkHtml === 'function') {
+      return window.bnuFileMarkHtml(fileName || typeHint || '');
+    }
     var fn = String(fileName || '');
     var dot = fn.lastIndexOf('.');
     var ext = dot > -1 ? fn.slice(dot + 1).toLowerCase() : '';
-    // v=164.1：文件名无扩展名时，从 typeHint 推导。公开页 file_type 是脏值
-    // （中文类别名 课件/文档/图片/其他、大写 PDF、空串），中文类别名映射到对应图标
     var typeClass = '', typeLabel = '';
     if (!ext && typeHint) {
       var hint = String(typeHint).replace(/^\./, '').toLowerCase();
@@ -308,9 +309,11 @@
     if (!list) return;
     list.innerHTML = '<div class="admin-loading">加载中…</div>';
     // 更新 tab 高亮
-    document.querySelectorAll('.mu-tab').forEach(function(t) { t.classList.remove('active'); });
-    var activeTab = document.querySelector('.mu-tab[data-tab="' + _myUploadTab + '"]');
-    if (activeTab) activeTab.classList.add('active');
+    document.querySelectorAll('#myUploadsView .mu-tab').forEach(function(t) {
+      var active = t.getAttribute('data-tab') === _myUploadTab;
+      t.classList.toggle('active', active);
+      t.setAttribute('aria-pressed', String(active));
+    });
 
     api('/api/user/uploads/').then(function(uploads) {
       if (!uploads || !uploads.length) {
@@ -435,6 +438,7 @@
     if (typeof patchViewState === 'function') patchViewState({ myFavoriteTab: tab });
     document.querySelectorAll('.mu-tab[data-favtab]').forEach(function(b) {
       b.classList.toggle('active', b.getAttribute('data-favtab') === tab);
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-favtab') === tab));
     });
     renderMyFavoritesPage();
   }
@@ -445,6 +449,7 @@
     // 重新断言胶囊选中态（从其他页面进入时恢复）
     document.querySelectorAll('.mu-tab[data-favtab]').forEach(function(b) {
       b.classList.toggle('active', b.getAttribute('data-favtab') === _myFavTab);
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-favtab') === _myFavTab));
     });
     if (_myFavTab === 'course') {
       _renderMyCourseFavorites(list);

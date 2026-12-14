@@ -43,9 +43,11 @@ class MobileFileListContractTest(SimpleTestCase):
         self.assertIn(".mf-title", self.files_css)
 
     def test_desktop_table_preserved(self):
-        """桌面保留表格与「— 资料列表」标题、原批量工具条"""
+        """桌面保留文件表、课程标题与批量工具条"""
         self.assertIn("fileTableBody", self.render)
-        self.assertIn(" — 资料列表", self.render)
+        self.assertIn('class="file-area-header course-head"', self.render)
+        self.assertIn("bnuFileMarkHtml(f.file_name, 'bnu-file-mark--sm')", self.render)
+        self.assertIn('id="courseKindTabs"', self.render)
         self.assertIn('id="batchDlBar"', self.render)
         # 桌面表头全量列仍在
         self.assertIn('class="th-uploader"', self.render)
@@ -96,19 +98,20 @@ class MobileFileListContractTest(SimpleTestCase):
         self.assertNotIn("ppcShow", self.render)
 
     def test_detail_mobile_layout(self):
-        """标题下完整简介、两列属性、并排统计和直接图标操作。"""
+        """详情区始终展示简介（空时「暂无简介」）、两列属性、并排统计和直接图标操作。"""
         for token in ('fdm-attrs', 'fdm-attr-label', 'fdm-stat', 'fdm-filename',
-                      'fdm-icon-btn', 'aria-pressed', 'retryFdPreview', 'showUserPublic'):
+                      'fdm-icon-btn', 'aria-pressed', 'retryFdPreview', 'showUserPublic', '暂无简介'):
             self.assertIn(token, self.file)
-        self.assertIn("document.querySelector('.fd-title-area').appendChild(descEl)", self.file)
-        self.assertIn("descEl.hidden = !hasDescription", self.file)
+        self.assertIn("document.getElementById('fdInfoArea').appendChild(descEl)", self.file)
+        self.assertIn("descEl.hidden = false", self.file)
         for token in ('fdBackRow', 'fd-more-btn', 'openFdMoreSheet', 'fdToggleDesc', 'fdFileInfo'):
             self.assertNotIn(token, self.file)
         self.assertNotIn("hint.textContent = extType === 'pdf'", self.file)
 
     def test_detail_desktop_layout_preserved(self):
-        """桌面详情：竖线元信息行、举报按钮与上传者卡片布局不变"""
-        self.assertIn("fd-meta-sep", self.file)
+        """桌面详情：结构化元信息标签、举报按钮与上传者卡片布局保持完整"""
+        self.assertIn("fd-meta-item", self.file)
+        self.assertIn("fd-course-link", self.file)
         self.assertIn('id="fdRepBtn"', self.file)
         self.assertIn("上传者", self.file)
         self.assertNotIn("@media (max-width: 480px)", self.files_css)
