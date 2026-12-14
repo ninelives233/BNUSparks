@@ -8,7 +8,7 @@
 }
 
 .up-page {
-  max-width: 960px;
+  max-width: var(--content-width, 1320px);
   margin: 0 auto;
   padding: 2px var(--space-lg) var(--space-xl);
 }
@@ -60,10 +60,10 @@
   align-items: center;
   gap: 4px;
   padding: 4px;
-  background: var(--sheet);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-full);
-  box-shadow: var(--shadow-xs);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  box-shadow: var(--card-shadow);
   flex-shrink: 0;
 }
 
@@ -74,8 +74,8 @@
   gap: 6px;
   border: none;
   background: transparent;
-  padding: 7px 16px;
-  border-radius: var(--radius-full);
+  padding: 6px 14px;
+  border-radius: 6px;
   font: inherit;
   font-size: var(--fs-sm);
   font-weight: 550;
@@ -92,24 +92,24 @@
 }
 
 .up-mode-tab:hover {
-  color: var(--body);
-  background: var(--muted);
+  color: var(--heading);
+  background: var(--card-bg-hover);
 }
 
 .up-mode-tab.is-active {
-  background: var(--action-bg);
-  color: var(--action-fg);
+  background: var(--heading);
+  color: var(--sheet);
   font-weight: 600;
   box-shadow: var(--shadow-xs);
 }
 
 /* ── 主单页编目表单 ── */
 .up-sheet {
-  background: var(--sheet);
-  border: 1px solid var(--line);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
   border-radius: var(--radius-md);
   padding: var(--space-lg) var(--space-xl);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--card-shadow);
 }
 
 .up-step-block + .up-step-block {
@@ -164,8 +164,8 @@
 
 /* ── 我的课程 · 快捷带入区（置于核心搜索框之后作为辅助快捷入口） ── */
 .up-quick-panel {
-  background: var(--muted);
-  border: 1px solid var(--line);
+  background: color-mix(in oklab, var(--sheet) 82%, transparent);
+  border: 1px solid var(--card-border);
   border-radius: var(--radius-md);
   padding: 12px 14px;
   margin-top: 0;
@@ -470,9 +470,9 @@
 .up-textarea {
   width: 100%;
   box-sizing: border-box;
-  border: 1.5px solid var(--edge);
+  border: 1px solid var(--card-border);
   border-radius: var(--radius-sm);
-  background: var(--paper);
+  background: var(--sheet);
   color: var(--body);
   font: inherit;
   font-size: var(--fs-base);
@@ -494,11 +494,19 @@
   padding-right: 40px;
 }
 
+.up-input:hover:not(:focus),
+.up-select:hover:not(:focus),
+.up-textarea:hover:not(:focus) {
+  border-color: var(--edge);
+}
+
 .up-input:focus,
 .up-select:focus,
 .up-textarea:focus {
   border-color: var(--focus);
   background: var(--sheet);
+  outline: none;
+  box-shadow: 0 0 0 3px oklch(from var(--focus) l c h / 0.12);
 }
 
 .up-clear-btn {
@@ -754,9 +762,9 @@
 
 /* ── 文件上传投递区（单一焦点：极简居中点击/拖拽区） ── */
 .up-dropzone {
-  border: 1.5px dashed var(--edge);
+  border: 1.5px dashed color-mix(in oklab, var(--edge) 78%, transparent);
   border-radius: var(--radius-md);
-  background: var(--muted);
+  background: color-mix(in oklab, var(--sheet) 88%, transparent);
   padding: 22px 18px;
   display: flex;
   flex-direction: column;
@@ -772,7 +780,7 @@
 .up-dropzone.is-dragover,
 .up-dropzone:focus-visible {
   border-color: var(--focus);
-  background: var(--navy-surface);
+  background: var(--sheet);
 }
 
 .up-drop-icon {
@@ -999,9 +1007,9 @@
 .up-tree-box {
   max-height: 48vh;
   overflow-y: auto;
-  border: 1px solid var(--line);
+  border: 1px solid var(--card-border);
   border-radius: var(--radius-md);
-  background: var(--muted);
+  background: var(--sheet);
   padding: 6px;
   margin-top: 8px;
 }

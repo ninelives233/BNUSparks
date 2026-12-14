@@ -987,12 +987,14 @@
     var canTraceDownloads = currentUser && currentUser.role === 'super_admin' &&
       typeof isMgmtActive === 'function' && isMgmtActive();
     if (canTraceDownloads) {
-      html += '<div class="pc-type-bar user-public-admin-tabs"><span class="pc-type-label">管理视图</span>' +
-        '<div class="pc-seg" role="tablist" aria-label="用户行为记录">' +
-          '<button class="pc-seg-btn' + (_userPublicDetailTab === 'uploads' ? ' active' : '') + '" onclick="switchUserPublicDetailTab(\'uploads\')">上传资料</button>' +
-          '<button class="pc-seg-btn' + (_userPublicDetailTab === 'downloads' ? ' active' : '') + '" onclick="switchUserPublicDetailTab(\'downloads\')">访问记录</button>' +
-          '<button id="userPublicTimetableBtn" class="pc-seg-btn user-public-timetable-btn" aria-expanded="false" onclick="showUserTimetable(' + userId + ')">查看课表</button>' +
-        '</div></div>';
+      html += '<div class="user-public-admin-tabs">' +
+        '<span class="up-admin-label">管理视图</span>' +
+        '<div class="up-admin-tab-group" role="tablist" aria-label="用户行为记录">' +
+          '<button type="button" role="tab" aria-selected="' + (_userPublicDetailTab === 'uploads' ? 'true' : 'false') + '" class="up-admin-tab' + (_userPublicDetailTab === 'uploads' ? ' active' : '') + '" onclick="switchUserPublicDetailTab(\'uploads\')">上传资料</button>' +
+          '<button type="button" role="tab" aria-selected="' + (_userPublicDetailTab === 'downloads' ? 'true' : 'false') + '" class="up-admin-tab' + (_userPublicDetailTab === 'downloads' ? ' active' : '') + '" onclick="switchUserPublicDetailTab(\'downloads\')">访问记录</button>' +
+        '</div>' +
+        '<button type="button" id="userPublicTimetableBtn" class="user-public-timetable-btn" aria-expanded="false" onclick="showUserTimetable(' + userId + ')">查看课表</button>' +
+      '</div>';
     } else {
       _userPublicDetailTab = 'uploads';
     }
