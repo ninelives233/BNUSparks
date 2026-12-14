@@ -5475,16 +5475,16 @@ html[data-bnu-layout="compact"] .explorer-view .folder-card .fc-name { color: va
   #compactHomeLayout .h8-feed-tab--mobile, #compactHomeLayout .h8-feed-panel--mobile { display: none !important; }
 }
 #compactHomeLayout #homeCourseGrid:not(:has(.home-course-empty)) { height: 146px; min-height: 146px; box-sizing: border-box; }
-#compactHomeLayout #homeCourseGrid:not(:has(.home-course-empty)) { height: 146px; min-height: 146px; box-sizing: border-box; }
-#compactHomeLayout #homeCourseGrid:not(.is-spread):not(.has-active-stack) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 6px 4px 10px; }
+#compactHomeLayout #homeCourseGrid:not(:has(.home-course-empty)) { height: 158px; min-height: 158px; box-sizing: border-box; }
+#compactHomeLayout #homeCourseGrid:not(.is-spread):not(.has-active-stack) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 14px 12px 14px; }
 #compactHomeLayout #homeCourseGrid:not(.is-spread) .course-stack-group { display: grid; position: relative; min-width: 0; height: 100%; }
 #compactHomeLayout #homeCourseGrid:not(.is-spread) .course-stack-group > * { grid-area: 1 / 1; height: 100%; min-height: 0; }
 #compactHomeLayout #homeCourseGrid:not(.is-spread) .course-stack-group > :nth-child(1) { z-index: 3; transform: rotate(.8deg); }
-#compactHomeLayout #homeCourseGrid:not(.is-spread) .course-stack-group > :nth-child(2) { z-index: 2; transform: translate(-4px, -3px) rotate(-2deg); }
-#compactHomeLayout #homeCourseGrid:not(.is-spread) .course-stack-group > :nth-child(3) { z-index: 1; transform: translate(-8px, -6px) rotate(-4.2deg); }
+#compactHomeLayout #homeCourseGrid:not(.is-spread) .course-stack-group > :nth-child(2) { z-index: 2; transform: translate(-3px, -2px) rotate(-1.5deg); }
+#compactHomeLayout #homeCourseGrid:not(.is-spread) .course-stack-group > :nth-child(3) { z-index: 1; transform: translate(-6px, -4px) rotate(-3deg); }
 #compactHomeLayout #homeCourseGrid:not(.is-spread) .course-stack-group > :nth-child(n+4) { opacity: 0; pointer-events: none; }
 #compactHomeLayout #homeCourseGrid:not(.is-spread) .course-stack-group > .home-course:not(:first-child) > * { opacity: 0; }
-#compactHomeLayout #homeCourseGrid.has-active-stack { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 16px; padding: 6px 4px 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; }
+#compactHomeLayout #homeCourseGrid.has-active-stack { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 16px; padding: 14px 12px 14px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; }
 #compactHomeLayout #homeCourseGrid.has-active-stack::-webkit-scrollbar { display: none; }
 #compactHomeLayout #homeCourseGrid.has-active-stack .course-stack-group { flex: 0 0 var(--course-card-w, 260px); width: var(--course-card-w, 260px); }
 #compactHomeLayout #homeCourseGrid.has-active-stack .course-stack-group.is-active-stack { display: contents; }
