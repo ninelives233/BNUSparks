@@ -403,6 +403,8 @@ def _serialize_candidate(
         "course_name": display_name or (course.name if course else ""),
         "course_type": course.course_type if course else "",
         "file_type": material.material_type.name if material.material_type else (material.file_type or "其他"),
+        "file_extension": (material.file_name or "").rsplit(".", 1)[-1].lower() if "." in (material.file_name or "") else "",
+        "file_size": material.file_size,
         "teacher": material.teacher or "",
         "description": material.description or "",
         "created_at": material.created_at.strftime("%Y-%m-%d") if material.created_at else "",

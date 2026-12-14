@@ -101,6 +101,11 @@ def api_qa_questions(request):
             question=OuterRef("pk"), is_accepted=True,
         )),
     )
+    state = request.GET.get("state")
+    if state == "open":
+        qs = qs.filter(_answer_n=0)
+    elif state == "done":
+        qs = qs.filter(_has_accepted=True)
     total = qs.count()
     items = qs[(page - 1) * page_size: page * page_size]
     return _ok({

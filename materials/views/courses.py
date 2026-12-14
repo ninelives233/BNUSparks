@@ -10,7 +10,7 @@ import logging
 
 from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_exempt
-from django.db.models import Count, Q
+from django.db.models import Count, Max, Q, Sum
 from django.contrib.auth.models import User
 from django.utils import timezone
 from django.core.cache import cache
@@ -519,6 +519,7 @@ def api_stats(request):
     total_courses = Course.objects.count()
     total_materials = Material.objects.filter(review_status="approved").count()
     total_users = User.objects.filter(is_active=True).count()
+    total_contributors = Material.objects.filter(review_status="approved", uploader__isnull=False).values("uploader_id").distinct().count()
 
     # 前向兼容旧字段名
     college_with_data_count = College.objects.filter(
@@ -569,6 +570,8 @@ def api_stats(request):
         "download_count": m.download_count,
         "favorite_count": m.favorite_count,
         "file_type": m.file_type,
+        "file_extension": (m.file_name or "").rsplit(".", 1)[-1].lower() if "." in (m.file_name or "") else "",
+        "file_size": m.file_size,
     } for m in popular]
 
     top_favorited = [{
@@ -581,6 +584,8 @@ def api_stats(request):
         "download_count": m.download_count,
         "favorite_count": m.favorite_count,
         "file_type": m.file_type,
+        "file_extension": (m.file_name or "").rsplit(".", 1)[-1].lower() if "." in (m.file_name or "") else "",
+        "file_size": m.file_size,
     } for m in favorited]
 
     recent_uploads = [{
@@ -591,18 +596,91 @@ def api_stats(request):
         "course_type": m.course.course_type if m.course_id else "",
         "college": m.course.college.short_name if m.course_id and m.course.college_id else "",
         "file_type": m.file_type,
+        "file_extension": (m.file_name or "").rsplit(".", 1)[-1].lower() if "." in (m.file_name or "") else "",
+        "file_size": m.file_size,
+        "download_count": m.download_count,
         "uploader_name": (m.uploader.first_name if m.uploader else m.uploader_name) or "",
         "created_at": m.created_at.strftime("%Y-%m-%d %H:%M") if m.created_at else "",
     } for m in recent]
+
+    # 堆叠目录卡与类型入口使用的真实聚合统计（已审核资料，优先非占位课程代码）。
+    type_counts_qs = Material.objects.filter(
+        review_status="approved", material_type__isnull=False,
+    ).values("material_type__name").annotate(count=Count("id"))
+    material_type_counts = {
+        row["material_type__name"]: row["count"]
+        for row in type_counts_qs if row["material_type__name"]
+    }
+
+    base_featured_qs = (
+        Course.objects.filter(merged_into__isnull=True, materials__review_status="approved")
+        .annotate(
+            approved_count=Count("materials", filter=Q(materials__review_status="approved"), distinct=True),
+            total_dl=Sum("materials__download_count", filter=Q(materials__review_status="approved")),
+            last_at=Max("materials__created_at", filter=Q(materials__review_status="approved")),
+        )
+        .select_related("college")
+    )
+    featured_objs = list(
+        base_featured_qs.exclude(code__startswith="BNUX")
+        .order_by("-total_dl", "-approved_count", "id")[:6]
+    )
+    if len(featured_objs) < 6:
+        seen_featured_ids = {c.id for c in featured_objs}
+        extra = list(
+            base_featured_qs.exclude(id__in=seen_featured_ids)
+            .order_by("-total_dl", "-approved_count", "id")[: 6 - len(featured_objs)]
+        )
+        featured_objs.extend(extra)
+
+    featured_ids = [c.id for c in featured_objs]
+    featured_names = course_display_names(featured_ids)
+    featured_type_map = {cid: {} for cid in featured_ids}
+    featured_uploaders = {cid: set() for cid in featured_ids}
+    if featured_ids:
+        for row in Material.objects.filter(
+            course_id__in=featured_ids, review_status="approved",
+        ).values("course_id", "material_type__name", "uploader_id", "uploader_name"):
+            cid = row["course_id"]
+            tname = row["material_type__name"] or "其他"
+            featured_type_map[cid][tname] = featured_type_map[cid].get(tname, 0) + 1
+            if row["uploader_id"]:
+                featured_uploaders[cid].add(("u", row["uploader_id"]))
+            elif row["uploader_name"]:
+                featured_uploaders[cid].add(("n", row["uploader_name"].strip()))
+
+    featured_courses = []
+    for c in featured_objs:
+        tmap = featured_type_map.get(c.id, {})
+        ordered_types = [
+            {"name": name, "count": count}
+            for name, count in sorted(tmap.items(), key=lambda kv: (-kv[1], kv[0]))[:4]
+        ]
+        featured_courses.append({
+            "id": c.id,
+            "code": c.code or f"CRS-{c.id}",
+            "name": featured_names.get(c.id) or c.name,
+            "course_type": c.course_type,
+            "course_type_label": "通识课" if c.course_type == "general" else "专业课",
+            "college": c.college.name if c.college_id else "通识课程",
+            "material_count": c.approved_count,
+            "total_downloads": int(c.total_dl or 0),
+            "contributors": len(featured_uploaders.get(c.id, ())),
+            "last_updated": c.last_at.strftime("%Y-%m-%d") if c.last_at else "",
+            "type_counts": ordered_types,
+        })
 
     result = {
         "total_courses": total_courses,
         "total_files": total_materials,
         "total_users": total_users,
+        "total_contributors": total_contributors,
         "college_with_data_count": college_with_data_count,
         "general_with_data_count": general_with_data_count,
         "major_with_data_count": major_with_data_count,
         "material_count": total_materials,
+        "material_type_counts": material_type_counts,
+        "featured_courses": featured_courses,
         "top_downloaded": top_downloaded,
         "top_favorited": top_favorited,
         "recent_uploads": recent_uploads,
