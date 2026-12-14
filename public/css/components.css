@@ -385,19 +385,20 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 34px;
-  padding: 6px 10px;
-  border: 0;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid var(--edge);
   border-radius: 8px;
-  background: transparent;
-  color: var(--ink-faint);
+  background: var(--sheet);
+  color: var(--body);
   font: inherit;
   font-size: var(--fs-sm);
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
   flex-shrink: 0;
 }
-.browse-mode-link:hover { color: var(--link); background: var(--navy-surface); }
+.browse-mode-link:hover { color: var(--link); background: var(--navy-surface); border-color: var(--primary-light); }
 .browse-mode-link .ui-icon { width: 14px; height: 14px; }
 .browse-switcher {
   display: inline-flex;
@@ -594,3 +595,38 @@ html[data-bnu-theme="dark"] .edu-peek-bar.is-peeking {
 @media (prefers-reduced-motion: reduce) {
   .edu-peek-btn { transition: none; }
 }
+
+/* 原型共用的纸张徽章、课程封面和底线标签。 */
+.bnu-file-mark {
+  --file-color: oklch(0.50 0.19 24);
+  position: relative; flex: none; display: grid; place-items: end center;
+  width: 36px; height: 44px; padding-bottom: 6px; border-radius: 4px;
+  clip-path: polygon(0 0, 68% 0, 100% 26%, 100% 100%, 0 100%);
+  background: color-mix(in oklab, var(--file-color) 18%, var(--sheet));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--file-color) 22%, transparent);
+  color: var(--file-color); font: 700 10px/1.3 var(--sans); letter-spacing: .02em;
+}
+.bnu-file-mark::before { content: ''; position: absolute; inset: 0 0 auto auto; width: 32%; height: 26%; border-bottom-left-radius: 3px; background: currentColor; opacity: .74; }
+.bnu-file-mark::after { content: ''; position: absolute; left: 19%; top: 32%; width: 39%; height: 3px; border-block: 1px solid; opacity: .74; }
+.bnu-file-mark[data-type="DOC"], .bnu-file-mark[data-type="TXT"], .bnu-file-mark[data-type="MD"] { --file-color: oklch(0.47 0.175 254); }
+.bnu-file-mark[data-type="PPT"] { --file-color: oklch(0.57 0.185 48); }
+.bnu-file-mark[data-type="XLS"], .bnu-file-mark[data-type="ZIP"] { --file-color: oklch(0.48 0.155 156); }
+.bnu-file-mark[data-type="IMG"], .bnu-file-mark[data-type="AUD"] { --file-color: oklch(0.50 0.185 342); }
+.bnu-file-mark[data-type="VID"] { --file-color: oklch(0.49 0.17 282); }
+.bnu-file-mark[data-type="FILE"] { --file-color: var(--subtle); }
+html[data-bnu-theme="dark"] .bnu-file-mark { --file-color: oklch(0.76 0.15 24); background: color-mix(in oklab, var(--file-color) 16%, var(--sheet)); }
+html[data-bnu-theme="dark"] .bnu-file-mark:is([data-type="DOC"], [data-type="TXT"], [data-type="MD"]) { --file-color: oklch(0.76 0.15 254); }
+html[data-bnu-theme="dark"] .bnu-file-mark[data-type="PPT"] { --file-color: oklch(0.76 0.15 48); }
+html[data-bnu-theme="dark"] .bnu-file-mark:is([data-type="XLS"], [data-type="ZIP"]) { --file-color: oklch(0.76 0.15 156); }
+html[data-bnu-theme="dark"] .bnu-file-mark:is([data-type="IMG"], [data-type="AUD"]) { --file-color: oklch(0.76 0.15 342); }
+html[data-bnu-theme="dark"] .bnu-file-mark[data-type="VID"] { --file-color: oklch(0.76 0.15 282); }
+html[data-bnu-theme="dark"] .bnu-file-mark[data-type="FILE"] { --file-color: var(--subtle); }
+.bnu-file-mark--sm { width: 27px; height: 33px; padding-bottom: 4px; font-size: 8px; }
+.bnu-tone-amber { --cover: var(--ochre); --drawing: var(--ochre-ink); }
+.bnu-tone-sky { --cover: var(--sky); --drawing: var(--sky-ink); }
+.bnu-tone-sage { --cover: var(--sage); --drawing: var(--sage-ink); }
+.bnu-tone-rose { --cover: var(--rose); --drawing: var(--rose-ink); }
+.bnu-tabs-line { display: flex; flex-wrap: wrap; gap: 16px; border-bottom: 1px solid var(--line); }
+.bnu-tabs-line > :is(button, a) { min-height: 44px; padding: 8px 4px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--ink-soft); }
+.bnu-tabs-line > :is([aria-selected="true"], [aria-current="page"], [aria-pressed="true"]) { border-bottom-color: var(--copper); color: var(--heading); }
+:is(.page-title, .section-title) { font-family: var(--serif); font-weight: 400; font-synthesis: none; color: var(--heading); }

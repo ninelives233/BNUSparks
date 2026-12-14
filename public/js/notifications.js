@@ -32,6 +32,7 @@
   const DM_ICONS = {
     user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 21c1-3.5 4-5 7-5s6 1.5 7 5"/></svg>',
     bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>',
+    appearance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z"/></svg>',
     upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5"/><path d="M6 11l6-6 6 6"/><path d="M4 20h16"/></svg>',
     download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v11"/><path d="M6 11l6 6 6-6"/><path d="M4 20h16"/></svg>',
     star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12,2 15.5,8.5 22,9.5 17,14 18.5,21 12,17.5 5.5,21 7,14 2,9.5 8.5,8.5"/></svg>',
@@ -166,7 +167,7 @@
       '</div>' +
       '<div class="dm-divider"></div>' +
       '<a href="javascript:void(0)" class="dm-item" onclick="closeNotifDrawerAndGo();showProfile()"><span class="dm-ico dm-ico-user">' + DM_ICONS.user + '</span>个人中心</a>' +
-      '<a href="javascript:void(0)" class="dm-item" onclick="showDrawerAppearance()"><span class="dm-ico dm-ico-user">✦</span>外观调整</a>' +
+      '<a href="javascript:void(0)" class="dm-item" onclick="showDrawerAppearance()"><span class="dm-ico dm-ico-user">' + DM_ICONS.appearance + '</span>外观调整</a>' +
       '<a href="javascript:void(0)" class="dm-item" onclick="showDrawerNotif()"><span class="dm-ico dm-ico-bell">' + DM_ICONS.bell + '</span>通知中心' + notifBadgeHtml + '</a>' +
       '<a href="javascript:void(0)" class="dm-item" onclick="closeNotifDrawerAndGo();showMyUploadsPage()"><span class="dm-ico dm-ico-upload">' + DM_ICONS.upload + '</span>我的上传</a>' +
       '<a href="javascript:void(0)" class="dm-item" onclick="closeNotifDrawerAndGo();showMyDownloadsPage()"><span class="dm-ico dm-ico-download">' + DM_ICONS.download + '</span>我的下载</a>' +

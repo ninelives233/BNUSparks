@@ -366,7 +366,7 @@
   font-size: 0.72rem;
   line-height: 1;
   padding: 4px 8px;
-  border-radius: 999px;
+  border-radius: 4px;
   border: 1px solid var(--line);
   color: var(--body);
   background: var(--sheet);
@@ -379,10 +379,14 @@
 .sr-badge--hit { background: var(--ochre); color: var(--ochre-ink); }
 
 .sr-mark {
-  background: var(--tint);
-  color: var(--copper);
-  border-radius: 3px;
+  background: linear-gradient(transparent 18%, oklch(90% .096 80) 18% 95%, transparent 95%);
+  color: oklch(28% .04 65);
+  border-radius: 0;
   padding: 0 1px;
+}
+html[data-bnu-theme="dark"] .sr-mark {
+  background: linear-gradient(transparent 18%, oklch(55% .12 75 / .55) 18% 95%, transparent 95%);
+  color: oklch(97% .035 85);
 }
 
 /* 多归属展开 */
@@ -662,4 +666,64 @@
   .sr-page-btn {
     transition: none;
   }
+}
+
+/* 结果组沿用纸面与细分隔线。 */
+.search-head { border-bottom: 1px solid var(--line); }
+.sr-group-head { background: var(--sheet); }
+.sr-item { min-width: 0; }
+.sr-item-main { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) {
+  #searchView * { transition-duration: 0s !important; animation-duration: 0s !important; }
+}
+
+/* R3: 搜索结果账册与课程高亮。 */
+#searchView .search-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; border: 0; }
+#searchView .search-sub { text-align: right; overflow-wrap: anywhere; }
+#searchView .sr-tab { border-radius: 0; }
+#searchView .sr-tab--active { border-bottom-color: var(--copper); }
+#searchView .sr-group, #searchView .sr-list { background: transparent; border: 0; border-radius: 0; overflow: visible; }
+#searchView .sr-group-head { padding: 12px 0; background: transparent; }
+#searchView .sr-item { padding: 16px 0; }
+#searchView .sr-item--course { background: var(--tint); border: 1px solid var(--line); border-radius: 6px; padding: 20px; min-width: 0; }
+#searchView [data-sr-group="course"] .sr-group-body, #searchView [data-sr-list="course"] { gap: 12px; }
+#searchView .sr-item--course:nth-child(even) { border-left: 1px solid var(--line); }
+#searchView .sr-file-mark { flex: none; }
+#searchView .sr-answer-count { flex: 0 0 36px; display: flex; flex-direction: column; align-items: center; color: var(--subtle); font-size: 12px; }
+#searchView .sr-answer-count b { color: var(--heading); font: 400 25px/1.2 var(--serif); }
+#searchView .sr-item--material .sr-item-arrow { color: var(--link); font-size: 13px; white-space: nowrap; }
+@media (min-width: 900px) {
+  #searchView .search-body:has(> [data-sr-group="material"] .sr-item):has(> [data-sr-group="qa"] .sr-item) { display: grid; grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); gap: 0 32px; align-items: start; }
+  #searchView .search-body > [data-sr-group="course"] { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  #searchView .search-head { align-items: flex-start; flex-direction: column; gap: 3px; }
+  #searchView .search-sub { text-align: left; }
+}
+
+/* 搜索结果以单列账册排列，筛选与计数共用一行。 */
+#searchView .search-head { padding-bottom: 12px; }
+#searchView .sr-tab-count { background: transparent; border: 0; border-radius: 0; padding: 0; min-width: 0; }
+#searchView .search-toolbar:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: 0 16px; padding: 8px 0 0; }
+#searchView .sr-filter-bar { flex: 1 1 auto; padding: 4px 0; gap: 8px 16px; }
+#searchView .sr-toolbar-tools { margin-left: auto; }
+#searchView .sr-group { margin-top: 16px; min-width: 0; }
+#searchView .sr-group-head { padding: 8px 0; }
+#searchView .sr-group-more { flex: none; white-space: nowrap; }
+#searchView [data-sr-group="course"] .sr-group-body,
+#searchView [data-sr-list="course"] { display: flex; flex-direction: column; gap: 0; }
+#searchView .sr-item--course,
+#searchView .sr-item--course:nth-child(even) {
+  min-height: 0; padding: 14px 16px; background: var(--sheet);
+  border: 0; border-bottom: 1px solid var(--line); border-left: 3px solid var(--copper);
+  border-radius: 0;
+}
+#searchView .sr-item--course:hover { background: var(--muted); }
+#searchView .sr-paths-list { margin-top: 2px; padding-left: 12px; }
+#searchView .sr-group-empty { padding: 14px 0; }
+@media (max-width: 768px) {
+  #searchView .search-toolbar:not([hidden]) { display: flex; flex-direction: column-reverse; align-items: stretch; gap: 4px; }
+  #searchView .sr-toolbar-tools { width: 100%; }
+  #searchView .sr-filter-bar--collapsed { display: none; }
+  #searchView .sr-item--course { padding: 12px; }
 }

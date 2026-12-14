@@ -4,7 +4,6 @@
 .nc-card {
   background: var(--sheet);
   border: 1px solid var(--line);
-  border-top: 3px solid var(--copper);
   border-radius: var(--radius-lg);
   padding: var(--space-xl) var(--space-lg);
   box-shadow: 0 2px 12px oklch(0 0 0 / 0.04);
@@ -224,3 +223,18 @@
   .nc-code-hint-error { background: var(--rose); color: var(--rose-ink); }
   .nc-code-hint-warn { background: var(--ochre); color: var(--ochre-ink);
     border: 1px solid var(--star-border); }
+
+/* 新建课程页头与表单纸面。 */
+#newCourseView .nc-page { max-width: 992px; margin: 0 auto; padding: 0 16px 20px; }
+#newCourseView .nc-card-head { padding: 0 0 16px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+#newCourseView .nc-card-title { font-size: 26px; }
+#newCourseView .nc-card { box-shadow: none; min-width: 0; }
+#newCourseView .nc-step { border-bottom: 1px solid var(--line); }
+#newCourseView .nc-seg-btn.active { background: var(--action-bg); color: var(--action-fg); }
+@media (max-width: 640px) {
+  #newCourseView .nc-card { padding: var(--space-md); }
+  #newCourseView .nc-card-title { font-size: 23px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #newCourseView * { transition-duration: 0s !important; animation-duration: 0s !important; }
+}

@@ -15,6 +15,7 @@ var _qaPageSize = 10;
 var _qaTagL1 = '';
 var _qaTagL2 = '';
 var _qaSort = 'default';
+var _qaStatus = 'all';
 var _qaTotalPages = 1;
 var _qaTotalCount = null;  // 接口返回的筛选后可靠总数（工具栏「全部问题 · N」）
 var _qaTags = null;        // 两级标签缓存
@@ -165,6 +166,7 @@ function _qaListState() {
     tagL1: _qaTagL1 || undefined,
     tagL2: _qaTagL2 || undefined,
     sort: _qaSort && _qaSort !== 'default' ? _qaSort : undefined,
+    qaStatus: _qaStatus,
     page: _qaPage > 1 ? _qaPage : undefined,
   };
 }
@@ -172,6 +174,7 @@ function _qaListState() {
 // popstate / 刷新恢复：把历史状态中的列表条件写回模块状态
 function _qaApplyListState(state) {
   if (!state) return;
+  _qaStatus = ['open', 'done'].indexOf(state.qaStatus) >= 0 ? state.qaStatus : 'all';
   if (typeof state.tagL1 !== 'undefined') _qaTagL1 = state.tagL1 ? String(state.tagL1) : '';
   if (typeof state.tagL2 !== 'undefined') _qaTagL2 = state.tagL2 ? String(state.tagL2) : '';
   if (state.sort && ['default', 'latest', 'heat'].indexOf(state.sort) >= 0) _qaSort = state.sort;
@@ -203,6 +206,7 @@ async function renderQaList() {
     var params = '?page=' + _qaPage + '&pageSize=' + _qaPageSize + '&sort=' + encodeURIComponent(_qaSort);
     if (_qaTagL1) params += '&tag_l1=' + _qaTagL1;
     if (_qaTagL2) params += '&tag_l2=' + _qaTagL2;
+    if (_qaStatus !== 'all') params += '&state=' + _qaStatus;
     var data = await api('/api/qa/questions/' + params);
     if (seq !== _qaListSeq) return;
     _qaTotalPages = data.total_pages || 1;
@@ -233,7 +237,7 @@ function _ensureQaToolbar() {
 function _qaListHtml(data) {
   var html = '';
   // 精选区：仅无筛选且第一页时展示（后端保证置顶优先且上限 5 条）
-  var showPinned = !_qaTagL1 && !_qaTagL2 && _qaPage === 1;
+  var showPinned = !_qaTagL1 && !_qaTagL2 && _qaStatus === 'all' && _qaPage === 1;
   var pinnedItems = [];
   var listItems = data.items;
   if (showPinned) {
@@ -274,8 +278,10 @@ function _qaFilterBarHtml() {
       ' aria-pressed="' + (on ? 'true' : 'false') + '" onclick="qaSort(\'' + s[0] + '\')">' + s[1] + '</button>';
   });
 
-  var html = '<div class="qa-toolbar-row">' +
-    '<span class="qa-toolbar-title">全部问题<span class="qa-toolbar-total" id="qaToolbarTotal" hidden></span></span>' +
+  var html = '<div class="qa-toolbar-row board-bar">' +
+    '<div class="qa-status-tabs" role="group" aria-label="问题状态">' +
+      [['all','全部问题'],['open','待回答'],['done','已采纳']].map(function(s) { return '<button type="button" data-qa-status="' + s[0] + '" aria-pressed="' + (_qaStatus === s[0]) + '" onclick="qaFilterStatus(\'' + s[0] + '\')">' + s[1] + '</button>'; }).join('') +
+    '</div><span class="qa-toolbar-total" id="qaToolbarTotal" hidden></span>' +
     '<div class="qa-toolbar-actions">' +
       '<div class="qa-sort-group" role="group" aria-label="排序方式">' + sortHtml + '</div>' +
       '<button type="button" class="qa-filter-btn" id="qaFilterBtn"' +
@@ -309,6 +315,9 @@ function _qaFilterBarHtml() {
 function _syncQaToolbarSelection() {
   var holder = document.getElementById('qaToolbar');
   if (!holder) return;
+  holder.querySelectorAll('[data-qa-status]').forEach(function(b) {
+    b.setAttribute('aria-pressed', b.getAttribute('data-qa-status') === _qaStatus ? 'true' : 'false');
+  });
   holder.querySelectorAll('.qa-pill-l1').forEach(function(b) {
     var on = String(b.getAttribute('data-id') || '') === String(_qaTagL1 || '');
     b.classList.toggle('on', on);
@@ -360,9 +369,7 @@ function _qaFormatDay(s) {
 function _qaItemStatsInner(q) {
   var n = q.answer_count || 0;
   var cls = q.has_accepted ? ' has-accepted' : (n > 0 ? ' has-answers' : '');
-  var accepted = q.has_accepted
-    ? '<span class="qa-item-accepted">' + _QA_IC_CHECK + ' 已采纳</span>' : '';
-  return '<span class="qa-item-count' + cls + '"><b>' + n + '</b><i>回答</i></span>' + accepted;
+  return '<span class="qa-item-count' + cls + '"><b>' + n + '</b><span>回答</span></span>';
 }
 
 // F09：问题标题使用真实链接（可键盘聚焦、可新标签打开）；普通左键仍走 SPA 导航，
@@ -388,8 +395,8 @@ function _qaItemHtml(q) {
       _qaCardTitleLink(q) +
       preview +
       '<div class="qa-item-meta">' +
+        (q.has_accepted ? '<span class="qa-item-accepted">' + _QA_IC_CHECK + ' 已采纳</span>' : '') +
         '<span class="qa-item-tags">' + tags + '</span>' +
-        '<span class="qa-item-stats qa-item-stats--inline">' + _qaItemStatsInner(q) + '</span>' +
         '<span class="qa-item-byline">' +
           '<span class="qa-item-author">' + esc(q.author) + '</span>' +
           '<span class="qa-item-date" title="' + esc(q.created_at) + '">' + _qaFormatDay(q.created_at) + '</span>' +
@@ -397,6 +404,14 @@ function _qaItemHtml(q) {
       '</div>' +
     '</div>' +
   '</div>';
+}
+
+function qaFilterStatus(status) {
+  if (['all', 'open', 'done'].indexOf(status) < 0) return;
+  _qaStatus = status;
+  _qaPage = 1;
+  _syncQaToolbarSelection();
+  renderQaList();
 }
 
 // ── 精选问答：紧凑标题链接，默认两项，其余可展开/收起 ──
@@ -601,7 +616,6 @@ function _qaDetailHtml(d) {
   var favIcon = window.ICONS[d.is_favorited ? 'starFilled' : 'star'];
   var tags = _qaTagsHtml({ tag_l1: d.tag_l1, tag_l2: d.tag_l2 });
 
-  html += '<div class="qa-thread">';
   // 问题
   html += '<article class="qa-q-section"><div class="qa-article-body">';
   html += '<h1 class="qa-q-title">' + esc(d.title) + '</h1>';
@@ -627,7 +641,7 @@ function _qaDetailHtml(d) {
   html += '</div></article>';
 
   // 回答区头部：左「N 个回答」，右「写回答」（仅有权限时呈现）
-  html += '<div class="qa-answers-head">' +
+  html += '<div class="qa-thread"><div class="qa-answers-head">' +
     '<h2 class="qa-answers-title">' + d.answers.length + ' 个回答</h2>' +
     (canAnswer
       ? '<button type="button" class="qa-write-btn" onclick="showQaCompose({ type: \'answer\', action: \'create\', qid: ' + d.id + ' })">写回答</button>'

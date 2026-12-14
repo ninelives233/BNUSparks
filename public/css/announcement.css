@@ -11,8 +11,8 @@
 
 .announcement-create-btn {
   padding: 8px 20px;
-  background: var(--primary);
-  color: #fff;
+  background: var(--action-bg);
+  color: var(--action-fg);
   border: none;
   border-radius: var(--radius-sm);
   font-size: 0.85rem;
@@ -21,7 +21,7 @@
   transition: background 0.15s;
 }
 
-.announcement-create-btn:hover { background: var(--primary-dark); }
+.announcement-create-btn:hover { background: var(--action-bg-hover); color: var(--action-fg-hover); }
 
 .announcement-item {
   background: var(--raised);
@@ -168,12 +168,12 @@
 }
 
 .ae-actions .ae-publish {
-  background: var(--primary);
-  color: #fff;
+  background: var(--action-bg);
+  color: var(--action-fg);
   border: none;
 }
 
-.ae-actions .ae-publish:hover { background: var(--primary-dark); }
+.ae-actions .ae-publish:hover { background: var(--action-bg-hover); color: var(--action-fg-hover); }
 
 .ae-actions .ae-cancel {
   background: none;

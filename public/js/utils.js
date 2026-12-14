@@ -233,6 +233,9 @@
 
   function extBadge(fileName) {
     if (!fileName) return '';
+    if (typeof window.bnuFileMarkHtml === 'function') {
+      return window.bnuFileMarkHtml(fileName, 'bnu-file-mark--sm');
+    }
     const label = extLabel(fileName);
     var safeLabel = typeof esc === 'function'
       ? esc(label)
@@ -556,6 +559,7 @@
       var qparams = [];
       if (state && state.tagL1) qparams.push('scope=' + encodeURIComponent(state.tagL1));
       if (state && state.tagL2) qparams.push('topic=' + encodeURIComponent(state.tagL2));
+      if (state && state.qaStatus && state.qaStatus !== 'all') qparams.push('status=' + encodeURIComponent(state.qaStatus));
       if (state && state.sort && state.sort !== 'default') qparams.push('sort=' + encodeURIComponent(state.sort));
       if (state && state.page && state.page > 1) qparams.push('page=' + state.page);
       if (qparams.length) qlist += '?' + qparams.join('&');
@@ -690,6 +694,7 @@
         var page = qsp.get('page');
         if (scope) qroute.tagL1 = scope;
         if (topic) qroute.tagL2 = topic;
+        if (['open', 'done'].indexOf(qsp.get('status')) >= 0) qroute.qaStatus = qsp.get('status');
         if (sort) qroute.sort = sort;
         if (page) qroute.page = parseInt(page, 10) || 1;
       } catch (e) { /* URLSearchParams 不可用时忽略查询参数 */ }
@@ -979,13 +984,29 @@
     document.body.removeChild(a);
   }
 
+  function _extractGateTargetFromTrigger(event, fallbackEl) {
+    var anchor = event && event.currentTarget
+      ? event.currentTarget
+      : (event && event.target && event.target.closest ? event.target.closest('.rankings-item, .home-material, a') : null);
+    if (!anchor && fallbackEl && fallbackEl.closest) {
+      anchor = fallbackEl.closest('.rankings-item, .home-material, tr, .course-card');
+    }
+    if (!anchor) return '';
+    var labelEl = anchor.querySelector('.ri-title, strong, .home-material-main a') || anchor;
+    return (labelEl.textContent || '').trim();
+  }
+
   // ── 下载处理（含限额梯度提醒） ──
   function handleDownloadClick(fileId, el, event) {
     event.preventDefault();
     event.stopPropagation();
 
     // 未登录：非单纯浏览操作 → 弹登录弹窗
-    if (!currentUser) { showLoginModal(); return; }
+    if (!currentUser) {
+      var targetTitle = _extractGateTargetFromTrigger(event, el);
+      showLoginModal(targetTitle ? { targetLabel: targetTitle } : undefined);
+      return;
+    }
 
     // 限额梯度提醒（limit 从后端实时读；limit<0 表示不限量角色，跳过提醒）
     if (currentUser.daily_download_remaining !== undefined && currentUser.daily_download_limit >= 0) {
@@ -1269,7 +1290,10 @@
       const q = input.value.trim();
       if (!q) return;
       // 未登录保留旧政策：先登录，不开放访客搜索
-      if (!currentUser) { showLoginModal(); return; }
+      if (!currentUser) {
+        showLoginModal({ targetLabel: '搜索：' + q });
+        return;
+      }
       // 问答区视图内提交默认搜问答类型；其余进入全部聚合
       var type = (typeof isQaViewActive === 'function' && isQaViewActive()) ? 'qa' : 'all';
       if (typeof showSearch === 'function') {
@@ -1294,7 +1318,11 @@
   function openListedMaterial(event, fileId) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    if (!currentUser) { showLoginModal(); return; }
+    if (!currentUser) {
+      var targetTitle = _extractGateTargetFromTrigger(event);
+      showLoginModal(targetTitle ? { targetLabel: targetTitle } : undefined);
+      return;
+    }
     if (!Number.isSafeInteger(fileId) || fileId <= 0) return;
     highlightFileId = null;
     returnState = null;
@@ -1542,3 +1570,23 @@
       window.BnuSearch.reload();
     }
   }
+
+// 文件格式只接受已知扩展名，调用方传入文件名或扩展名均可。
+window.bnuFileMarkHtml = function (extOrFilename, extraClass) {
+  var value = String(extOrFilename || '').trim().split(/[?#]/)[0];
+  var cnAliases = { '课件': 'PPT', '文档': 'DOC', '图片': 'IMG', '表格': 'XLS', '音频': 'AUD', '视频': 'VID', '其他': 'FILE' };
+  var ext = cnAliases[value] || (value.indexOf('.') >= 0 ? value.split('.').pop() : value);
+  ext = ext.toUpperCase();
+  var aliases = {
+    DOCX: 'DOC', PPTX: 'PPT', XLSX: 'XLS', CSV: 'XLS',
+    JPEG: 'IMG', JPG: 'IMG', PNG: 'IMG', GIF: 'IMG', WEBP: 'IMG', SVG: 'IMG', BMP: 'IMG', HEIC: 'IMG', TIFF: 'IMG',
+    RAR: 'ZIP', '7Z': 'ZIP', TAR: 'ZIP', GZ: 'ZIP',
+    MP3: 'AUD', WAV: 'AUD', FLAC: 'AUD', M4A: 'AUD', AAC: 'AUD',
+    MP4: 'VID', MOV: 'VID', AVI: 'VID', MKV: 'VID', WMV: 'VID', WEBM: 'VID',
+    MD: 'MD'
+  };
+  ext = aliases[ext] || ext;
+  if (['PDF', 'DOC', 'PPT', 'XLS', 'ZIP', 'IMG', 'TXT', 'MD', 'AUD', 'VID'].indexOf(ext) < 0) ext = 'FILE';
+  var classes = String(extraClass || '').split(/\s+/).filter(function (name) { return /^[a-zA-Z_][a-zA-Z0-9_-]*$/.test(name); }).join(' ');
+  return '<span class="bnu-file-mark' + (classes ? ' ' + classes : '') + '" data-type="' + ext + '" aria-hidden="true">' + ext + '</span>';
+};

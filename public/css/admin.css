@@ -41,7 +41,10 @@
   max-width: 1100px;
   margin: 0 auto;
   padding: 24px 0;
+  min-width: 0;
 }
+.admin-page-head { margin-bottom: 10px; }
+.admin-page-title { margin: 0; color: var(--heading); font: 700 26px/1.3 var(--serif); }
 
 /* v318：宽屏后台使用主内容区的横向余量；窄屏仍沿用原有紧凑轨道。 */
 @media (min-width: 1280px) {
@@ -54,9 +57,14 @@
 /* ── Tab 导航 ── */
 .admin-tabs {
   display: flex;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  min-width: 0;
   gap: 4px;
-  border-bottom: 2px solid var(--line);
+  border-bottom: 1px solid var(--line);
   overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
   margin-bottom: 24px;
   padding-bottom: 0;
 }
@@ -73,7 +81,7 @@
   color: var(--subtle);
   cursor: pointer;
   border-bottom: 2px solid transparent;
-  margin-bottom: -2px;
+  margin-bottom: 0;
   transition: color .2s, border-color .2s;
   font-family: inherit;
 }
@@ -100,11 +108,10 @@
 }
 .admin-tab:focus-visible { outline-offset: -3px; }
 .admin-tab.active {
-  color: var(--heading);
-  border-bottom-color: var(--copper);
+  color: var(--navy);
+  border-bottom-color: var(--navy);
   font-weight: 600;
 }
-.admin-tab[data-tab="users"] { margin-left: auto; }
 
 /* ── 统计卡片网格 ── */
 .admin-stats-grid {
@@ -147,6 +154,7 @@
   font-weight: 700;
   color: var(--primary);
   line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 .admin-stat-card .stat-label {
   font-size: 0.85rem;
@@ -832,7 +840,6 @@
     flex-shrink: 0;
   }
   .admin-tab-icon { width: 15px; height: 15px; flex-basis: 15px; }
-  .admin-tab[data-tab="users"] { margin-left: 0; }
   .admin-stat-card {
     padding: 12px 14px;
   }
@@ -1250,7 +1257,7 @@
 @media (max-width: 760px) {
   .admin-user-monitor-nav { align-items: stretch; }
   .admin-user-monitor-nav .pc-type-label { width: 100%; }
-  .admin-user-monitor-nav .pc-seg { display: flex; overflow-x: auto; }
+  .admin-user-monitor-nav .pc-seg { display: flex; flex-wrap: nowrap; overflow-x: auto; }
   .admin-user-monitor-nav .pc-seg-btn { white-space: nowrap; flex-shrink: 0; }
   .monitor-section-head { align-items: flex-start; flex-direction: column; gap: 10px; }
   .monitor-period-seg { display: flex; width: 100%; overflow-x: auto; }
@@ -1285,8 +1292,9 @@
 
 /* 审核面板 — 详情按钮 */
 .pc-btn-detail {
-  background: var(--surface-alt, #f0f0f0);
-  border-color: transparent;
+  background: var(--muted);
+  color: var(--ink);
+  border: 1px solid var(--line);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1443,17 +1451,21 @@
 .stat-icon--green  { background: var(--success-light); }
 .stat-icon--orange { background: var(--tint); }
 .stat-card--lead {
-  border-color: var(--copper);
-  background: var(--tint);
+  border-color: var(--line);
+  background: var(--sheet);
 }
-.stat-card--lead .stat-number { color: var(--accent); }
+.stat-card--lead .stat-number { color: var(--navy); }
+.admin-overview-desk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.admin-overview-tools { min-width: 0; display: grid; align-content: start; gap: 12px; }
+@media (min-width: 960px) {
+  .admin-overview-desk.has-two-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+}
 .ov-tool-card {
   background: var(--sheet);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   padding: 14px 18px;
 }
-.ov-tool-card + .ov-tool-card { margin-top: 12px; }
 .ov-tool-card .pc-title { font-weight: 600; font-size: 0.95rem; color: var(--body); margin-bottom: 10px; }
 .ov-tool-card .admin-auto-toggle { background: transparent; border: none; box-shadow: none; padding: 0; margin: 0; }
 
@@ -1926,7 +1938,19 @@ button.behavior-table-row:hover, .behavior-table-row.is-active { background: var
 }
 .gqr-admin-form { flex: 1 1 260px; min-width: 0; display: grid; gap: 10px; }
 .gqr-field { display: grid; gap: 5px; font-size: 0.8rem; color: var(--ink-soft); }
-.gqr-field input[type="file"] { max-width: 100%; font-size: 0.8rem; color: var(--ink); }
+.gqr-file-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }
+.gqr-file-picker { position: relative; display: inline-flex; cursor: pointer; }
+.gqr-file-picker input[type="file"] {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); opacity: 0; pointer-events: none;
+}
+.gqr-file-picker > span {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 6px 12px;
+  border: 1px solid var(--line); border-radius: var(--radius-xs);
+  background: var(--muted); color: var(--ink); font-weight: 600;
+}
+.gqr-file-picker:focus-within > span { outline: 2px solid var(--navy); outline-offset: 2px; }
+.gqr-file-name { min-width: 0; overflow-wrap: anywhere; color: var(--subtle); }
 .gqr-date-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .gqr-date-row input[type="date"] {
   min-width: 0; padding: 6px 9px; border: 1px solid var(--border); border-radius: var(--radius-xs);
@@ -1944,4 +1968,217 @@ button.behavior-table-row:hover, .behavior-table-row.is-active { background: var
   .gqr-admin-body { flex-direction: column; }
   .gqr-admin-form { width: 100%; }
   .gqr-actions .admin-btn { flex: 1 1 auto; justify-content: center; }
+}
+
+/* 台账在容器内滚动，控件与文字使用同一套主题色。 */
+#adminContent, .admin-table-card, .admin-table-wrap, .admin-user-monitor-nav { min-width: 0; max-width: 100%; }
+.admin-table-card .admin-table th, .admin-table th { color: var(--ink); background: var(--muted); }
+.admin-table { font-variant-numeric: tabular-nums; }
+.admin-search-box input, .admin-search-box .admin-role-filter, .admin-role-select {
+  min-width: 0; background-color: var(--sheet); color: var(--ink); border-color: var(--line);
+}
+.admin-user-monitor-nav .pc-seg { min-width: 0; }
+.admin-pending-card, .ov-tool-card { min-width: 0; border-color: var(--line); color: var(--body); }
+@media (max-width: 640px) {
+  .admin-tabs { padding-bottom: 0; }
+  .admin-panel { box-sizing: border-box; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #adminView *, #adminView *::before, #adminView *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* R3: 开放式管理总览。 */
+#adminView .admin-page-title { font-family:var(--serif); font-weight:400; }
+#adminView .admin-tabs { flex-wrap:nowrap; overflow-x:auto; max-width:100%; }
+#adminContent .admin-stats-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; padding:0 0 20px; margin:0 0 26px; border-bottom:1px solid var(--line); }
+#adminContent .admin-stat-card { position:relative; display:flex; flex-direction:column; align-items:flex-start; min-width:0; padding:6px 20px; background:transparent; border:0; border-radius:0; box-shadow:none; }
+#adminContent .admin-stat-card + .admin-stat-card { border-inline-start:1px solid var(--line); }
+#adminContent .admin-stat-card:first-child { padding-left:0; }
+#adminContent .admin-stat-card .stat-label { display:flex; align-items:center; gap:7px; color:var(--subtle); font-size:14px; }
+#adminContent .stat-label svg { width:17px; height:17px; color:var(--navy); }
+#adminContent .admin-stat-card .stat-number { margin:8px 0 0; color:var(--navy); font:600 34px/1.15 var(--sans); font-variant-numeric:tabular-nums; }
+#adminContent .admin-stat-link, #adminContent .admin-quick-more { border:0; background:none; color:var(--link); cursor:pointer; padding:4px 0; }
+#adminContent .admin-stat-link { position:absolute; right:16px; bottom:4px; font-size:12px; }
+#adminContent .ov-tool-card { background:transparent; border:0; border-radius:0; padding:0; box-shadow:none; }
+#adminContent .admin-overview-desk { gap:28px 40px; }
+#adminContent .admin-overview-tools { gap:24px; }
+#adminContent .admin-quick-row { display:flex; align-items:center; gap:12px; width:100%; padding:12px 0; text-align:left; border:0; border-top:1px solid var(--line); background:transparent; color:var(--body); cursor:pointer; }
+#adminContent .admin-quick-row span:nth-last-child(2) { flex:1; min-width:0; overflow-wrap:anywhere; }
+#adminContent .admin-quick-empty { padding:12px 0; border-top:1px solid var(--line); color:var(--subtle); }
+#adminContent .admin-auto-toggle { border-top:1px solid var(--line); padding-top:16px; }
+#adminContent .gqr-admin-preview, #adminContent .gqr-admin-placeholder { width:116px; flex-basis:116px; }
+#adminContent .gqr-admin-placeholder { height:116px; }
+#adminContent .gqr-file-picker > span { background:transparent; }
+#adminContent .gqr-actions { padding-top:16px; border-top:1px solid var(--line); }
+@media (min-width:960px) {
+  #adminContent .admin-overview-desk.has-two-columns { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); }
+  #adminContent .has-two-columns .gqr-admin-card { border-left:1px solid var(--line); padding-left:32px; }
+}
+@media (max-width:640px) {
+  #adminContent .admin-stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:16px; }
+  #adminContent .admin-stat-card:nth-child(3) { border-left:0; padding-left:0; }
+  #adminContent .admin-stat-card .stat-number { font-size:30px; }
+  #adminContent .gqr-admin-form { flex-basis:auto; }
+}
+#adminContent .admin-auto-switch { flex:none; width:42px; height:24px; border:0; border-radius:99px; padding:3px; background:var(--subtle); cursor:pointer; }
+#adminContent .admin-auto-switch span { display:block; width:18px; height:18px; border-radius:50%; background:var(--sheet); transition:transform .15s; }
+#adminContent .admin-auto-switch.is-on { background:var(--navy); }
+#adminContent .admin-auto-switch.is-on span { transform:translateX(18px); }
+#adminContent .admin-auto-switch:focus-visible, #adminContent .admin-quick-row:focus-visible, #adminContent .admin-stat-link:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+
+/* R4: 统一管理后台其余 8 个标签与二级监测面板（去阴影、去圆角白卡堆叠、开放发丝线账册）。 */
+#adminView .admin-tab.active { color:var(--navy); border-bottom:3px solid var(--copper); }
+#adminContent .pc-type-bar {
+  background:transparent; border:0; border-radius:0; box-shadow:none; padding:0; margin-bottom:18px;
+}
+#adminContent .pc-type-bar .pc-type-label { color:var(--subtle); font-weight:500; }
+#adminContent .admin-user-monitor-nav .pc-seg {
+  display:flex; flex-wrap:nowrap; overflow-x:auto; gap:20px; padding:0;
+  background:transparent; border:0; border-bottom:1px solid var(--line); border-radius:0;
+}
+#adminContent .admin-user-monitor-nav .pc-seg-btn {
+  border:0; border-bottom:3px solid transparent; border-radius:0;
+  padding:10px 2px; background:transparent; box-shadow:none; color:var(--subtle);
+}
+#adminContent .admin-user-monitor-nav .pc-seg-btn:hover { background:transparent; color:var(--heading); }
+#adminContent .admin-user-monitor-nav .pc-seg-btn.active {
+  background:transparent; color:var(--heading); border-bottom-color:var(--copper); font-weight:600; box-shadow:none;
+}
+#adminContent .pc-seg:not(.admin-user-monitor-nav .pc-seg),
+#adminContent .health-console-periods,
+#adminContent .behavior-console-periods {
+  background:transparent; border:0; border-radius:0; padding:0; gap:4px;
+}
+#adminContent .pc-seg:not(.admin-user-monitor-nav .pc-seg) .pc-seg-btn,
+#adminContent .health-console-period,
+#adminContent .behavior-console-period {
+  border:0; border-radius:5px; padding:6px 12px; min-height:34px;
+  background:transparent; box-shadow:none; color:var(--subtle);
+}
+#adminContent .pc-seg:not(.admin-user-monitor-nav .pc-seg) .pc-seg-btn:hover,
+#adminContent .health-console-period:hover,
+#adminContent .behavior-console-period:hover { background:var(--muted); color:var(--heading); }
+#adminContent .pc-seg:not(.admin-user-monitor-nav .pc-seg) .pc-seg-btn.active,
+#adminContent .health-console-period.is-active,
+#adminContent .behavior-console-period.is-active {
+  background:var(--navy-surface); color:var(--link); font-weight:600; box-shadow:none;
+}
+#adminContent .monitor-section-head h3 { font-family:var(--serif); font-weight:400; font-size:1.35rem; color:var(--heading); }
+#adminContent .monitor-stats-grid {
+  gap:0; padding:0 0 18px; margin:0 0 22px; border-bottom:1px solid var(--line);
+}
+#adminContent .monitor-stats-grid .monitor-stat-card {
+  padding:6px 20px; border:0; border-radius:0; border-inline-start:1px solid var(--line);
+  background:transparent; box-shadow:none;
+}
+#adminContent .monitor-stats-grid .monitor-stat-card:first-child { padding-left:0; border-inline-start:0; }
+#adminContent .monitor-stat-value { font-weight:400; font-family:var(--serif); color:var(--heading); }
+#adminContent .monitor-stat-card.tone-upload .monitor-stat-value { color:var(--navy); }
+#adminContent .monitor-stat-card.tone-download .monitor-stat-value { color:var(--copper); }
+#adminContent .identity-monitor-column > .monitor-stat-card {
+  padding:14px 0; border:0; border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+  border-radius:0; background:transparent; box-shadow:none;
+}
+#adminContent .monitor-chart-card,
+#adminContent .campus-distribution-card {
+  background:transparent; border:0; border-bottom:1px solid var(--line);
+  border-radius:0; box-shadow:none; padding:6px 0 20px; margin-bottom:20px;
+}
+#adminContent .campus-donut-total,
+#adminContent .campus-donut-label { transform:rotate(90deg); transform-origin:60px 60px; }
+#adminContent .identity-trend-head { padding:0 0 10px; }
+#adminContent .identity-trend-head h4 { font-family:var(--serif); font-weight:400; font-size:1.1rem; color:var(--heading); }
+#adminContent .identity-monitor-grid { gap:0; align-items:stretch; }
+#adminContent .identity-monitor-grid > .identity-monitor-column,
+#adminContent .identity-monitor-grid > .monitor-data-card {
+  background:transparent; border:0; border-radius:0; box-shadow:none; padding:4px 18px 10px;
+}
+#adminContent .identity-monitor-grid > :first-child { padding-left:0; }
+#adminContent .identity-monitor-grid > :last-child { padding-right:0; }
+#adminContent .identity-monitor-grid > .identity-monitor-column + .monitor-data-card,
+#adminContent .identity-monitor-grid > .monitor-data-card + .monitor-data-card { border-inline-start:1px solid var(--line); }
+#adminContent .identity-education-card,
+#adminContent .identity-monitor-column > .college-share-card {
+  background:transparent; border:0; border-radius:0; box-shadow:none; padding:4px 0 12px;
+}
+@media (max-width:1340px) {
+  #adminContent .identity-monitor-grid:not(.identity-monitor-grid--summary) { gap:16px 24px; }
+  #adminContent .identity-monitor-grid:not(.identity-monitor-grid--summary) > .identity-monitor-column,
+  #adminContent .identity-monitor-grid:not(.identity-monitor-grid--summary) > .monitor-data-card {
+    padding:8px 0; border-inline-start:0; border-top:1px solid var(--line);
+  }
+}
+@media (max-width:760px) {
+  #adminContent .identity-monitor-grid > .identity-monitor-column,
+  #adminContent .identity-monitor-grid > .monitor-data-card {
+    padding:12px 0; border-inline-start:0; border-top:1px solid var(--line);
+  }
+  #adminContent .identity-monitor-grid > :first-child { border-top:0; }
+}
+#adminContent .timetable-import-list,
+#adminContent .download-stream,
+#adminContent .health-console-decision,
+#adminContent .health-console-rails,
+#adminContent .health-console-trend,
+#adminContent .health-console-evidence,
+#adminContent .health-console-backlog,
+#adminContent .health-console-dependencies,
+#adminContent .health-console-scope {
+  background:var(--sheet); border:1px solid var(--line); border-radius:5px; box-shadow:none;
+}
+#adminContent .health-console-decision { border-top:3px solid var(--success); }
+#adminContent .health-console--attention .health-console-decision { border-top-color:var(--accent); }
+#adminContent .health-console--danger .health-console-decision { border-top-color:var(--danger); }
+#adminContent .health-console--neutral .health-console-decision { border-top-color:var(--line); }
+#adminContent .health-console-head { border-bottom-color:var(--line); }
+#adminContent .health-console-head h2,
+#adminContent .behavior-console-head h2 { font-family:var(--serif); font-weight:400; color:var(--heading); }
+#adminContent .behavior-console {
+  margin-top:14px; padding:18px 0 0; border:0; border-top:1px solid var(--line);
+  border-radius:0; background:transparent; box-shadow:none;
+}
+#adminContent .behavior-console-rule { display:none; }
+#adminContent .behavior-console-head { padding-bottom:16px; border-bottom:1px solid var(--line); }
+#adminContent .behavior-console-metrics { border-bottom-color:var(--line); }
+#adminContent .monitor-card-head h4 { font-family:var(--serif); font-weight:600; color:var(--heading); }
+#adminContent .admin-search-box {
+  background:transparent; border:0; border-radius:0; padding:0; margin-bottom:16px;
+}
+#adminContent .admin-search-box input,
+#adminContent .admin-search-box .admin-role-filter,
+#adminContent .admin-search-box button { border-radius:5px; }
+#adminContent .admin-table-card {
+  padding:0; border:1px solid var(--line); border-radius:5px; background:var(--sheet); box-shadow:none;
+}
+#adminContent .admin-table-card .admin-table th { border-bottom:1px solid var(--line); }
+#adminContent .admin-table-card .admin-table tr:hover td { background:var(--muted); }
+#adminContent .admin-pending-list,
+#adminContent .ap-list {
+  gap:0; background:var(--sheet); border:1px solid var(--line); border-radius:5px; overflow:hidden;
+}
+#adminContent .admin-pending-card,
+#adminContent .qa-record-card {
+  border:0; border-top:1px solid var(--line); border-left:2px solid transparent;
+  border-radius:0; background:transparent; box-shadow:none; padding:14px 18px;
+  transition:background-color 0.15s ease, border-color 0.15s ease;
+}
+#adminContent .admin-pending-list > .admin-pending-card:first-child,
+#adminContent .ap-list > .ap-card:first-child,
+#adminContent .admin-pending-list > .pc-section-label:first-child + .admin-pending-card { border-top:0; }
+#adminContent .admin-pending-card:hover,
+#adminContent .qa-record-card:hover {
+  transform:none; box-shadow:none; background:var(--muted); border-left-color:var(--navy);
+}
+#adminContent .admin-pending-card.pc-peer-approved { border-left:3px solid oklch(0.55 0.12 150); background:color-mix(in oklab, var(--sage) 45%, transparent); }
+#adminContent .admin-pending-card.pc-sub-handled { border-left:3px solid var(--navy); background:color-mix(in oklab, var(--sky) 40%, transparent); }
+#adminContent .admin-pending-card.cr-card { border-left:3px solid var(--copper); }
+#adminContent .admin-pending-list .pc-section-label {
+  padding:10px 18px; margin:0; background:var(--muted); border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+}
+#adminContent .admin-pending-list .pc-section-label:first-child { border-top:0; }
+#adminContent .admin-pending-list .pc-section-divider { display:none; }
+@media (max-width:640px) {
+  #adminContent .monitor-stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:12px; }
+  #adminContent .monitor-stats-grid .monitor-stat-card:nth-child(odd) { padding-left:0; border-inline-start:0; }
+  #adminContent .admin-pending-card { padding:12px 14px; }
 }

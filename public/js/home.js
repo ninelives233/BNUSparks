@@ -11,7 +11,7 @@
   var _recommendationRefreshIndex = 0;
   var _compactData = {
     stats: null, announcements: [], campus: [], campusPayload: null, campusExpanded: false, recommendations: [], recommendationMeta: null, recommendationPageMeta: null, groupQr: null,
-    discoveryKind: 'recent', hotKind: 'download',
+    discoveryKind: 'recent', hotKind: 'download', feedKind: 'recommend',
   };
 
   function htmlEscape(value) {
@@ -39,6 +39,9 @@
     if (state.homeHotKind === 'download' || state.homeHotKind === 'favorite') {
       _compactData.hotKind = state.homeHotKind;
     }
+    if (state.homeFeedKind === 'recommend' || state.homeFeedKind === 'recent') {
+      _compactData.feedKind = state.homeFeedKind;
+    }
     if (typeof state.homeCampusExpanded === 'boolean') _compactData.campusExpanded = state.homeCampusExpanded;
   }
 
@@ -46,6 +49,7 @@
     return {
       homeDiscoveryKind: _compactData.discoveryKind,
       homeHotKind: _compactData.hotKind,
+      homeFeedKind: _compactData.feedKind,
       homeCampusExpanded: !!_compactData.campusExpanded,
     };
   };
@@ -66,6 +70,10 @@
   function icon(name, filled) {
     if (window.ICONS && window.ICONS[filled ? 'starFilled' : name]) return window.ICONS[filled ? 'starFilled' : name];
     return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="' + (filled ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12,2 15.5,8.5 22,9.5 17,14 18.5,21 12,17.5 5.5,21 7,14 2,9.5 8.5,8.5"/></svg>';
+  }
+
+  function homeBookmark(filled) {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="' + (filled ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 5q0-2 2-2h10q2 0 2 2v16l-7-4-7 4Z"/></svg>';
   }
 
   function materialTypeLabel(value) {
@@ -93,25 +101,21 @@
     return '<span class="h8-course-meta">' + htmlEscape(course) + '</span><span class="h8-meta-sep" aria-hidden="true"> · </span><span class="h8-uploader">' + htmlEscape(uploader) + '</span>';
   }
 
-  function materialMarkup(item, recommended) {
+  function materialMarkup(item, options) {
     var id = Number(item.id) || 0;
-    var favorite = recommended && !!item.is_favorited;
-    var reason = recommended ? (item.reason || '') : '';
-    var title = compactRecommendationTitle(item.title);
-    var course = htmlEscape(item.course_name || item.course_code || '');
-    // v325：零下载量是低价值信息，不再占版面；日期拆成独立 span 供窄屏降权。
-    var meta = Number(item.download_count) > 0 ? htmlEscape(item.download_count) + ' 次下载' : '';
-    if (item.created_at) {
-      meta += (meta ? '<span class="h8-meta-sep" aria-hidden="true"> · </span>' : '') +
-        '<span class="h8-card-meta-date">' + htmlEscape(String(item.created_at).slice(0, 10)) + '</span>';
-    }
-    return '<article class="h8-card compact-material-card" data-material-id="' + id + '">' +
-      '<div class="h8-card-head"><a href="/file/' + id + '" data-material-link="' + id + '">' + course + '</a><span>' + htmlEscape(materialTypeLabel(item.material_type || item.file_type)) + '</span></div>' +
-      '<a class="h8-card-title" href="/file/' + id + '" data-material-link="' + id + '" title="' + title.full + '" aria-label="' + title.full + '">' + title.display + '</a>' +
-      (reason ? '<p>' + htmlEscape(reason) + '</p>' : '<p>' + htmlEscape(item.file_name || '已审核资料') + '</p>') +
-      '<div class="h8-card-bottom"><span class="h8-card-meta">' + meta + '</span>' +
-      (recommended ? '<button type="button" class="icon-btn bookmark compact-material-favorite' + (favorite ? ' is-favorited' : '') + '" data-favorite-id="' + id + '" aria-label="' + (favorite ? '取消收藏' : '收藏资料') + '">' + icon('star', favorite) + '</button>' : '') + '</div>' +
-    '</article>';
+    var favorite = !!item.is_favorited;
+    var knownFavorite = typeof item.is_favorited === 'boolean';
+    var showFavoriteCount = !!(options && typeof options === 'object' && options.metric === 'favorite');
+    var parts = [item.course_name || item.course_code || '未分类', materialTypeLabel(item.material_type || item.file_type)];
+    if (typeof item.file_size === 'number' && typeof formatFileSize === 'function') parts.push(formatFileSize(item.file_size));
+    if (showFavoriteCount && item.favorite_count != null) parts.push(item.favorite_count + ' 次收藏');
+    else if (item.download_count != null) parts.push(item.download_count + ' 次下载');
+    var mark = window.bnuFileMarkHtml(item.file_extension || item.file_name || item.filename || '');
+    var label = knownFavorite ? (favorite ? '取消收藏' : '收藏资料') : '收藏或取消收藏';
+    return '<article class="home-material" data-material-id="' + id + '">' + mark +
+      '<div class="home-material-main"><a href="/file/' + id + '" data-material-link="' + id + '">' + htmlEscape(item.title || '未命名资料') + '</a><small>' + htmlEscape(parts.join(' · ')) + '</small></div>' +
+      '<div class="home-material-actions"><button type="button" class="home-material-action compact-material-favorite' + (favorite ? ' is-favorited' : '') + '" data-favorite-id="' + id + '" aria-label="' + label + '">' + homeBookmark(favorite) + '</button>' +
+      '<button type="button" class="home-material-action" data-download-id="' + id + '" aria-label="下载资料">' + (window.ICONS && window.ICONS.download || '↓') + '</button></div></article>';
   }
 
   function materialFromItem(item) {
@@ -139,14 +143,84 @@
     else host.removeAttribute('aria-busy');
   }
 
+  function formatCardNo(course) {
+    var num = Number(course && course.id) || 0;
+    return num > 0 ? 'No. ' + String(num).padStart(4, '0') : '';
+  }
+
+  function renderGuestCatalogCards(stats, error) {
+    var stack = document.getElementById('guestCatalogStack');
+    var courses = stats && Array.isArray(stats.featured_courses) ? stats.featured_courses : [];
+    _guestCourses = courses;
+    if (stack) {
+      if (error) {
+        stack.innerHTML = '<div class="index-card index-front"><div class="index-head"><code>BNU SPARKS</code><small>课程索引</small></div><div class="index-body"><div class="index-title">课程资料库</div><div>数据暂时无法读取，请稍后重试。</div></div><small class="index-note">登录后查看整门课的资料</small></div>';
+      } else if (!courses.length) {
+        stack.innerHTML = '<div class="index-card index-front"><div class="index-head"><code>BNU SPARKS</code><small>课程索引</small></div><div class="index-body"><div class="index-title">等待第一份课程资料</div><div>按学院与通识分类持续收录中</div></div><small class="index-note">登录后上传或查看资料</small></div>';
+      } else {
+        var front = courses[0];
+        var middle = courses[1];
+        var back = courses[2];
+        var html = '';
+        if (back) {
+          html += '<div class="index-card index-back"><div class="index-head"><code>' + htmlEscape(back.code) + '</code><span>' + htmlEscape(back.name) + '</span><small>' + htmlEscape(formatCardNo(back)) + '</small></div></div>';
+        }
+        if (middle) {
+          html += '<div class="index-card index-middle"><div class="index-head"><code>' + htmlEscape(middle.code) + '</code><span>' + htmlEscape(middle.name) + '</span><small>' + htmlEscape(formatCardNo(middle)) + '</small></div></div>';
+        }
+        var metaParts = [front.college || '通识课程', front.course_type_label || '课程', (front.material_count || 0) + ' 份资料'].filter(Boolean);
+        var typeItems = Array.isArray(front.type_counts) && front.type_counts.length
+          ? '<div class="index-counts">' + front.type_counts.map(function (t) {
+              return '<span>' + htmlEscape(t.name) + '<b>' + Number(t.count || 0) + '</b></span>';
+            }).join('') + '</div>'
+          : '<div>暂无细分资料统计</div>';
+        var updateParts = [];
+        if (front.last_updated) updateParts.push('最近更新 ' + front.last_updated);
+        if (Number(front.contributors) > 0) updateParts.push(front.contributors + ' 位同学贡献');
+        html += '<div class="index-card index-front">' +
+          '<div class="index-head"><code>' + htmlEscape(front.code) + '</code><small>' + htmlEscape(formatCardNo(front)) + '</small></div>' +
+          '<div class="index-body">' +
+            '<div class="index-title">' + htmlEscape(front.name) + '</div>' +
+            '<div>' + htmlEscape(metaParts.join(' · ')) + '</div>' +
+            typeItems +
+            (updateParts.length ? '<div class="index-submeta">' + htmlEscape(updateParts.join(' · ')) + '</div>' : '') +
+          '</div>' +
+          '<small class="index-note">登录后查看整门课的资料</small>' +
+        '</div>';
+        stack.innerHTML = html;
+      }
+    }
+    var grid = document.getElementById('guestHotCourses');
+    if (grid) {
+      if (error) {
+        grid.innerHTML = '<p class="compact-empty">热门课程暂时无法读取。<button type="button" data-compact-retry="stats">重试</button></p>';
+      } else if (!courses.length) {
+        grid.innerHTML = '<p class="compact-empty">暂无可展示的热门课程</p>';
+      } else {
+        var tones = ['rose', 'sky', 'sage', 'ochre', 'lavender', 'teal'];
+        grid.innerHTML = courses.slice(0, 6).map(function (c, idx) {
+          var sub = [c.college || '通识课程', (Number(c.material_count) || 0) + ' 份资料'];
+          if (Number(c.total_downloads) > 0) sub.push(Number(c.total_downloads) + ' 次下载');
+          return '<button type="button" class="kind ' + tones[idx % tones.length] + '" data-guest-course="' + idx + '">' +
+            '<span class="kind-code">' + htmlEscape(c.code || 'COURSE') + '</span>' +
+            '<svg class="kind-lock ui-icon" aria-label="需登录" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><use href="#ui-icon-lock"></use></svg>' +
+            '<strong>' + htmlEscape(c.name || c.code) + '</strong>' +
+            '<small>' + htmlEscape(sub.join(' · ')) + '</small>' +
+          '</button>';
+        }).join('');
+      }
+    }
+  }
+
   function renderCompactStats(stats, error, options) {
     var animate = !options || options.animate !== false;
     var fields = ['total_courses', 'total_files', 'total_users', 'college_with_data_count'];
-    document.querySelectorAll('#compactHomeLayout [data-stat]').forEach(function (element) {
+    document.querySelectorAll('#homeView [data-stat]').forEach(function (element) {
       var value = stats && stats[element.getAttribute('data-stat')];
       if (typeof value === 'number' && typeof animateCount === 'function') animateCount(element, value, animate);
       else element.textContent = typeof value === 'number' ? value : '—';
     });
+    renderGuestCatalogCards(stats, error);
     if (error) {
       var note = document.getElementById('compactDataNote');
       if (note) note.innerHTML = '<span>平台统计暂时无法读取。</span> <button type="button" data-compact-retry="stats">重试</button>';
@@ -247,6 +321,8 @@
       if (current) slide.removeAttribute('tabindex');
       else slide.setAttribute('tabindex', '-1');
     });
+    var counter = host.querySelector('.h8-carousel-counter');
+    if (counter) counter.textContent = (_carouselIndex + 1) + ' / ' + realCount;
     Array.prototype.forEach.call(host.querySelectorAll('.h8-carousel-ticks button'), function (tick, i) {
       if (i === _carouselIndex) tick.setAttribute('aria-current', 'true');
       else tick.removeAttribute('aria-current');
@@ -400,6 +476,9 @@
         compactCarouselRestartTimer();
       });
     });
+    Array.prototype.forEach.call(carousel.querySelectorAll('[data-carousel-step]'), function (button) {
+      button.addEventListener('click', function () { compactCarouselGo(_carouselIndex + Number(button.dataset.carouselStep)); compactCarouselRestartTimer(); });
+    });
     if (_carouselBoundDoc) return;
     _carouselBoundDoc = true;
     document.addEventListener('visibilitychange', function () {
@@ -452,7 +531,7 @@
       host.innerHTML =
         '<div class="h8-carousel" aria-roledescription="轮播" aria-label="公告与使用入口">' +
           '<div class="h8-carousel-track">' + slides.join('') + '</div>' +
-          '<div class="h8-carousel-ticks" role="group" aria-label="轮换内容切换">' + ticks + '</div>' +
+          '<div class="h8-carousel-pager"><span class="h8-carousel-counter"></span><div class="h8-carousel-ticks" role="group" aria-label="轮换内容切换">' + ticks + '</div><button type="button" data-carousel-step="-1" aria-label="上一条">‹</button><button type="button" data-carousel-step="1" aria-label="下一条">›</button></div>' +
         '</div>' +
         '<div class="h8-notice-rest"></div>';
       carousel = host.querySelector('.h8-carousel');
@@ -517,7 +596,7 @@
       host.innerHTML =
         '<div class="h8-carousel" aria-roledescription="轮播" aria-label="公告与使用入口">' +
           '<div class="h8-carousel-track">' + slides.join('') + '</div>' +
-          '<div class="h8-carousel-ticks" role="group" aria-label="轮换内容切换">' + ticks + '</div>' +
+          '<div class="h8-carousel-pager"><span class="h8-carousel-counter"></span><div class="h8-carousel-ticks" role="group" aria-label="轮换内容切换">' + ticks + '</div><button type="button" data-carousel-step="-1" aria-label="上一条">‹</button><button type="button" data-carousel-step="1" aria-label="下一条">›</button></div>' +
         '</div>' +
         '<div class="compact-error h8-announcement-error"><span>公告暂时无法读取。</span> <button type="button" data-compact-retry="announcements">重试</button></div>';
       carousel = host.querySelector('.h8-carousel');
@@ -600,8 +679,8 @@
     }
     // 访客没有可显示入口时隐藏模块；登录用户即使个人清单为空也保留编辑落点。
     if (!items.length && !canEdit) {
-      if (block) block.hidden = true;
-      host.innerHTML = '';
+      if (block) block.hidden = false;
+      host.innerHTML = '<p class="h8-shortcut-note">暂无校园入口</p>';
       if (moreLink) moreLink.hidden = true;
       updateHelperVisibility();
       return;
@@ -828,10 +907,8 @@
       host.innerHTML = '<p class="compact-empty">暂无可展示的真实资料</p>';
       return;
     }
-    renderHtmlWithMotion(host, items.map(function (item, index) {
-      var id = Number(item.id) || 0;
-      var count = _compactData.hotKind === 'favorite' ? (item.favorite_count || 0) : (item.download_count || 0);
-      return '<article class="h8-rank-row compact-rank-row"><span class="h8-rank-num">' + String(index + 1).padStart(2, '0') + '</span><div><a href="/file/' + id + '" data-material-link="' + id + '">' + htmlEscape(item.title || '未命名资料') + '</a><small>' + htmlEscape(item.course_name || '') + '</small></div><span class="h8-metric">' + htmlEscape(count) + '<small>' + (_compactData.hotKind === 'favorite' ? '收藏' : '下载') + '</small></span></article>';
+    renderHtmlWithMotion(host, items.map(function (item) {
+      return materialMarkup(item, { metric: _compactData.hotKind });
     }).join(''), animate);
   }
 
@@ -846,10 +923,30 @@
       return;
     }
     renderHtmlWithMotion(host, items.map(function (item) {
-      var id = Number(item.id) || 0;
-      var date = String(item.created_at || '').slice(0, 10).slice(5).replace('-', ' / ');
-      return '<article class="h8-rank-row compact-rank-row"><div><a href="/file/' + id + '" data-material-link="' + id + '">' + htmlEscape(item.title || '未命名资料') + '</a><small>' + recentMetaMarkup(item) + '</small></div><time>' + htmlEscape(date) + '</time></article>';
+      return materialMarkup(item, { metric: _compactData.hotKind });
     }).join(''), animate);
+  }
+
+  function setCompactFeedTab(kind, options) {
+    var activeKind = kind === 'recent' ? 'recent' : 'recommend';
+    _compactData.feedKind = activeKind;
+    if (!options || options.persist !== false) _patchHomeViewState({ homeFeedKind: activeKind });
+    document.querySelectorAll('.h8-feed-tabs [data-compact-feed]').forEach(function (tab) {
+      var active = tab.getAttribute('data-compact-feed') === activeKind;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    var recEl = document.getElementById('compactRecommendations');
+    var recentEl = document.getElementById('compactRecentList');
+    if (recEl) recEl.hidden = activeKind !== 'recommend';
+    if (recentEl) recentEl.hidden = activeKind !== 'recent';
+    var note = document.getElementById('compactFeedNote');
+    if (note) note.textContent = activeKind === 'recent' ? '全站已审核资料 · 按上传日期' : '结合你的在修课程与近期浏览推荐';
+    var more = document.getElementById('compactFeedMore');
+    if (more) {
+      more.dataset.feedKind = activeKind;
+      more.setAttribute('href', activeKind === 'recent' ? '/recent' : '/recommendations');
+    }
   }
 
   function renderCompactDesktopLists(stats, error, options) {
@@ -863,6 +960,7 @@
     }
     renderCompactHot(_compactData.hotKind || 'download', options && options.animate);
     renderCompactRecent(options && options.animate);
+    setCompactFeedTab(_compactData.feedKind || 'recommend', { persist: false });
   }
 
   function renderCompactDiscovery(kind, error, animate) {
@@ -902,11 +1000,8 @@
       host.innerHTML = '<p class="compact-empty">暂无可展示的真实资料</p>';
       return;
     }
-    renderHtmlWithMotion(host, items.map(function (item, index) {
-      var marker = kind === 'recent' ? '' : '<span class="compact-discovery-rank">' + String(index + 1).padStart(2, '0') + '</span>';
-      // v325：最近上传只给「月 / 日」短日期，完整日期留给资料详情；榜单展示各自指标。
-      var count = kind === 'favorite' ? ((item.favorite_count || 0) + ' 收藏') : kind === 'download' ? ((item.download_count || 0) + ' 下载') : String(item.created_at || '').slice(5, 10).replace('-', ' / ');
-      return '<button type="button" class="compact-discovery-item" data-material-id="' + (Number(item.id) || 0) + '">' + marker + '<span class="compact-discovery-info"><strong>' + htmlEscape(item.title || '未命名资料') + '</strong><small>' + (kind === 'recent' ? recentMetaMarkup(item) : htmlEscape(item.course_name || '')) + '</small></span><span class="compact-discovery-count">' + htmlEscape(count) + '</span></button>';
+    renderHtmlWithMotion(host, items.map(function (item) {
+      return materialMarkup(item, { metric: _compactData.hotKind });
     }).join(''), animate);
   }
 
@@ -922,6 +1017,10 @@
     _compactData.recommendationMeta = null;
     _compactData.recommendationPageMeta = null;
     _compactData.groupQr = null;
+    _homeCourses = [];
+    var guestHost = document.getElementById('guestMaterials');
+    if (guestHost) guestHost.textContent = '正在读取资料…';
+    document.querySelectorAll('#homeView [data-stat]').forEach(function (element) { element.textContent = '—'; });
     var ids = ['compactAnnouncement', 'compactCampusLinks', 'compactRecommendations', 'compactHotList', 'compactRecentList', 'compactDiscoveryList'];
     ids.forEach(function (id) {
       var host = document.getElementById(id);
@@ -938,7 +1037,8 @@
 
   function loadCompactHome() {
     var layout = document.body && document.body.dataset.homeLayout;
-    if (layout !== 'compact') return Promise.resolve(false);
+    syncHomeAudience();
+    if (layout !== 'compact' && currentContext().userId) return Promise.resolve(false);
     restoreCompactViewState();
     var context = currentContext();
     var key = contextKey(context);
@@ -951,8 +1051,9 @@
     if (_compactRequest && _compactRequest.key === key) return _compactRequest.promise;
     // 推荐与首屏刚需数据并行请求：互不阻塞，慢接口只延迟自己那块的渲染。
     // （此前推荐链在刚需数据之后，导致推荐永远最后到达、在整页动效结束后才换内容。）
-    var recommendationPromise = requestPart('/api/recommendations/?limit=4').then(function (recommendations) {
-      if (!isCurrent(context) || (document.body && document.body.dataset.homeLayout !== 'compact')) return false;
+    if (context.userId) loadHomeCourses(context);
+    var recommendationPromise = (context.userId ? requestPart('/api/recommendations/?limit=4') : Promise.resolve({value: null, error: null})).then(function (recommendations) {
+      if (!isCurrent(context) || (document.body && document.body.dataset.homeLayout !== 'compact' && context.userId)) return false;
       renderCompactRecommendations(recommendations, { animate: animateResponse });
       return !recommendations.error;
     });
@@ -960,12 +1061,13 @@
       requestPart('/api/stats/?limit=8'), requestPart('/api/announcements/?limit=3'),
       requestPart('/api/campus-links/'), requestPart('/api/group-qr/'),
     ]).then(function (result) {
-      if (!isCurrent(context) || (document.body && document.body.dataset.homeLayout !== 'compact')) return false;
+      if (!isCurrent(context) || (document.body && document.body.dataset.homeLayout !== 'compact' && context.userId)) return false;
       var stats = result[0], announcements = result[1], campus = result[2], groupQr = result[3];
       _compactData.stats = stats.value;
       if (!groupQr.error) _compactData.groupQr = groupQr.value;
       renderCompactStats(stats.value, stats.error, { animate: animateResponse });
       renderCompactDesktopLists(stats.value, stats.error, { animate: animateResponse });
+      renderGuestMaterials(stats.error);
       renderCompactAnnouncement(announcements);
       renderCompactCampus(campus, { animate: animateResponse });
       renderCompactDiscovery(_compactData.discoveryKind || 'recent', stats.error, animateResponse);
@@ -988,6 +1090,106 @@
     });
     _compactRequest = { key: key, context: context, promise: promise };
     return promise;
+  }
+
+  var _guestSort = 'top_downloaded';
+  var _homeCourses = [];
+  var _guestCourses = [];
+  var _pendingGuestCourse = null;
+
+  function syncHomeAudience() {
+    var guest = !currentContext().userId;
+    document.body.dataset.homeAudience = guest ? 'guest' : 'user';
+    var rail = document.getElementById('compactTopPanel');
+    var slot = document.getElementById(guest ? 'guestRailSlot' : 'userRailSlot');
+    if (rail && slot && rail.parentNode !== slot) slot.appendChild(rail);
+    var homeView = document.getElementById('homeView');
+    if (homeView) {
+      homeView.querySelectorAll('.motion-hold, .motion-reveal').forEach(function (el) {
+        el.classList.remove('motion-hold', 'motion-reveal', 'is-visible');
+        el.style.removeProperty('--motion-delay');
+      });
+    }
+  }
+
+  function renderGuestMaterials(error) {
+    var host = document.getElementById('guestMaterials');
+    if (!host) return;
+    document.querySelectorAll('[data-guest-sort]').forEach(function (button) {
+      button.setAttribute('aria-selected', button.dataset.guestSort === _guestSort ? 'true' : 'false');
+    });
+    if (error) { host.innerHTML = '<p>资料暂时无法读取。<button type="button" data-compact-retry="stats">重试</button></p>'; return; }
+    var items = (_compactData.stats || {})[_guestSort] || [];
+    var isGuestFavorite = _guestSort === 'top_favorited';
+    host.innerHTML = items.length ? items.slice(0, 8).map(function (item) {
+      var parts = [item.course_name || item.course_code || '课程资料', materialTypeLabel(item.material_type || item.file_type)];
+      if (typeof item.file_size === 'number' && typeof formatFileSize === 'function') parts.push(formatFileSize(item.file_size));
+      if (isGuestFavorite && item.favorite_count != null) parts.push(item.favorite_count + ' 次收藏');
+      else if (item.download_count != null) parts.push(item.download_count + ' 次下载');
+      return '<button type="button" class="guest-material" data-guest-material-title="' + htmlEscape(item.title || '课程资料') + '" onclick="showLoginModal(this.dataset.guestMaterialTitle)">' + window.bnuFileMarkHtml(item.file_extension || item.file_name || item.filename || '') + '<span><strong>' + htmlEscape(item.title || '未命名资料') + '</strong><small>' + htmlEscape(parts.join(' · ')) + '</small></span><span class="guest-material-actions" aria-hidden="true">' + homeBookmark(false) + (window.ICONS && window.ICONS.download || '↓') + '</span></button>';
+    }).join('') : '<p class="compact-empty">暂无可展示的资料</p>';
+  }
+
+  function loadHomeCourses(context) {
+    var host = document.getElementById('homeCourseGrid');
+    if (!host) return;
+    api('/api/user/timetable/').then(function (result) {
+      if (!isCurrent(context)) return null;
+      var courses = result && result.data && Array.isArray(result.data.courses) ? result.data.courses : [];
+      var seen = Object.create(null);
+      _homeCourses = courses.filter(function (course) {
+        var key = course.code || course.name;
+        if (!key || seen[key]) return false;
+        seen[key] = true; return true;
+      }).slice(0, 4);
+      if (!_homeCourses.length) { host.innerHTML = '<p class="home-course-empty">还没有导入课表。<button type="button" onclick="ttNavTimetable()">去我的课程导入课表 →</button></p>'; return null; }
+      var codes = _homeCourses.map(function (course) { return course.code; }).filter(Boolean);
+      return (codes.length ? api('/api/courses/timetable-summary/?codes=' + encodeURIComponent(codes.join(','))) : Promise.resolve({})).then(function (summary) {
+        if (!isCurrent(context)) return;
+        var colors = ['amber', 'sky', 'sage', 'rose'];
+        host.innerHTML = _homeCourses.map(function (course, index) {
+          var info = summary[course.code] || {};
+          course._homeExists = !!info.exists;
+          course._homeType = info.course_type;
+          return '<button type="button" class="home-course bnu-tone-' + colors[index] + '" data-home-course="' + index + '"><span>' + htmlEscape(course.code || '暂无课程代码') + '</span><strong>' + htmlEscape(course.name || course.code) + '</strong><small>' + (info.exists ? htmlEscape(info.file_count || 0) + ' 份资料' : '平台暂无匹配课程') + '</small></button>';
+        }).join('');
+      });
+    }).catch(function () {
+      if (isCurrent(context)) host.innerHTML = '<p class="home-course-empty">课表暂时无法读取。<button type="button" data-home-course-retry>重试</button></p>';
+    });
+  }
+
+  function navigateToCourseRecord(course, errorHost) {
+    if (!course || !course.code) return;
+    if (errorHost) errorHost.textContent = '';
+    var context = currentContext();
+    var ctype = course._homeType || course.course_type;
+    ensureFeature('explorer').then(function () { return loadCourseTree(); }).then(function () {
+      if (!isCurrent(context)) return;
+      var path = findPathByCourseId(course.code);
+      if (path) return navToCoursePath(path);
+      return showDirectCourse(ctype === 'general' ? '通识课' : '专业课', course.code, course.name);
+    }).catch(function () { if (isCurrent(context) && errorHost) errorHost.textContent = '课程目录暂时无法读取，请重试。'; });
+  }
+
+  function openHomeCourse(index) {
+    var course = _homeCourses[index];
+    if (!course) return;
+    var note = document.getElementById('homeCourseNote');
+    if (note) note.textContent = '';
+    if (!course._homeExists || !course.code) { if (note) note.textContent = '该课程在平台暂无匹配，可前往我的课程查看。'; return; }
+    navigateToCourseRecord(course, note);
+  }
+
+  function openGuestCourse(index) {
+    var course = _guestCourses[index];
+    if (!course || !course.code) { if (typeof showLoginModal === 'function') showLoginModal(); return; }
+    if (!currentContext().userId) {
+      _pendingGuestCourse = course;
+      if (typeof showLoginModal === 'function') showLoginModal({ targetLabel: (course.name || course.code) + ' · 课程资料' });
+      return;
+    }
+    navigateToCourseRecord(course, document.getElementById('homeCourseNote'));
   }
 
   function materialById(id) {
@@ -1030,7 +1232,7 @@
     personalItems.forEach(function (item) { personalUrls[item.url] = true; });
     return items.map(function (item) {
       var adopted = !!personalUrls[item.url];
-      return '<div class="campus-featured-row" data-campus-id="' + item.id + '"><div class="campus-featured-copy"><span class="campus-featured-mark" aria-hidden="true">✦</span><span><strong>' + htmlEscape(item.name) + '</strong><small>' + htmlEscape(item.url) + '</small></span></div>' +
+      return '<div class="campus-featured-row" data-campus-id="' + item.id + '"><div class="campus-featured-copy"><svg class="campus-featured-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5h8v11L8 11l-4 2.5z"/></svg><span><strong>' + htmlEscape(item.name) + '</strong><small>' + htmlEscape(item.url) + '</small></span></div>' +
         '<button type="button" data-campus-action="adopt"' + (adopted ? ' disabled' : '') + '>' + (adopted ? '已在我的入口' : '加入我的入口') + '</button></div>';
     }).join('');
   }
@@ -1260,12 +1462,29 @@
 
   function setupCompactEvents() {
     setupRecommendationsEvents();
-    var home = document.getElementById('compactHomeLayout');
+    var home = document.getElementById('homeView');
     if (!home || home.dataset.bound) return;
     home.dataset.bound = '1';
     home.addEventListener('click', function (event) {
+      if (event.target.closest('.guest-login-btn, .guest-login-link')) { _pendingGuestCourse = null; }
+      var guestCourse = event.target.closest('[data-guest-course]');
+      if (guestCourse) { openGuestCourse(Number(guestCourse.dataset.guestCourse)); return; }
+      if (event.target.closest('[data-home-course-retry]')) { loadHomeCourses(currentContext()); return; }
+      var guestTab = event.target.closest('[data-guest-sort]');
+      if (guestTab) { _guestSort = guestTab.dataset.guestSort; renderGuestMaterials(); return; }
+      var course = event.target.closest('[data-home-course]');
+      if (course) { openHomeCourse(Number(course.dataset.homeCourse)); return; }
       var retry = event.target.closest('[data-compact-retry]');
       if (retry) { loadCompactHome(); return; }
+      var feedTab = event.target.closest('[data-compact-feed]');
+      if (feedTab) { setCompactFeedTab(feedTab.getAttribute('data-compact-feed')); return; }
+      var feedMore = event.target.closest('#compactFeedMore');
+      if (feedMore) {
+        event.preventDefault();
+        if ((_compactData.feedKind || 'recommend') === 'recent' && typeof showRecentAll === 'function') showRecentAll();
+        else showRecommendations();
+        return;
+      }
       var hotTab = event.target.closest('[data-hot]');
       if (hotTab) { renderCompactHot(hotTab.getAttribute('data-hot')); return; }
       var hotMore = event.target.closest('#compactHotMore');
@@ -1316,6 +1535,8 @@
         if (linked && typeof showFileDetail === 'function') showFileDetail(materialFromItem(linked));
         return;
       }
+      var download = event.target.closest('[data-download-id]');
+      if (download && typeof handleDownloadClick === 'function') { handleDownloadClick(Number(download.dataset.downloadId), download, event); return; }
       var favorite = event.target.closest('[data-favorite-id]');
       if (favorite) {
         event.stopPropagation();
@@ -1325,12 +1546,13 @@
         favorite.disabled = true;
         api('/api/files/' + id + '/favorite/', { method: 'POST' }).then(function (data) {
           if (!isCurrent(context)) return;
-          favorite.innerHTML = icon('star', !!data.favorited);
+          favorite.innerHTML = homeBookmark(!!data.favorited);
           favorite.classList.toggle('is-favorited', !!data.favorited);
           favorite.setAttribute('aria-label', data.favorited ? '取消收藏' : '收藏资料');
           // 收藏成功的一次性奖励反馈：星标过冲弹跳（reduced-motion 下自动跳过）
           if (data.favorited && typeof replayClass === 'function') replayClass(favorite, 'star-pop', 320);
-          _compactData.recommendations.forEach(function (item) { if (String(item.id) === String(id)) item.is_favorited = !!data.favorited; });
+          [_compactData.recommendations].concat(['recent_uploads', 'top_downloaded', 'top_favorited'].map(function (key) { return (_compactData.stats || {})[key] || []; })).forEach(function (items) { items.forEach(function (item) { if (String(item.id) === String(id)) item.is_favorited = !!data.favorited; }); });
+          home.querySelectorAll('[data-favorite-id="' + id + '"]').forEach(function (button) { button.innerHTML = homeBookmark(!!data.favorited); button.classList.toggle('is-favorited', !!data.favorited); button.setAttribute('aria-label', data.favorited ? '取消收藏' : '收藏资料'); });
         }).catch(function (error) { if (isCurrent(context)) setCompactNote('收藏失败：' + (error.message || '请稍后重试')); }).finally(function () { favorite.disabled = false; });
         return;
       }
@@ -1365,7 +1587,15 @@
   window.addEventListener('bnuauthchange', function () {
     _compactRequest = null;
     clearCompactData();
-    if (document.body && document.body.dataset.homeLayout === 'compact' && document.getElementById('homeView') && document.getElementById('homeView').classList.contains('active')) loadCompactHome();
+    syncHomeAudience();
+    if (currentContext().userId && _pendingGuestCourse) {
+      var pending = _pendingGuestCourse;
+      _pendingGuestCourse = null;
+      navigateToCourseRecord(pending, document.getElementById('homeCourseNote'));
+      return;
+    }
+    if (!currentContext().userId) _pendingGuestCourse = null;
+    if (document.getElementById('homeView') && document.getElementById('homeView').classList.contains('active')) loadCompactHome();
     if (document.getElementById('recommendationsView') && document.getElementById('recommendationsView').classList.contains('active')) loadRecommendationsPage();
   });
   // v324：教程浮窗打开时暂停背后的轮播；关闭后仅当首页可见时恢复
@@ -1378,5 +1608,39 @@
   window.addEventListener('bnuappearancechange', function () {
     if (document.body && document.body.dataset.homeLayout === 'compact' && document.getElementById('homeView') && document.getElementById('homeView').classList.contains('active')) loadCompactHome();
   });
-  document.addEventListener('DOMContentLoaded', function () { setupCompactEvents(); });
+  function setupCompactRailAsyncScroll() {
+    var mq = window.matchMedia ? window.matchMedia('(max-width: 960px)') : null;
+    function fitAll() {
+      var isNarrow = !!(mq && mq.matches);
+      document.querySelectorAll('#homeView .home-rail').forEach(function (rail) {
+        var grid = rail.closest('.home-grid');
+        if (isNarrow || !grid) {
+          rail.style.removeProperty('--rail-start');
+          rail.removeAttribute('tabindex');
+          return;
+        }
+        var start = Math.max(0, Math.ceil(grid.getBoundingClientRect().top));
+        if (rail.style.getPropertyValue('--rail-start') !== start + 'px') {
+          rail.style.setProperty('--rail-start', start + 'px');
+        }
+        if (rail.scrollHeight > rail.clientHeight) rail.tabIndex = 0;
+        else rail.removeAttribute('tabindex');
+      });
+    }
+    window.addEventListener('scroll', fitAll, { passive: true });
+    window.addEventListener('resize', fitAll);
+    if (typeof ResizeObserver === 'function') {
+      var ro = new ResizeObserver(fitAll);
+      document.querySelectorAll('#homeView .home-rail, #homeView .page-head, #homeView .guest-hero').forEach(function (el) {
+        ro.observe(el);
+      });
+    }
+    fitAll();
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!getAuthToken()) syncHomeAudience();
+    setupCompactEvents();
+    setupCompactRailAsyncScroll();
+  });
 })();

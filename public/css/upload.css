@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════
    BNU Sparks · upload.css —— 木铎星火 · 课程资料上传工作区
-   沿用全站「纸墨编辑印刷感」：暖底衬纸 + 琥珀顶规线 + 宋体编号步骤
+   沿用全站「纸墨编辑印刷感」：纸面细线 + 宋体编号步骤
    ═══════════════════════════════════════════════════════════ */
 
 .main-content:has(#uploadView.active) {
@@ -103,11 +103,10 @@
   box-shadow: var(--shadow-xs);
 }
 
-/* ── 主单页编目表单（沿用 .nc-card：纸白底板 + 3px 琥珀顶规线 + 轻阴影） ── */
+/* ── 主单页编目表单 ── */
 .up-sheet {
   background: var(--sheet);
   border: 1px solid var(--line);
-  border-top: 3px solid var(--copper);
   border-radius: var(--radius-md);
   padding: var(--space-lg) var(--space-xl);
   box-shadow: var(--shadow-xs);
@@ -1123,3 +1122,9 @@
     transition: none;
   }
 }
+
+/* 页头细线和统一纸面。 */
+.up-header { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.up-sheet { box-shadow: none; }
+.up-kicker { display: none; }
+.up-step { border-bottom-style: solid; border-color: var(--line); }

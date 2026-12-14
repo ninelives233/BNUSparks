@@ -221,6 +221,9 @@
       sortSelect.value = _sortBy;
       syncSelectPill(sortSelect);
     }
+    document.querySelectorAll('#courseKindTabs [data-course-kind]').forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button.dataset.courseKind === (_typeFilter || '')));
+    });
     // 移动端合并筛选按钮：显示当前「类型 · 排序」条件
     var mfBtn = document.getElementById('mobileFilterBtn');
     if (mfBtn) {
@@ -311,7 +314,35 @@
     var viewHtml = '<span class="fd-meta-item fd-meta-view"><span class="fd-meta-icon">' + FD_ICONS.view + '</span> 浏览量：' + (file.view_count || 0) + '</span>';
     var dlHtml = '<span class="fd-meta-item"><span class="fd-meta-icon">' + FD_ICONS.download + '</span> 下载量：' + (file.download_count || 0) + '</span>';
     var favHtml = '<span class="fd-meta-item"><span class="fd-meta-icon">' + FD_ICONS.star + '</span> 收藏量：' + (file.favorite_count || 0) + '</span>';
-    meta2.innerHTML = '<div class="fd-meta-row">' + viewHtml + '<span class="fd-meta-sep">|</span>' + dlHtml + '<span class="fd-meta-sep">|</span>' + favHtml + '</div>';
+    meta2.innerHTML = '<div class="fd-meta-row">' + viewHtml + dlHtml + favHtml +
+      '<span class="fd-meta-item">大小 ' + formatSize(file.file_size) + '</span>' +
+      (file.created_at ? '<span class="fd-meta-item">上传 ' + esc(file.created_at) + '</span>' : '') + '</div>';
+  }
+
+  function _renderFdRail(file) {
+    var rail = document.getElementById('fdRail');
+    if (!rail) return;
+    rail.innerHTML = '<section class="fd-related"><h2>同课程相关资料</h2><div class="fd-related-list">正在加载…</div></section>';
+    var list = rail.querySelector('.fd-related-list');
+    if (!file.course_code) { list.textContent = '暂无相关资料'; return; }
+    var loadRelated = typeof getFiles === 'function'
+      ? getFiles(file.course_code)
+      : api('/api/courses/' + encodeURIComponent(file.course_code) + '/files/').catch(function () { return []; });
+    loadRelated.then(function (files) {
+      if (!_currentDetailFile || _currentDetailFile.id !== file.id || !rail.contains(list)) return;
+      var related = files.filter(function (entry) { return entry.id !== file.id; }).slice(0, 6);
+      if (!related.length) { list.textContent = '暂无相关资料'; return; }
+      list.innerHTML = related.map(function (entry) {
+        return '<button type="button" class="fd-related-row" data-related-id="' + Number(entry.id) + '">' +
+          window.bnuFileMarkHtml(entry.file_name, 'bnu-file-mark--sm') + '<span>' + esc(entry.title || entry.file_name) + '</span></button>';
+      }).join('');
+      list.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-related-id]');
+        if (!button) return;
+        var target = related.find(function (entry) { return entry.id === Number(button.dataset.relatedId); });
+        if (target) showFileDetail(target);
+      });
+    }).catch(function () { if (rail.contains(list)) list.textContent = '相关资料暂时无法加载'; });
   }
 
   function _recordFdView(fileId) {
@@ -532,6 +563,7 @@
           if (value) attrs.push('<div class="fdm-attr"><span class="fdm-attr-label">' + label + '</span><span class="fdm-attr-value ' + (extraClass || '') + '">' + value + '</span></div>');
         }
         addAttr('类型', mType + typeDropdownHtml, 'fdm-attr-type');
+        if (file.course_name || file.course_code) addAttr('课程', '<button type="button" class="fd-course-link">' + esc(file.course_name || file.course_code) + '</button>');
         if (file.file_size != null) addAttr('大小', formatSize(file.file_size));
         if (file.teacher) addAttr('教师', mTeacherHtml);
         if (file.created_at) addAttr('上传', esc(file.created_at));
@@ -545,39 +577,31 @@
           meta1.innerHTML += '<span class="fdm-add-field"><span class="fd-editable" data-field="teacher" data-fid="' + (file.id || 0) + '"></span><button type="button" class="fd-pen" aria-label="添加教师" onclick="fdEditField(this)">' + iconSvg('edit') + '</button></span>';
         }
       } else {
-        var fileNameHtml = '<span class="fd-meta-item fd-meta-file" title="' + esc(file.file_name || '') + '"><span class="fd-meta-icon">' + FD_ICONS.file + '</span><span class="fd-meta-file-text">' + esc(file.file_name || '') + '</span></span>';
-        var typeHtml = '<span class="fd-meta-item"><span class="fd-meta-icon">' + FD_ICONS.tag + '</span> ' + esc(file.user_material_type || '其他') + typeDropdownHtml + '</span>';
-        var dateHtml = '<span class="fd-meta-item"><span class="fd-meta-icon">' + FD_ICONS.calendar + '</span> ' + esc(file.created_at || '') + '</span>';
-        var sizeHtml = '<span class="fd-meta-item"><span class="fd-meta-icon">' + FD_ICONS.storage + '</span> ' + formatSize(file.file_size) + '</span>';
+        var typeHtml = '<span class="fd-meta-item fd-tag-type">' + esc(file.user_material_type || '其他') + typeDropdownHtml + '</span><span class="fd-meta-item fd-tag-format">' + esc(extLabel(file.file_name || '')) + '</span>' +
+          ((file.course_name || file.course_code) ? '<span class="fd-meta-item fd-tag-course"><button type="button" class="fd-course-link">' + esc(file.course_name || file.course_code) + '</button></span>' : '');
         var teacherHtml = '<span class="fd-meta-item"><span class="fd-meta-icon">' + FD_ICONS.teacher + '</span> ' + (canEdit
           ? '<span class="fd-editable" data-field="teacher" data-fid="' + (file.id || 0) + '">' + esc(file.teacher || '未填写') + '</span>' + penIcon
           : esc(file.teacher || '未填写')) + '</span>';
-        meta1.innerHTML = '<div class="fd-meta-row">' + fileNameHtml + '<span class="fd-meta-sep">|</span>' + typeHtml + '<span class="fd-meta-sep">|</span>' + dateHtml + '<span class="fd-meta-sep">|</span>' + sizeHtml + '<span class="fd-meta-sep">|</span>' + teacherHtml + '</div>';
+        meta1.innerHTML = '<div class="fd-meta-row">' + typeHtml + teacherHtml + '</div>';
       }
+      var courseLink = meta1.querySelector('.fd-course-link');
+      if (courseLink) courseLink.addEventListener('click', function() {
+        _fdBreadcrumbPath = _resolveFileCoursePath(file);
+        navToFdBreadcrumbDepth(_fdBreadcrumbPath.length);
+      });
     }
     _renderFdStats(file);
+    _renderFdRail(file);
     var descEl = document.querySelector('.fd-desc-area');
     if (descEl) {
       var hasDescription = !!(file.description || '').trim();
-      if (_fdIsMobile()) {
-        descEl.innerHTML = hasDescription
-          ? '<div class="fdm-desc fd-desc-card"><div class="fd-desc-label">资料说明</div><div class="fd-desc-body">' + (canEdit
-            ? '<span class="fd-editable" data-field="description" data-fid="' + (file.id || 0) + '">' + esc(file.description) + '</span>' + penIcon
-            : esc(file.description)) + '</div></div>'
-          : '';
-        document.querySelector('.fd-title-area').appendChild(descEl);
-        descEl.hidden = !hasDescription;
-        if (!hasDescription && canEdit && titleEl) {
-          titleEl.innerHTML += '<button type="button" class="fd-pen" aria-label="添加简介" onclick="fdAddDesc()">' + iconSvg('document') + '</button>';
-        }
-      } else {
-        document.getElementById('fdInfoArea').appendChild(descEl);
-        descEl.hidden = !hasDescription && !canEdit;
-        var descContent = canEdit
-          ? '<span class="fd-editable" data-field="description" data-fid="' + (file.id || 0) + '">' + esc(file.description || '暂无简介') + '</span>' + penIcon
-          : esc(file.description || '');
-        descEl.innerHTML = descEl.hidden ? '' : '<div class="fd-desc-card"><div class="fd-desc-label">资料说明</div><div class="fd-desc-body">' + descContent + '</div></div>';
-      }
+      document.getElementById('fdInfoArea').appendChild(descEl);
+      descEl.hidden = false;
+      var descText = hasDescription ? file.description : '暂无简介';
+      var descContent = canEdit
+        ? '<span class="fd-editable" data-field="description" data-fid="' + (file.id || 0) + '">' + esc(descText) + '</span>' + penIcon
+        : esc(descText);
+      descEl.innerHTML = '<div class="fdm-desc fd-desc-card' + (hasDescription ? '' : ' fd-desc-empty') + '"><div class="fd-desc-label">资料说明</div><div class="fd-desc-body">' + descContent + '</div></div>';
     }
     var uploaderEl = document.querySelector('.fd-uploader-card');
     if (uploaderEl) {
@@ -734,7 +758,7 @@
   }
 
   function _setFdFavoriteState(btn, favorited) {
-    btn.innerHTML = (favorited ? FD_ICONS.starFilled : FD_ICONS.star) + (_fdIsMobile() ? '' : (favorited ? ' 已收藏' : ' 收藏'));
+    btn.innerHTML = (favorited ? FD_ICONS.starFilled : FD_ICONS.star) + (_fdIsMobile() ? '' : (favorited ? ' 已收藏 ' : ' 收藏 ') + ((_currentDetailFile && _currentDetailFile.favorite_count) || 0));
     btn.classList.toggle('favorited', favorited);
     btn.setAttribute('aria-label', favorited ? '取消收藏' : '收藏');
     btn.setAttribute('aria-pressed', String(!!favorited));
@@ -929,13 +953,12 @@
     };
     input.addEventListener('keydown', function(ev) {
       if (ev.key === 'Enter') { fdSaveField(span, fid, field, input, penEl); }
-      if (ev.key === 'Escape') { if (_fdIsMobile() && field === 'description' && !original) parent.closest('.fd-desc-area').hidden = true; span.textContent = original; penEl.innerHTML = iconSvg('edit'); penEl.dataset.iconState = 'edit'; penEl.onclick = function(){fdEditField(penEl);}; }
+      if (ev.key === 'Escape') { span.textContent = original || (field === 'description' ? '暂无简介' : ''); penEl.innerHTML = iconSvg('edit'); penEl.dataset.iconState = 'edit'; penEl.onclick = function(){fdEditField(penEl);}; }
     });
     input.addEventListener('blur', function() {
       setTimeout(function() {
         if (penEl.dataset.iconState !== 'saved') {
-          if (_fdIsMobile() && field === 'description' && !original) parent.closest('.fd-desc-area').hidden = true;
-          span.textContent = original;
+          span.textContent = original || (field === 'description' ? '暂无简介' : '');
           penEl.innerHTML = iconSvg('edit');
           penEl.dataset.iconState = 'edit';
           penEl.onclick = function(){fdEditField(penEl);};
@@ -952,7 +975,8 @@
         _renderFileDetail(_currentDetailFile);
         return;
       }
-      spanEl.textContent = data[field] || val || '未填写';
+      spanEl.textContent = data[field] || val || (field === 'description' ? '暂无简介' : '未填写');
+      if (field === 'description') spanEl.closest('.fd-desc-card').classList.toggle('fd-desc-empty', !(data[field] || val || '').trim());
       penEl.innerHTML = iconSvg('check-circle');
       penEl.dataset.iconState = 'saved';
       penEl.onclick = function(){};
@@ -977,13 +1001,13 @@
     });
   }
 
-  // 无简介时，管理入口留在标题旁；编辑时再显示正文输入。
+  // 保留旧入口供调用方使用；简介栏始终可见。
   function fdAddDesc() {
     var area = document.querySelector('.fd-desc-area');
     if (!area || !_currentDetailFile) return;
     area.hidden = false;
-    area.innerHTML = '<div class="fdm-desc fd-desc-card"><div class="fd-desc-label">资料说明</div><div class="fd-desc-body"><span class="fd-editable" data-field="description" data-fid="' + _currentDetailFile.id + '"></span><button type="button" class="fd-pen" aria-label="编辑简介">' + iconSvg('edit') + '</button></div></div>';
-    fdEditField(area.querySelector('.fd-pen'));
+    var pen = area.querySelector('.fd-desc-body .fd-pen');
+    if (pen) fdEditField(pen);
   }
 
   // 横竖屏/窗口跨过 768px 断点：详情页按当前布局重渲染（两套信息区结构不同）。

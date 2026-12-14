@@ -18,31 +18,31 @@
      冷暖安全区：暖组 ∈ [322,85]（品红~黄）、冷组 ∈ [158,305]（青~紫），
      组间色相间隔 ≥76°，保证「有资料=暖 / 无资料=冷」一眼可辨；
      组内区分度交给水洗阶梯（--tdl/--tdc），色相弧不必硬拉 */
-  --ttp1-h: 15;   /* 柿 */
-  --ttp2-h: 45;   /* 缃 */
-  --ttp3-h: 65;   /* 秋香 */
-  --ttp4-h: 82;   /* 官青 */
-  --ttp5-h: 355;  /* 檀 */
-  --ttp6-h: 55;   /* 杏 */
-  --ttp7-h: 25;   /* 浅赭 */
-  --ttp8-h: 335;  /* 海棠 */
+  --ttp1-h: 16;   /* 柿 */
+  --ttp2-h: 42;   /* 缃 */
+  --ttp3-h: 58;   /* 秋香 */
+  --ttp4-h: 66;   /* 杏黄 */
+  --ttp5-h: 10;   /* 朱丹 */
+  --ttp6-h: 48;   /* 蜜蜡 */
+  --ttp7-h: 28;   /* 浅赭 */
+  --ttp8-h: 22;   /* 橙陶 */
 
   /* 资料丰度基准（所有配色方案均由此衍生）——冷暖对比：
      无资料 = 冷色 · 有资料 = 暖色 · 越多越深越浓 */
-  --tt-l: 0.91;  --tt-c: 0.06;      /* 有资料（1-9 份） */
-  --tt-il: 0.40; --tt-ic: 0.09;     /* ttClassroomPalette 读取课程色 */
-  --tt-bl: 0.80; --tt-bc: 0.07;
+  --tt-l: 0.915; --tt-c: 0.065;     /* 有资料（1-9 份） */
+  --tt-il: 0.36; --tt-ic: 0.095;    /* ttClassroomPalette 读取课程色 */
+  --tt-bl: 0.80; --tt-bc: 0.075;
   /* 冷色（无资料）：8 个传统冷色按课程哈希轮转，同档也有差异 */
-  --tt-l0: 0.90; --tt-c0: 0.05; --tt-ic0: 0.07; --tt-bl0: 0.82; --tt-bc0: 0.055;
-  --ttp1-h0: 225;  /* 绀青 */
-  --ttp2-h0: 195;  /* 青碧 */
-  --ttp3-h0: 165;  /* 松绿 */
-  --ttp4-h0: 250;  /* 群青 */
-  --ttp5-h0: 275;  /* 靛 */
-  --ttp6-h0: 210;  /* 黛蓝 */
-  --ttp7-h0: 185;  /* 青绿 */
-  --ttp8-h0: 300;  /* 紫棠 */
-  --tt-l2: 0.835; --tt-c2: 0.105;
+  --tt-l0: 0.905; --tt-c0: 0.05; --tt-ic0: 0.075; --tt-bl0: 0.82; --tt-bc0: 0.055;
+  --ttp1-h0: 222;  /* 绀青 */
+  --ttp2-h0: 196;  /* 青碧 */
+  --ttp3-h0: 176;  /* 松绿 */
+  --ttp4-h0: 240;  /* 群青 */
+  --ttp5-h0: 252;  /* 靛 */
+  --ttp6-h0: 208;  /* 黛蓝 */
+  --ttp7-h0: 186;  /* 青绿 */
+  --ttp8-h0: 230;  /* 苍蓝 */
+  --tt-l2: 0.845; --tt-c2: 0.105;
 
   /* 水洗阶梯（叠加在丰度基准之上）：同组八档明度/彩度各不相同，
      低饱和下色相差不可感，靠「洗了几道」的深浅差区分同组课程 */
@@ -389,12 +389,10 @@
 /* ── 课程卡（颜色由色相 + 丰度实时计算） ────────────── */
 .tt-cell { padding: 3px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 
-/* 卡片与列表状态沿用同一课程色相和资料丰度，暗色保留色差。 */
+/* 卡片与列表状态沿用同一课程色相和资料丰度，保持暖纸墨与冷青墨区分。 */
 .tt-card, .tt-tag {
-  --tt-fill: oklch(calc(var(--tt-l, 0.91) + var(--tdl, 0)) calc(var(--tt-c, 0.06) + var(--tdc, 0)) var(--th));
-  background: color-mix(in oklab, var(--sheet) 75%, var(--tt-fill));
-  background: light-dark(var(--tt-fill), oklch(calc(1.25 - var(--tt-l, 0.91) - var(--tdl, 0)) calc(var(--tt-c, 0.06) * 0.72) var(--th)));
-  color: var(--heading);
+  background: oklch(calc(var(--tt-l, 0.915) + var(--tdl, 0)) calc(var(--tt-c, 0.065) + var(--tdc, 0)) var(--th));
+  color: oklch(calc(var(--tt-il, 0.36) + var(--tdl, 0) * 0.45) calc(var(--tt-ic, 0.095) + var(--tdc, 0) * 0.25) var(--th));
 }
 .tt-card {
   flex: 1; min-height: 0; min-width: 0;
@@ -1116,6 +1114,133 @@
 .tt-view-menu[hidden]{display:none}.tt-view-menu button{display:block;width:100%;padding:9px 12px;border:0;border-radius:4px;text-align:left;background:transparent;color:var(--ink);font:inherit;white-space:nowrap}.tt-view-menu button:hover,.tt-view-menu [aria-checked=true]{background:var(--primary-surface);color:var(--primary)}
 #ttShell .tt-switch-compact #ttViewSeg{display:none}#ttShell .tt-switch-compact .tt-view-select{display:block}
 #ttShell.tt-mode-classrooms .tt-weeknav-top{display:none}#ttShell.tt-mode-classrooms{height:auto;overflow:visible;padding-bottom:20px}#ttShell.tt-mode-classrooms #ttBody{overflow:visible;height:auto}
-@media(max-width:600px){#ttShell #ttViewSeg{display:none}#ttShell .tt-view-select{display:block}}
+@media(max-width:600px){#ttShell:has([data-view="classrooms"]:not([hidden])) #ttViewSeg{display:none}#ttShell:has([data-view="classrooms"]:not([hidden])) .tt-view-select{display:block}}
 
 #ttShell .tt-viewbar [data-view][hidden]{display:none!important}
+
+/* 我的课程：纸面与扫描行。保留既有交互和课程配色变量。 */
+#ttShell .tt-top {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+#ttShell .tt-title { color: var(--heading); }
+#ttShell .tt-title small { color: var(--ink-soft); }
+#ttShell .tt-viewbar { gap: 12px; margin-bottom: 16px; }
+#ttShell .tt-viewbar .pc-seg { background: var(--muted); }
+#ttShell .tt-viewbar .pc-seg-btn.active {
+  background: var(--action-bg); color: var(--action-fg); box-shadow: none;
+}
+#ttShell .tt-weeknav-top { display: flex; margin-left: auto; }
+#ttShell.tt-mode-list .tt-weeknav-top,
+#ttShell.tt-no-tt .tt-weeknav-top,
+#ttShell.tt-mode-classrooms .tt-weeknav-top { display: none; }
+#ttShell .tt-weeknav-bar { display: none; }
+#ttShell .tt-weekbar {
+  justify-content: flex-end; padding: 0; border: 0; background: transparent; box-shadow: none;
+}
+#ttShell .tt-start-edit { margin-left: 0; }
+
+/* 日期与周次共处视图行，主课表不再占用单独的周条。 */
+#ttShell .tt-viewbar > :is(.tt-start-edit, .tt-start-readonly) {
+  flex: none; margin-left: auto; white-space: nowrap;
+}
+#ttShell .tt-viewbar > :is(.tt-start-edit, .tt-start-readonly) + .tt-weeknav-top {
+  flex: none; margin-left: 0;
+}
+#ttShell .tt-weekbar { display: none; }
+@media (max-width: 767px) {
+  #ttShell .tt-viewbar > :is(.tt-start-edit, .tt-start-readonly) { display: none; }
+  #ttShell .tt-viewbar > :is(.tt-start-edit, .tt-start-readonly) + .tt-weeknav-top { margin-left: auto; }
+}
+
+#ttShell .tt-list { width: 100%; gap: 10px; }
+#ttShell .tt-lrow { background: var(--sheet); border-color: var(--line); box-shadow: none; }
+#ttShell .tt-lrow .nm { color: var(--heading); }
+#ttShell .tt-tag { font-variant-numeric: tabular-nums; letter-spacing: 0; white-space: nowrap; }
+#ttShell .tt-lhead .tt-open { color: var(--link); }
+#ttShell .tt-lrow.is-link:hover,
+#ttShell .tt-lrow.is-detail:hover {
+  background: var(--sheet); border-color: var(--edge); box-shadow: none; transform: none;
+}
+#ttShell .tt-lrow.is-link:hover::before,
+#ttShell .tt-lrow.is-detail:hover::before { top: 12px; bottom: 12px; }
+
+#ttShell .tt-scroll { background: var(--paper); border-color: var(--line); }
+#ttShell .tt-grid { background: var(--sheet); }
+#ttShell .tt-corner, #ttShell .tt-time { background: var(--paper); }
+.tt-shell .tt-column { background: transparent; border-left: 0; pointer-events: none; }
+.tt-shell .tt-column.is-today, #ttShell .tt-day.is-today {
+  background: color-mix(in oklab, var(--sheet) 94%, var(--copper));
+}
+#ttShell .tt-cell.is-today-col { background: transparent; }
+#ttShell .tt-card { box-shadow: none; }
+#ttShell .tt-card:hover, #ttShell .tt-card.is-link:hover, #ttShell .tt-card.is-detail:hover {
+  transform: none; box-shadow: none; border-color: var(--edge);
+}
+html[data-bnu-theme="dark"] #ttShell .tt-card,
+html[data-bnu-theme="dark"] #ttShell .tt-tag {
+  background: oklch(calc(1.19 - var(--tt-l, 0.915) - var(--tdl, 0) * 0.55) calc(var(--tt-c, 0.065) * 0.85) var(--th));
+  color: oklch(0.91 calc(var(--tt-ic, 0.095) * 0.55) var(--th));
+  border-color: oklch(0.46 calc(var(--tt-bc, 0.075) * 0.9) var(--th) / 0.48);
+}
+
+@media (max-width: 480px) {
+  #ttShell.tt-shell, #ttShell.tt-shell:not(.tt-mode-list):not(.tt-mode-classrooms) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    row-gap: 8px;
+    padding-top: 8px;
+  }
+  #ttShell .tt-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex-wrap: nowrap; grid-column: 1 / -1; grid-row: 1; width: 100%; min-width: 0;
+    margin: 0; padding: 0 0 8px; border-bottom: 1px solid var(--line);
+  }
+  #ttShell .tt-top > :first-child { min-width: 0; flex: 1 1 auto; }
+  #ttShell .tt-title {
+    display: block; font-size: 1.15rem; line-height: 1.2;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #ttShell .tt-term {
+    margin-top: 2px; font-size: var(--fs-2xs);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #ttShell .tt-actions { margin-left: auto; flex: none; gap: 6px; }
+  #ttShell .tt-actions .tt-btn { min-height: 32px; height: 32px; padding-inline: 9px; font-size: var(--fs-2xs); }
+  #ttShell .tt-actions .tt-btn.primary {
+    background: var(--action-bg); border-color: var(--action-bg); color: var(--action-fg); padding-inline: 10px;
+  }
+  #ttShell .tt-actions .tt-btn.primary:hover:not(:disabled) {
+    background: var(--action-bg-hover); border-color: var(--action-bg-hover); color: var(--action-fg-hover);
+  }
+  #ttShell .tt-viewbar {
+    grid-column: 1 / -1; grid-row: 2;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    flex-wrap: nowrap; width: 100%; min-width: 0; margin: 0;
+  }
+  #ttShell .tt-summary { display: none; }
+  #ttShell #ttBody { grid-column: 1 / -1; grid-row: 3; width: 100%; min-width: 0; }
+  #ttShell .tt-switch-compact #ttViewSeg, #ttShell #ttViewSeg { display: inline-flex; flex: none; }
+  #ttShell .tt-switch-compact .tt-view-select, #ttShell .tt-view-select { display: none; }
+  #ttShell .tt-viewbar .pc-seg-btn { padding: 6px 10px; }
+  #ttShell .tt-weeknav-top { justify-content: flex-end; margin-left: auto; flex: none; }
+  #ttShell .tt-weeknav-top .tt-week-label { flex: 0 1 auto; min-width: 48px; }
+  #ttShell .tt-lhead { flex-wrap: wrap; gap: 6px 8px; }
+  #ttShell .tt-lhead .nm { flex: 1 1 100%; }
+  #ttShell .tt-tag { margin-left: 0; }
+  #ttShell .tt-lhead .tt-open { margin-left: auto; }
+  #ttShell .tt-lrow.is-link:hover::before, #ttShell .tt-lrow.is-detail:hover::before { top: 11px; bottom: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ttShell .tt-lrow, #ttShell .tt-card { transition: none; }
+}
+
+/* 列表行元信息与冷暖延续：保留每门课自身的 --th 暖/冷色条与状态徽章，不覆盖为固定三色。 */
+#ttShell .tt-term { display: block; margin-top: 4px; color: var(--subtle); font-size: var(--fs-xs); }
+#ttShell .tt-summary { color: var(--subtle); font-size: var(--fs-xs); }
+#ttShell .tt-lrow::before { width: 4px; }
+#ttShell .tt-lrow.is-rejected::before { background: var(--danger); }
+#ttShell .tt-column, #ttShell .tt-column.is-today { border-left: 0; }
+#ttShell .tt-lsched .ui-icon { width: 1em; height: 1em; margin: 0 4px 0 2px; vertical-align: -0.15em; }
+#ttShell .tt-column.is-today { background: transparent; border: 0; }

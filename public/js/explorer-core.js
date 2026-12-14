@@ -496,6 +496,7 @@
       var treeUrl = typeof appendPeekEduParam === 'function' ? appendPeekEduParam('/api/courses/tree/') : '/api/courses/tree/';
       courseTree = await api(treeUrl);
       if (typeof buildSameNameMap === 'function') buildSameNameMap();
+      window.dispatchEvent(new CustomEvent('bnucoursetreechange'));
       var expView = document.getElementById('explorerView');
       if (expView && expView.classList.contains('active')) renderExplorer();
     } catch(e) {
@@ -541,6 +542,7 @@
       var r = await api('/api/courses/' + encodeURIComponent(code) + '/favorite/', { method: 'POST' });
       if (r.favorited) _favoritedCourses.add(code); else _favoritedCourses.delete(code);
       starEl.classList.toggle('favorited', !!r.favorited);
+      if (starEl.hasAttribute('aria-pressed')) starEl.setAttribute('aria-pressed', String(!!r.favorited));
       starEl.innerHTML = FD_ICONS[r.favorited ? 'starFilled' : 'star'];
     } catch(err) {
       alert('操作失败：' + (err && (err.message || err.error) || '请稍后再试'));

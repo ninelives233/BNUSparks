@@ -169,6 +169,7 @@
    v=176 造型并入工具栏既有家族：档案索引式 8px 圆角、中性描边、与根页签同字号同高。 */
 .explorer-view .explorer-top-actions .explorer-newcourse-btn {
   margin-left: auto;
+  min-height: 36px;
   background: var(--sheet);
   color: var(--primary);
   border: 1px solid var(--edge);
@@ -297,15 +298,102 @@
 .file-table .ft-name .fn-wrap .fn-text { color: var(--heading); }
 .file-table tbody .file-pinned:hover td { background: var(--ochre); }
 
+/* 详情页的资料与上传者共享纸面，阅读器继续独占整行。 */
+@media (min-width: 769px) {
+  #fileDetailView .fd-layout { gap: 0; }
+  #fileDetailView .fd-info-area {
+    padding: 20px 220px 12px 24px; gap: 10px;
+    background: var(--sheet); border: 1px solid var(--line); border-bottom: 0;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+  }
+  #fileDetailView .fd-info-area .fd-uploader-card { top: 24px; right: 24px; width: 172px; }
+  #fileDetailView .fd-meta-row { gap: 8px; font-size: .82rem; color: var(--body); }
+  #fileDetailView .fd-meta-item { gap: 5px; min-width: 0; }
+  #fileDetailView .fd-meta1 .fd-meta-item { padding: 3px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); white-space: normal; overflow-wrap: anywhere; }
+  #fileDetailView .fd-meta1 .fd-tag-type { color: var(--primary); font-weight: 600; border-left: 2px solid var(--copper); }
+  #fileDetailView .fd-meta1 .fd-tag-format { font-family: ui-monospace, Menlo, monospace; font-weight: 600; }
+  #fileDetailView .fd-meta2 .fd-meta-row { gap: 6px 18px; font-variant-numeric: tabular-nums; color: var(--subtle); }
+  #fileDetailView .fd-meta-sep { display: inline-flex; width: 3px; height: 3px; margin: 0 2px; overflow: hidden; border-radius: 50%; background: var(--edge); font-size: 0; }
+  #fileDetailView .fd-meta1 .fd-meta-sep { display: none; }
+  #fileDetailView .fd-actions {
+    margin: 0 0 14px; padding: 0 24px 18px;
+    background: var(--sheet); border: 1px solid var(--line); border-top: 0;
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+  }
+  #fileDetailView .fd-actions-inner { flex-wrap: wrap; }
+  .fd-actions-inner .fd-btn { min-height: 40px; justify-content: center; }
+  .fd-preview-area { width: 100%; }
+  #fileDetailView .fd-preview-header { padding: 14px 18px; color: var(--heading); }
+}
+
+/* 桌面资料目录：保留表格与多选结构，减轻表头和操作的视觉重量。 */
+@media (min-width: 769px) {
+  .file-table thead th {
+    padding: 10px 12px; background: transparent; color: var(--subtle);
+    border-bottom: 1.5px solid var(--edge); font-weight: 500; letter-spacing: .02em;
+  }
+  .file-table thead th.th-name { text-align: left; }
+  #explorerView .file-table thead th.th-type { width: 108px; }
+  #explorerView .file-table thead th.th-size { width: 96px; }
+  #explorerView .file-table thead th.th-uploader { width: 104px; }
+  #explorerView .file-table thead th.th-teacher { width: 116px; }
+  #explorerView .file-table thead th.th-favcount { width: 72px; text-align: center; }
+  #explorerView .file-table thead th.th-dlcount { width: 78px; text-align: center; }
+  .file-table tbody td { padding: 14px 12px; background: transparent; border-bottom: 1px solid color-mix(in oklab, var(--line) 50%, transparent); }
+  .file-table tbody tr:hover td { background: color-mix(in oklab, var(--sheet) 68%, var(--paper)); }
+  .file-table tbody .selected td, .file-table tbody .selected:hover td { background: var(--navy-surface); }
+  .file-table .ft-name .fn-wrap .fn-text { font-size: .92rem; font-weight: 550; }
+  .file-table .ft-type-cell { white-space: nowrap; }
+  .file-table .ft-type-label {
+    display: inline-block; max-width: 100%; overflow: visible;
+    vertical-align: middle; padding: 0; border: 0;
+    background: transparent; color: var(--body); font-size: var(--fs-xs);
+  }
+  .file-table .pv-link {
+    min-height: 32px; padding: 4px 8px; border: 0;
+    border-radius: var(--radius-sm); background: transparent; color: var(--link);
+    font-size: var(--fs-xs); font-weight: 500;
+  }
+  .file-table .pv-link:hover { background: var(--navy-surface); color: var(--link); }
+  .file-table .dl-link {
+    min-height: 32px; padding: 4px 11px; border: 1px solid var(--edge);
+    border-radius: var(--radius-sm); background: var(--sheet); color: var(--heading);
+    font-size: var(--fs-xs); font-weight: 550;
+  }
+  .file-table .dl-link:hover { border-color: var(--link); background: var(--navy-surface); color: var(--link); }
+  .file-table .dl-disabled { color: var(--subtle); border-color: var(--line); }
+  .batch-dl-bar { background: var(--muted); border: 1px solid var(--line); color: var(--body); }
+}
+
+/* 目录卡片共用首页纸面与细边框，保留原有紧凑/宽松布局。 */
+#explorerView .folder-card, #explorerView .folder-list-item {
+  background: var(--sheet); border-color: var(--line); border-radius: 6px;
+}
+#explorerView .folder-card:hover, #explorerView .folder-list-item:hover {
+  background: var(--sheet); border-color: var(--edge); box-shadow: var(--shadow-sm);
+}
+#explorerView .folder-list-item .fli-icon {
+  width: 24px; height: 24px; background: transparent; color: var(--link); border-radius: 0;
+}
+#explorerView .folder-list-item:hover .fli-icon {
+  background: transparent;
+}
+@media (min-width: 769px) { #explorerView .folder-list-item { padding-block: 13px; } }
+#explorerView .folder-card .fc-name, #explorerView .folder-list-item .fli-name { color: var(--heading); }
+@media (prefers-reduced-motion: reduce) {
+  #explorerView .folder-card, #explorerView .folder-list-item, #explorerView .folder-card .fc-icon { transition: none; }
+  #explorerView .folder-card:hover, #explorerView .folder-card:hover .fc-icon { transform: none; }
+}
+
 .file-table thead th:nth-child(1) { width: auto; }     /* 文件名 — 自适应占剩余空间 */
-.file-table thead th:nth-child(2) { width: 55px; }     /* 类型 */
-.file-table thead th:nth-child(3) { width: 75px; }     /* 大小 */
-.file-table thead th:nth-child(4) { width: 90px; }     /* 上传者 */
-.file-table thead th:nth-child(5) { width: 100px; }    /* 任课教师 */
-.file-table thead th:nth-child(6) { width: 60px; }     /* 收藏量 */
-.file-table thead th:nth-child(7) { width: 100px; text-align: center; }    /* 下载量 */
+.file-table thead th:nth-child(2) { width: 84px; }     /* 类型 */
+.file-table thead th:nth-child(3) { width: 92px; }     /* 大小 */
+.file-table thead th:nth-child(4) { width: 100px; }    /* 上传者 */
+.file-table thead th:nth-child(5) { width: 112px; }    /* 任课教师 */
+.file-table thead th:nth-child(6) { width: 68px; }     /* 收藏量 */
+.file-table thead th:nth-child(7) { width: 84px; text-align: center; }    /* 下载量 */
 @media (min-width: 721px) {
-  .file-table thead th.th-download { width: 170px; text-align: center; }
+  .file-table thead th.th-download { width: 158px; text-align: right; padding-right: 16px; }
 }
 
 /* ── 渐进隐藏列：空间不足时优先显示文件名 ── */
@@ -380,9 +468,9 @@
    ═══════════════════════════════════════════════════════════ */
 
 .fd-container {
-  max-width: 1200px;
+  max-width: var(--content-width);
   margin: 0 auto;
-  padding: 0 32px 40px;
+  padding: 0 clamp(16px, 2.4vw, 36px) 40px;
 }
 
 .fd-layout {
@@ -506,6 +594,14 @@
   color: var(--primary);
 }
 
+.fd-course-link {
+  padding: 0; border: 0; background: none; color: var(--link);
+  font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere;
+  text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px;
+}
+.fd-course-link:hover { text-decoration-color: currentColor; }
+.fd-course-link:focus-visible, .fdu-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
 .fd-meta-sep {
   color: var(--subtle);
   margin: 0 2px;
@@ -533,17 +629,19 @@
 
 /* 资料说明：轻量表面与侧线区分内容和文件属性 */
 .fd-desc-card {
-  background: var(--muted);
-  border-left: 2px solid var(--edge);
-  border-radius: 6px;
-  padding: 10px 12px;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--line);
   font-size: 14px;
   color: var(--body);
   line-height: 1.6;
 }
 
-.fd-desc-label { margin-bottom: 4px; font-size: 12px; font-weight: 400; }
-.fd-desc-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.fd-desc-label { flex: 0 0 auto; color: var(--subtle); font-size: 12px; font-weight: 400; }
+.fd-desc-body { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fd-desc-empty .fd-desc-body { color: var(--subtle); }
 
 /* 上传者卡片 */
 .fdu-card {
@@ -552,9 +650,9 @@
   align-items: center;
   gap: 8px;
   padding: 16px 12px;
-  background: var(--sheet);
+  background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 5px;
   cursor: pointer;
   transition: border-color 0.15s, box-shadow 0.15s;
   width: 100%;
@@ -563,7 +661,7 @@
 
 .fdu-card:hover {
   border-color: var(--primary);
-  box-shadow: 0 2px 8px oklch(0.45 0.01 55 / 0.06);
+  box-shadow: none;
 }
 
 .fdu-avatar {
@@ -1370,7 +1468,7 @@
   .fd-info-area { gap: 16px; min-width: 0; }
   .fd-title-area { width: 100%; min-width: 0; }
   .fd-title { font-size: 22px; line-height: 1.4; overflow-wrap: anywhere; }
-  .fd-desc-area { margin-top: 8px; }
+  .fd-desc-area { margin-top: 0; }
   .fd-desc-area[hidden] { display: none; }
   .fdm-desc { font-size: 14px; line-height: 1.6; color: var(--body); }
   .fdm-attrs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
@@ -1436,3 +1534,81 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* R2：课程档案与桌面阅读布局。 */
+@media (min-width:769px) {
+  #explorerView .file-area-main { border:0; box-shadow:none; background:transparent; }
+  #explorerView .course-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:6px 0 8px; margin-bottom:0; border:0; background:transparent; box-shadow:none; }
+  #explorerView .course-heading { min-width:0; }
+  #explorerView .course-head .section-accent { margin:0; border-left:4px solid var(--copper); padding:0 0 0 12px; font:400 clamp(1.35rem,2vw,1.7rem)/1.25 var(--serif); color:var(--heading); }
+  #explorerView .course-head .section-accent::before { content:none; }
+  #explorerView .byline { margin:4px 0 0 16px; color:var(--subtle); font-size:var(--fs-xs); }
+  #explorerView .fa-upload-header-btn { display:flex; flex-wrap:wrap; gap:8px; }
+  #explorerView .course-filter-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; border-bottom:0; margin-top:2px; margin-bottom:6px; }
+  #explorerView .course-kind-tabs { display:flex; align-items:center; flex-wrap:wrap; gap:20px; flex:1 1 auto; border:0; }
+  #explorerView .course-kind-tabs button { min-height:36px; padding:4px 2px; border:0; border-bottom:2px solid transparent; background:transparent; color:var(--subtle); font:inherit; cursor:pointer; }
+  #explorerView .course-kind-tabs button[aria-pressed="true"] { color:var(--heading); border-bottom-color:var(--copper); font-weight:600; }
+  #explorerView #filterBar .filter-pill:first-child { display:none; }
+  #explorerView .file-table-wrap, #explorerView .file-table-scroll { border:0; box-shadow:none; background:transparent; }
+  #explorerView .file-table { background:transparent; border:0; border-radius:0; box-shadow:none; }
+  #explorerView .file-table thead th { background:transparent; border-top:0; border-bottom:1.5px solid var(--edge); font-size:var(--fs-xs); font-weight:600; color:var(--body); }
+  #explorerView .file-table tbody td { background:transparent; border-bottom:1px solid color-mix(in oklab, var(--line) 50%, transparent); }
+  #explorerView .file-table tbody tr:hover td { background:var(--sheet); }
+  #explorerView .file-table .ft-type-label { border:0; background:transparent; padding:0; }
+  #explorerView .file-table .ft-download { text-align:right; }
+  #explorerView .file-table .dl-normal { justify-content:flex-end; gap:6px; right:12px; left:auto; transform:translateY(-50%); }
+  #explorerView .fn-wrap { align-items:center; gap:10px; }
+}
+#fileDetailView .reading-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+#fileDetailView .fd-preview-area { width: 100%; min-width: 0; }
+#fileDetailView .fd-btn-primary { background: var(--action-bg); border-color: var(--action-bg); color: var(--action-fg); }
+#fileDetailView .file-rail {
+  width: 100%;
+  min-width: 0;
+  color: var(--body);
+}
+#fileDetailView .fd-related {
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--sheet);
+}
+#fileDetailView .file-rail h2 {
+  margin: 0 0 12px;
+  color: var(--heading);
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+#fileDetailView .fd-related-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 10px 14px;
+  font-size: var(--fs-xs);
+  color: var(--subtle);
+}
+#fileDetailView .fd-related-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  text-align: left;
+  color: var(--heading);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color var(--t-fast);
+}
+#fileDetailView .fd-related-row:hover { border-color: var(--edge); }
+#fileDetailView .fd-related-row span:last-child { min-width: 0; overflow-wrap: anywhere; }
+#explorerView .fa-upload-header-btn .course-join-btn { order:0; padding:6px 16px; border-radius:6px; font-size:0.82rem; font-weight:600; background:transparent; color:var(--primary); border:1.5px solid var(--primary); cursor:pointer; white-space:nowrap; transition:background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s; }
+#explorerView .fa-upload-header-btn .course-join-btn:hover { background:var(--action-bg); color:var(--action-fg); }
+#explorerView .fa-upload-header-btn .fa-batch-dl-btn { order:1; margin-left:0; }
+#explorerView .fa-upload-header-btn .fa-upload-btn:not(.fa-batch-dl-btn) { order:2; background:var(--action-bg); border-color:var(--action-bg); color:var(--action-fg); }

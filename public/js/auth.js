@@ -114,11 +114,123 @@
     });
   }
 
-  function showLoginModal() {
+  function _syncAuthWallBodyState() {
+    var ids = ['loginModal', 'registerModal', 'forgotPwdModal', 'resetPwdModal'];
+    var open = ids.some(function(id) {
+      var el = document.getElementById(id);
+      return el && el.style.display === 'flex';
+    });
+    if (document.body) {
+      document.body.classList.toggle('bnu-auth-wall-open', open);
+    }
+    return open;
+  }
+
+  function _resolveGateTargetLabel(explicitTarget) {
+    var explicit = typeof explicitTarget === 'string'
+      ? explicitTarget
+      : (explicitTarget && typeof explicitTarget === 'object' && explicitTarget.targetLabel ? String(explicitTarget.targetLabel) : '');
+    if (explicit.trim()) return explicit.trim();
+    var active = document.querySelector('.view-section.active');
+    var vid = active ? active.id : '';
+    if (vid === 'qaView') {
+      if (active.classList.contains('qa-detail-mode')) {
+        var qt = document.querySelector('#qaContent .qa-detail-title');
+        if (qt && qt.textContent.trim()) return qt.textContent.trim();
+        return '问答详情';
+      }
+      return '问答区';
+    }
+    if (vid === 'searchView') {
+      var q = history.state && history.state.searchQuery ? String(history.state.searchQuery).trim() : '';
+      return q ? ('搜索：' + q) : '搜索结果';
+    }
+    if (vid === 'rankingsView') {
+      var rt = document.getElementById('rankingsTitle');
+      return (rt && rt.textContent.trim()) || '下载排行榜';
+    }
+    if (vid === 'leaderboardView') return '社区排行榜';
+    if (vid === 'plazaView') return '全部课程 · 资料广场';
+    if (vid === 'explorerView') {
+      var h1 = active.querySelector('.file-area-header h1');
+      if (h1 && h1.textContent.trim()) return h1.textContent.trim();
+      return '全部课程';
+    }
+    if (vid === 'fileDetailView') {
+      var fd = document.getElementById('fdTitle');
+      if (fd && fd.textContent.trim()) return fd.textContent.trim();
+      return '资料详情';
+    }
+    if (vid === 'timetableView') return '我的课程';
+    if (vid === 'profileView' || vid === 'myuploadsView' || vid === 'mydownloadsView' || vid === 'myfavoritesView') return '个人中心';
+    if (vid === 'notifView') return '我的通知';
+    if (vid === 'newCourseView') return '新建课程';
+    if (vid === 'uploadView') return '上传资料';
+    if (vid === 'userPublicView') return '用户主页';
+    return '全部课程与资料';
+  }
+
+  function _updateGateDestination(explicitTarget) {
+    var targetEl = document.getElementById('gateTargetName');
+    if (targetEl) targetEl.textContent = _resolveGateTargetLabel(explicitTarget);
+  }
+
+  function _splitBnuEmailInput(inputEl, suffixEl) {
+    if (!inputEl || !suffixEl) return;
+    var val = inputEl.value.trim();
+    var match = val.match(/^([^@\s]+)(@(?:mail\.)?bnu\.edu\.cn)$/i);
+    if (match) {
+      inputEl.value = match[1];
+      suffixEl.value = match[2].toLowerCase();
+    }
+  }
+
+  function _syncWallEmailHints() {
+    [
+      ['loginSid', 'loginEmailSuffix', 'loginEmailHint', '学生邮箱通常使用 @mail.bnu.edu.cn，支持粘贴完整邮箱', '教职工邮箱后缀为 @bnu.edu.cn，请确认后缀'],
+      ['regSid', 'regEmailSuffix', 'regEmailHint', '学生邮箱通常使用 @mail.bnu.edu.cn，可粘贴完整邮箱（可在数字京师首页进入）', '请确认邮箱后缀为 @bnu.edu.cn（可在数字京师首页进入）'],
+      ['forgotSid', 'forgotSuffix', 'forgotEmailHint', '学生邮箱通常使用 @mail.bnu.edu.cn，支持直接粘贴完整邮箱', '教职工邮箱后缀为 @bnu.edu.cn，请确认后缀']
+    ].forEach(function(item) {
+      var suffixEl = document.getElementById(item[1]);
+      var hintEl = document.getElementById(item[2]);
+      if (suffixEl && hintEl) {
+        hintEl.textContent = suffixEl.value === '@bnu.edu.cn' ? item[4] : item[3];
+      }
+    });
+  }
+
+  (function _bindWallEmailHelpers() {
+    var pairs = [
+      ['loginSid', 'loginEmailSuffix'],
+      ['regSid', 'regEmailSuffix'],
+      ['forgotSid', 'forgotSuffix']
+    ];
+    function bind() {
+      pairs.forEach(function(pair) {
+        var inp = document.getElementById(pair[0]);
+        var sel = document.getElementById(pair[1]);
+        if (!inp || !sel || inp.dataset.wallEmailBound) return;
+        inp.dataset.wallEmailBound = '1';
+        inp.addEventListener('input', function() {
+          _splitBnuEmailInput(inp, sel);
+          _syncWallEmailHints();
+        });
+        sel.addEventListener('change', _syncWallEmailHints);
+      });
+      _syncWallEmailHints();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+    else bind();
+  })();
+
+  function showLoginModal(options) {
     var modal = document.getElementById('loginModal');
     modal.style.display = 'flex';
     _resetEmailSuffixDefaults();
+    _syncWallEmailHints();
+    _updateGateDestination(options);
     _hideLoginResendAction();
+    _syncAuthWallBodyState();
     lockScroll();
     _pushModalHistory(modal);
   }
@@ -128,11 +240,13 @@
     var modal = document.getElementById('registerModal');
     modal.style.display = 'flex';
     _resetEmailSuffixDefaults();
+    _syncWallEmailHints();
     if (options.showResend) {
       _showVerificationResendAction(options.message);
     } else {
       _hideVerificationResendAction();
     }
+    _syncAuthWallBodyState();
     activateDialog(modal);
     populateIdentitySelects('regCollege', 'regMajor', {}, 'regEducation').then(syncRegisterIdentityHint);
   }
@@ -148,31 +262,27 @@
     var sidInput = document.getElementById('regSid');
     if (sidInput) setTimeout(function() { sidInput.focus(); }, 80);
   }
-  function showLogin() {
+  function showLogin(options) {
     document.getElementById('registerModal').style.display = 'none';
     var modal = document.getElementById('loginModal');
     modal.style.display = 'flex';
     _resetEmailSuffixDefaults();
+    _syncWallEmailHints();
+    _updateGateDestination(options);
     _hideLoginResendAction();
+    _syncAuthWallBodyState();
     activateDialog(modal);
   }
 
   function onRegisterEmailSuffixChange() {
+    _syncWallEmailHints();
     var suffix = document.getElementById('regEmailSuffix');
     if (suffix && suffix.value === '@bnu.edu.cn') {
       alert('学生邮箱的后缀为@mail.bnu.edu.cn，请核实后再注册');
     }
   }
 
-  function closeAuthModal() {
-    // 问答区访客关闭登录提示时，_popModalHistory() 会触发 qa 的 popstate
-    // 重绘；标记这一次关闭，避免重绘再次把登录弹窗打开形成死循环。
-    var dismissingQaLogin = !currentUser &&
-      typeof isQaViewActive === 'function' && isQaViewActive();
-    if (dismissingQaLogin) {
-      window._qaLoginPending = false;
-      window._qaLoginPromptDismissed = true;
-    }
+  function _resetAuthModalFieldsOnly() {
     document.getElementById('loginModal').style.display = 'none';
     document.getElementById('registerModal').style.display = 'none';
     document.getElementById('loginError').style.display = 'none';
@@ -184,9 +294,6 @@
     _clearVerificationResendState();
     _clearVerifyCodeState();
     _pendingVerificationEmail = '';
-    unlockScroll();
-    _popModalHistory();
-    // 清除密码字段
     var pw = document.getElementById('regPassword');
     var pwc = document.getElementById('regPasswordConfirm');
     var legalConsent = document.getElementById('regLegalConsent');
@@ -194,6 +301,49 @@
     if (pwc) pwc.value = '';
     if (legalConsent) legalConsent.checked = true;
   }
+
+  function closeAuthModal() {
+    // 问答区访客关闭登录提示时，_popModalHistory() 会触发 qa 的 popstate
+    // 重绘；标记这一次关闭，避免重绘再次把登录弹窗打开形成死循环。
+    var dismissingQaLogin = !currentUser &&
+      typeof isQaViewActive === 'function' && isQaViewActive();
+    if (dismissingQaLogin) {
+      window._qaLoginPending = false;
+      window._qaLoginPromptDismissed = true;
+    }
+    _resetAuthModalFieldsOnly();
+    _syncAuthWallBodyState();
+    unlockScroll();
+    _popModalHistory();
+  }
+
+  function closeAuthModalAndGoHome() {
+    window._qaLoginPending = false;
+    window._qaLoginPromptDismissed = false;
+    _resetAuthModalFieldsOnly();
+    ['forgotPwdModal', 'resetPwdModal'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+    _syncAuthWallBodyState();
+    unlockScroll();
+    ['loginModal', 'registerModal', 'forgotPwdModal', 'resetPwdModal'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el && typeof deactivateDialog === 'function') deactivateDialog(el);
+    });
+    if (history.state && history.state._modal) {
+      history.replaceState({ _bnusparks: true, view: 'home', scrollY: 0 }, '', '/');
+    }
+    if (typeof showHome === 'function') {
+      if (typeof _suppressingPushState !== 'undefined') {
+        _suppressingPushState = true;
+        try { showHome(); } finally { _suppressingPushState = false; }
+      } else {
+        showHome();
+      }
+    }
+  }
+  window.closeAuthModalAndGoHome = closeAuthModalAndGoHome;
 
   // ── 身份标签三级联动（v245）：培养层次 → 学院 → 专业 ──
   // 数据源 /api/majors/（Major 专业库）：本科=课程树同步（文理学院等带系建制），
@@ -410,12 +560,14 @@
     e.preventDefault();
     const el = document.getElementById('loginError');
     try {
-      var sid = document.getElementById('loginSid').value.trim();
-      var remember = document.getElementById('loginRemember').checked;
-      if (!sid) throw new Error('请输入学号');
+      var sidInput = document.getElementById('loginSid');
       var suffixEl = document.getElementById('loginEmailSuffix');
+      _splitBnuEmailInput(sidInput, suffixEl);
+      var sid = sidInput.value.trim();
+      var remember = document.getElementById('loginRemember').checked;
+      if (!sid) throw new Error('请输入学号或北师大邮箱');
       var suffix = suffixEl ? suffixEl.value : '@mail.bnu.edu.cn';
-      var email = sid + suffix;
+      var email = sid.indexOf('@') === -1 ? (sid + suffix) : sid.toLowerCase();
       // 前端按所选后缀组合完整邮箱，再交给后端认证。
       const data = await api('/api/auth/login/', { method: 'POST',
         body: { username: email, password: document.getElementById('loginPassword').value, remember: remember } });
@@ -450,9 +602,11 @@
     var modal = document.getElementById('forgotPwdModal');
     modal.style.display = 'flex';
     _resetEmailSuffixDefaults();
+    _syncWallEmailHints();
     document.getElementById('forgotPwdForm').style.display = 'block';
     document.getElementById('forgotPwdSuccess').style.display = 'none';
     document.getElementById('forgotPwdError').style.display = 'none';
+    _syncAuthWallBodyState();
     if (!hadAuthModal) { lockScroll(); _pushModalHistory(modal); }
     else activateDialog(modal);
   }
@@ -462,6 +616,7 @@
     document.getElementById('forgotPwdForm').style.display = 'block';
     document.getElementById('forgotPwdSuccess').style.display = 'none';
     document.getElementById('forgotPwdError').style.display = 'none';
+    _syncAuthWallBodyState();
     unlockScroll();
     _popModalHistory();
   }
@@ -472,13 +627,16 @@
     const success = document.getElementById('forgotPwdSuccess');
     const form = document.getElementById('forgotPwdForm');
     try {
-      var sid = document.getElementById('forgotSid').value.trim();
-      if (!sid) throw new Error('请输入学号');
-      // 用户自选邮箱后缀，拼成完整邮箱提交（后端按完整邮箱查找）
+      var sidInput = document.getElementById('forgotSid');
       var suffixEl = document.getElementById('forgotSuffix');
+      _splitBnuEmailInput(sidInput, suffixEl);
+      var sid = sidInput.value.trim();
+      if (!sid) throw new Error('请输入学号或北师大邮箱');
+      // 用户自选邮箱后缀，拼成完整邮箱提交（后端按完整邮箱查找）
       var suffix = (suffixEl && suffixEl.value) || '@mail.bnu.edu.cn';
+      var email = sid.indexOf('@') === -1 ? (sid + suffix) : sid.toLowerCase();
       const data = await api('/api/auth/forgot-password/', { method: 'POST',
-        body: { email: sid + suffix } });
+        body: { email: email } });
       document.getElementById('forgotPwdMsg').textContent = data.message;
       el.style.display = 'none';
       form.style.display = 'none';
@@ -502,6 +660,7 @@
     document.getElementById('resetPwdError').style.display = 'none';
     document.getElementById('resetNewPwd').value = '';
     document.getElementById('resetConfirmPwd').value = '';
+    _syncAuthWallBodyState();
     lockScroll();
     _pushModalHistory(modal);
   }
@@ -512,6 +671,7 @@
     document.getElementById('resetPwdSuccess').style.display = 'none';
     document.getElementById('resetPwdError').style.display = 'none';
     _resetUid = null; _resetToken = null;
+    _syncAuthWallBodyState();
     unlockScroll();
     _popModalHistory();
   }

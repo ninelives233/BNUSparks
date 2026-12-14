@@ -60,12 +60,12 @@
     document.documentElement.dataset.bnuTimetableTextAlign = 'left';
   }
 </script>
-<link rel="stylesheet" href="/static/css/tokens.css?v=417">
-<link rel="stylesheet" href="/static/css/base.css?v=417">
-<link rel="stylesheet" href="/static/css/user.css?v=417">
-<link rel="stylesheet" href="/static/css/files.css?v=417">
-<link rel="stylesheet" href="/static/css/announcement.css?v=417">
-<link rel="stylesheet" href="/static/css/components.css?v=417">
+<link rel="stylesheet" href="/static/css/tokens.css?v=444">
+<link rel="stylesheet" href="/static/css/base.css?v=444">
+<link rel="stylesheet" href="/static/css/user.css?v=440">
+<link rel="stylesheet" href="/static/css/files.css?v=441">
+<link rel="stylesheet" href="/static/css/announcement.css?v=426">
+<link rel="stylesheet" href="/static/css/components.css?v=440">
 </head>
 <body>
 
@@ -188,7 +188,7 @@
 <!-- ═══ Header ═══ -->
 <header class="site-header" id="siteHeader">
   <div class="header-inner">
-    <a href="/" class="header-logo-area" aria-label="木铎星火 · BNU Sparks" title="木铎星火 · BNU Sparks" onclick="event.preventDefault();showHome()"><span class="hl-mark" aria-hidden="true"></span><span class="hl-texts"><span class="hl-chinese">木铎星火</span></span><span class="hl-wordmark" aria-hidden="true"></span></a>
+    <a href="/" class="header-logo-area" aria-label="木铎星火 · BNU Sparks" title="木铎星火 · BNU Sparks" onclick="event.preventDefault();if(document.body.classList.contains('bnu-auth-wall-open')&&typeof closeAuthModalAndGoHome==='function')closeAuthModalAndGoHome();else showHome();"><span class="hl-mark" aria-hidden="true"></span><span class="hl-texts"><span class="hl-chinese">木铎星火</span></span><span class="hl-wordmark" aria-hidden="true"></span></a>
     <button type="button" class="hl-burger" id="hlBurger" aria-label="打开导航菜单" aria-expanded="false" onclick="openNavDrawer()">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
@@ -220,12 +220,29 @@
 
 <div class="view-section active" id="homeView">
 
+  <section id="guestHomeLayout" class="guest-home home-eight" aria-label="游客首页">
+    <div class="container">
+      <header class="guest-hero">
+        <div><p class="guest-eyebrow">北京师范大学 · BNU SPARKS</p><h1>木铎星火</h1><p class="guest-subtitle">北京师范大学学生共享课程资料库</p>
+          <p class="guest-intro">按课程查找历年真题、课件、笔记、习题与问答。用北师大邮箱登录后，即可查看和下载全部资料。</p>
+          <div class="guest-actions"><button type="button" class="guest-login-btn" onclick="showLoginModal()">北师大邮箱登录</button><button type="button" class="guest-tutorial" onclick="showTutorial()">怎么使用 →</button></div>
+          <p class="guest-mail">仅限本校邮箱注册，登录后自动回到原页面。</p>
+          <div class="guest-figures"><span><strong data-stat="total_files">—</strong> 份共享资料</span><span><strong data-stat="total_courses">—</strong> 门课程</span><span><strong data-stat="college_with_data_count">—</strong> 个学院学部</span></div>
+        </div>
+        <div id="guestCatalogStack" class="catalog-stack" aria-hidden="true">
+          <div class="index-card index-front"><div class="index-head"><code>BNU SPARKS</code><small>课程索引</small></div><div class="index-body"><div class="index-title">正在读取站内课程…</div><div>真题 · 课件 · 笔记 · 习题</div></div><small class="index-note">登录后查看整门课的资料</small></div>
+        </div>
+      </header>
+      <section class="guest-types" aria-labelledby="guestHotCoursesTitle"><div class="h8-section-head"><h2 id="guestHotCoursesTitle">热门课程</h2><span>登录后直达课程</span></div><div id="guestHotCourses" class="kind-grid" aria-live="polite"><span class="compact-loading">正在读取热门课程…</span></div></section>
+      <div class="home-grid guest-grid"><section class="feed" aria-label="课程资料"><div class="guest-feed-head"><div class="guest-tabs bnu-tabs-line" role="tablist" aria-label="资料排序"><button type="button" role="tab" aria-selected="true" data-guest-sort="top_downloaded">热门资料预览</button><button type="button" role="tab" aria-selected="false" data-guest-sort="recent_uploads">最新上传</button></div><button type="button" class="guest-login-link" onclick="showLoginModal()">全部资料 →</button></div><div id="guestMaterials" aria-live="polite">正在读取资料…</div></section><div id="guestRailSlot" class="home-rail-slot"></div></div>
+    </div>
+  </section>
   <!-- ── 紧凑首页：沿用 docs/personal-home-prototype/v9.html 的 h8 结构；数据由 home.js 填充 ── -->
   <section class="home-compact-layout" id="compactHomeLayout" aria-labelledby="compactHomeTitle">
     <div class="container compact-home-container home-eight">
       <!-- v306 首屏编排：区块按 data-motion-delay 步进 70ms 依次浮现（registerReveals 驱动）；
            data-motion-hold 扣住到数据就绪（releaseHeldReveals）才起播，编排与内容合成一个事件 -->
-      <header class="h8-heading" data-motion-reveal data-motion-hold>
+      <header class="h8-heading page-head">
         <div>
           <h1 id="compactHomeTitle">首页</h1>
           <p>课程、资料与校园入口</p>
@@ -242,7 +259,7 @@
               <span>新建课程</span>
             </button>
           </div>
-          <div class="h8-scale" aria-label="平台规模" data-nosnippet>
+          <div class="h8-scale home-summary" aria-label="平台规模" data-nosnippet>
             <strong><span data-stat="total_files">—</span> <small>份共享资料</small></strong>
             <span><span data-stat="college_with_data_count">—</span> 个学院 / 学部目录</span>
             <span><span data-stat="general_with_data_count">—</span> 个<span data-general-cat-label>通识分类</span></span>
@@ -250,31 +267,23 @@
         </div>
       </header>
 
-      <section class="h8-top" id="compactTopPanel" data-expanded="false" aria-label="公告与校园入口" data-motion-reveal data-motion-delay="70" data-motion-hold>
-        <div class="h8-notices compact-announcement-block">
-          <div class="h8-section-head">
-            <h2 id="compactAnnouncementTitle">公告</h2>
-            <a id="compactAnnouncementMore" class="text-btn" href="/announcements" onclick="event.preventDefault();showAnnouncements()">全部公告 →</a>
-          </div>
-          <div id="compactAnnouncement" class="compact-announcement-content"><span class="compact-loading">正在读取最新公告…</span></div>
-        </div>
-        <div class="h8-shortcuts compact-campus-block">
-          <div class="h8-section-head">
-            <h2 id="compactCampusTitle">校园入口</h2>
-            <span class="h8-head-actions">
-              <button type="button" id="campusManageButton" style="display:none" onclick="openCampusManager()">自定义入口</button>
-              <button type="button" id="campusFeaturedButton" style="display:none" onclick="openCampusManager('featured')">管理员精选</button>
-              <button type="button" id="campusManageCompactButton" style="display:none">管理入口</button>
-              <button type="button" id="compactCampusMore" class="text-btn compact-campus-more" data-campus-more aria-controls="compactAnnouncement compactCampusLinks" aria-expanded="false" hidden>展开入口 →</button>
-            </span>
-          </div>
-          <nav id="compactCampusLinks" class="compact-campus-links" aria-label="校园外部入口"><span class="compact-loading">正在读取入口…</span></nav>
-        </div>
-      </section>
-
-      <section class="h8-recommend" aria-labelledby="compactRecommendationTitle" data-motion-reveal data-motion-delay="140" data-motion-hold>
+      <div class="home-grid home-user-grid">
+        <div class="home-main">
+          <section class="home-shelf" aria-labelledby="homeShelfTitle">
+            <div class="h8-section-head"><h2 id="homeShelfTitle">我的课程</h2><a class="text-btn" href="/timetable" onclick="event.preventDefault();ttNavTimetable()">管理课表 →</a></div>
+            <div id="homeCourseGrid" class="course-grid" aria-live="polite">正在读取课表…</div>
+            <p id="homeCourseNote" role="status" aria-live="polite"></p>
+          </section>
+      <section class="h8-recommend" aria-labelledby="compactFeedTab-recommend">
         <div class="h8-section-head">
-          <h2 id="compactRecommendationTitle">为你推荐</h2>
+          <div class="h8-feed-head-left">
+            <div class="h8-feed-tabs bnu-tabs-line" role="tablist" aria-label="推荐与最新上传">
+              <button type="button" id="compactFeedTab-recommend" role="tab" aria-selected="true" aria-controls="compactRecommendations" class="is-active" data-compact-feed="recommend">为你推荐</button>
+              <button type="button" id="compactFeedTab-recent" role="tab" aria-selected="false" aria-controls="compactRecentList" data-compact-feed="recent">最新上传</button>
+            </div>
+            <p id="compactFeedNote">结合你的在修课程与近期浏览推荐</p>
+          </div>
+          <a id="compactFeedMore" class="text-btn compact-recommend-more" href="/recommendations" data-feed-kind="recommend">更多 →</a>
         </div>
         <!-- v306 加载骨架：数据到达后由 renderCompactRecommendations 整体替换 -->
         <div id="compactRecommendations" class="h8-cards" aria-busy="true">
@@ -283,17 +292,18 @@
           <div class="h8-skeleton-card" aria-hidden="true"><span class="sk-line sk-tag"></span><span class="sk-line sk-title"></span><span class="sk-line sk-body"></span><span class="sk-line sk-body sk-short"></span></div>
           <div class="h8-skeleton-card" aria-hidden="true"><span class="sk-line sk-tag"></span><span class="sk-line sk-title"></span><span class="sk-line sk-body"></span><span class="sk-line sk-body sk-short"></span></div>
         </div>
-        <div class="h8-recommend-more">
-          <a id="compactRecommendationMore" class="text-btn compact-recommend-more" href="/recommendations" onclick="event.preventDefault();showRecommendations()">查看更多 →</a>
+        <div id="compactRecentList" class="h8-cards h8-rank-list" aria-busy="true" hidden>
+          <div class="h8-skeleton-row" aria-hidden="true"><span class="sk-line"></span><span class="sk-col"><span class="sk-line sk-main"></span><span class="sk-line sk-sub"></span></span><span class="sk-line sk-metric"></span></div>
+          <div class="h8-skeleton-row" aria-hidden="true"><span class="sk-line"></span><span class="sk-col"><span class="sk-line sk-main"></span><span class="sk-line sk-sub"></span></span><span class="sk-line sk-metric"></span></div>
         </div>
       </section>
 
-      <div class="h8-bottom" aria-label="资料动态" data-motion-reveal data-motion-delay="210" data-motion-hold>
+      <div class="h8-bottom" aria-label="热门排行榜">
         <section aria-labelledby="compactHotTitle">
           <div class="h8-section-head">
             <div><h2 id="compactHotTitle">热门资料</h2><p id="compactHotNote">按下载量排序</p></div>
             <div class="h8-head-actions">
-              <div class="h8-rank-tabs" role="tablist" aria-label="热门资料排序">
+              <div class="h8-rank-tabs bnu-tabs-line" role="tablist" aria-label="热门资料排序">
                 <button type="button" role="tab" aria-selected="true" class="is-active" data-hot="download">下载榜</button>
                 <button type="button" role="tab" aria-selected="false" data-hot="favorite">收藏榜</button>
               </div>
@@ -307,27 +317,15 @@
             <div class="h8-skeleton-row" aria-hidden="true"><span class="sk-line"></span><span class="sk-col"><span class="sk-line sk-main"></span><span class="sk-line sk-sub"></span></span><span class="sk-line sk-metric"></span></div>
           </div>
         </section>
-        <section aria-labelledby="compactRecentTitle">
-          <div class="h8-section-head">
-            <div><h2 id="compactRecentTitle">最近上传</h2><p>全站已审核资料 · 按上传日期</p></div>
-            <a class="text-btn" href="/recent" onclick="event.preventDefault();showRecentAll()">更多 →</a>
-          </div>
-          <div id="compactRecentList" class="h8-rank-list" aria-busy="true">
-            <div class="h8-skeleton-row" aria-hidden="true"><span class="sk-line"></span><span class="sk-col"><span class="sk-line sk-main"></span><span class="sk-line sk-sub"></span></span><span class="sk-line sk-metric"></span></div>
-            <div class="h8-skeleton-row" aria-hidden="true"><span class="sk-line"></span><span class="sk-col"><span class="sk-line sk-main"></span><span class="sk-line sk-sub"></span></span><span class="sk-line sk-metric"></span></div>
-            <div class="h8-skeleton-row" aria-hidden="true"><span class="sk-line"></span><span class="sk-col"><span class="sk-line sk-main"></span><span class="sk-line sk-sub"></span></span><span class="sk-line sk-metric"></span></div>
-            <div class="h8-skeleton-row" aria-hidden="true"><span class="sk-line"></span><span class="sk-col"><span class="sk-line sk-main"></span><span class="sk-line sk-sub"></span></span><span class="sk-line sk-metric"></span></div>
-          </div>
-        </section>
       </div>
 
       <!-- 窄屏专属：下载榜 / 收藏榜 / 最近上传 三榜合并，桌面端由 .h8-bottom 双卡呈现 -->
-      <section class="compact-discovery-block" aria-labelledby="compactDiscoveryTitle" data-motion-reveal data-motion-delay="280" data-motion-hold>
+      <section class="compact-discovery-block" aria-labelledby="compactDiscoveryTitle">
         <div class="h8-section-head">
           <div><h2 id="compactDiscoveryTitle">资料动态</h2><p id="compactDiscoveryNote">按上传日期排列</p></div>
           <a id="compactDiscoveryMore" class="text-btn" href="/recent">更多 →</a>
         </div>
-        <div class="compact-discovery-tabs" role="tablist" aria-label="资料动态排序">
+        <div class="compact-discovery-tabs bnu-tabs-line" role="tablist" aria-label="资料动态排序">
           <button type="button" id="compactDiscoveryTab-recent" role="tab" aria-selected="true" aria-controls="compactDiscoveryList" class="is-active" data-discovery="recent">最近上传</button>
           <button type="button" id="compactDiscoveryTab-download" role="tab" aria-selected="false" aria-controls="compactDiscoveryList" data-discovery="download">下载榜</button>
           <button type="button" id="compactDiscoveryTab-favorite" role="tab" aria-selected="false" aria-controls="compactDiscoveryList" data-discovery="favorite">收藏榜</button>
@@ -339,6 +337,31 @@
         </div>
       </section>
 
+        </div>
+        <div id="userRailSlot" class="home-rail-slot"><aside class="h8-top home-rail" id="compactTopPanel" data-expanded="false" aria-label="校园入口与公告">
+        <div class="h8-shortcuts compact-campus-block">
+          <div class="h8-section-head">
+            <h2 id="compactCampusTitle">校园入口</h2>
+            <span class="h8-head-actions">
+              <button type="button" id="campusManageButton" style="display:none" onclick="openCampusManager()">自定义入口</button>
+              <button type="button" id="campusFeaturedButton" style="display:none" onclick="openCampusManager('featured')">管理员精选</button>
+              <button type="button" id="campusManageCompactButton" style="display:none">管理入口</button>
+              <button type="button" id="compactCampusMore" class="text-btn compact-campus-more" data-campus-more aria-controls="compactAnnouncement compactCampusLinks" aria-expanded="false" hidden>展开入口 →</button>
+            </span>
+          </div>
+          <nav id="compactCampusLinks" class="compact-campus-links" aria-label="校园外部入口"><span class="compact-loading">正在读取入口…</span></nav>
+        </div>
+        <div class="h8-notices compact-announcement-block">
+          <div class="h8-section-head">
+            <h2 id="compactAnnouncementTitle">公告</h2>
+            <a id="compactAnnouncementMore" class="text-btn" href="/announcements" onclick="event.preventDefault();showAnnouncements()">全部公告 →</a>
+          </div>
+          <div id="compactAnnouncement" class="compact-announcement-content"><span class="compact-loading">正在读取最新公告…</span></div>
+        </div>
+        <div class="home-rail-figures" aria-label="平台统计"><span><strong data-stat="total_files">—</strong>共享资料</span><span><strong data-stat="total_courses">—</strong>收录课程</span><span><strong data-stat="total_contributors">—</strong>贡献同学</span></div>
+      </aside>
+</div>
+      </div>
       <p class="compact-data-note" id="compactDataNote" role="status" aria-live="polite"></p>
     </div>
   </section>
@@ -526,11 +549,9 @@
         <div class="plaza-nav-cluster" id="plazaNavCluster">
           <div class="breadcrumb plaza-breadcrumb" id="plazaBreadcrumb"></div>
         </div>
-        <div class="plaza-top-actions">
-          <div class="plaza-switch-bar" id="plazaBrowseBar" aria-label="资料区切换"></div>
-        </div>
+        <div class="plaza-top-actions"><div class="plaza-switch-bar" id="plazaBrowseBar" aria-label="资料区切换"></div><button type="button" class="plaza-upload" id="plazaUploadBtn">＋ 上传文件</button></div>
       </nav>
-      <div class="plaza-content" id="plazaContent"></div>
+      <div class="plaza-layout"><aside class="plaza-sidebar" id="plazaSidebar" aria-label="课程范围"></aside><div class="plaza-content" id="plazaContent"></div></div>
   </div>
 </div>
 
@@ -672,6 +693,7 @@
   </nav>
   <div class="about-page">
     <div class="container qa-compose-container">
+      <header class="qa-compose-heading"><h1 id="qaComposePageTitle">发布问题</h1><p>分享学习中的疑问，与同学一起讨论</p></header>
       <div id="qaComposeContent"><div style="text-align:center;padding:40px;color:var(--ink-faint)">加载中...</div></div>
     </div>
   </div>
@@ -856,29 +878,31 @@
   </nav>
   <div class="about-page">
     <div class="container">
-      <h2 class="profile-section-title">我的资料</h2>
+      <div class="profile-page-head"><h2 class="profile-section-title">我的资料</h2><button type="button" class="profile-public-link" onclick="if(currentUser) showUserPublic(currentUser.id)">查看公开主页 ↗</button></div>
 
       <!-- 用户数据三栏 -->
       <div class="user-stats-row" id="userStatsRow">
         <div class="user-stat-card">
           <div class="usc-value" id="statUploads">-</div>
-          <div class="usc-label">上传文件数</div>
+          <div class="usc-label"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ui-icon-upload"></use></svg>上传文件数</div>
         </div>
         <div class="user-stat-card">
           <div class="usc-value" id="statDownloads">-</div>
-          <div class="usc-label">被下载次数</div>
+          <div class="usc-label"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ui-icon-arrow-down"></use></svg>被下载次数</div>
         </div>
         <div class="user-stat-card">
           <div class="usc-value" id="statCollections">-</div>
-          <div class="usc-label">被收藏次数</div>
+          <div class="usc-label"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ui-icon-star"></use></svg>被收藏次数</div>
         </div>
       </div>
 
+      <div class="profile-layout">
       <!-- 现有资料卡片 -->
       <div class="profile-card">
+        <h3 class="profile-card-title">个人资料</h3>
         <div class="profile-avatar">
           <div class="profile-avatar-circle" id="profileAvatar"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ui-icon-user"></use></svg></div>
-          <div class="profile-avatar-upload" onclick="triggerAvatarUpload()" title="更换头像"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ui-icon-camera"></use></svg></div>
+          <button type="button" class="profile-avatar-upload" onclick="triggerAvatarUpload()" title="更换头像" aria-label="更换头像"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ui-icon-camera"></use></svg></button>
           <input type="file" id="avatarUploadInput" accept="image/jpeg,image/png,image/gif,image/webp" style="display:none" onchange="handleAvatarUpload(event)">
         </div>
         <div class="profile-info">
@@ -1006,6 +1030,7 @@
         <button class="ppc-save-btn" onclick="savePublicProfile()">保存公开资料</button>
         <div id="pubProfileMsg" style="font-size:0.82rem;color:var(--success);margin-top:6px;display:none">已保存</div>
       </div>
+      </div>
     </div>
   </div>
 </div>
@@ -1021,7 +1046,7 @@
   </nav>
   <div class="container">
     <div class="notif-full-head">
-      <div class="section-accent" style="margin:0">通知中心</div>
+      <h1 class="notif-page-title">通知中心</h1>
       <span class="notif-full-count" id="notifFullCount"></span>
     </div>
     <div id="notifFullContent"></div>
@@ -1031,6 +1056,7 @@
 <!-- ═══ 管理后台（Iter 3） ═══ -->
 <div class="view-section" id="adminView">
   <div class="admin-panel">
+    <div class="admin-page-head"><h1 class="admin-page-title">管理后台</h1></div>
     <div class="admin-tabs">
       <button class="admin-tab active" data-tab="overview"><span class="admin-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19V10"/><path d="M12 19V5"/><path d="M19 19v-7"/></svg></span>概览</button>
       <button class="admin-tab" data-tab="pending"><span class="admin-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/></svg></span>待审核</button>
@@ -1055,7 +1081,8 @@
       <span class="bc-current">我的上传</span>
     </div>
   </nav>
-  <div class="container" style="max-width:800px;margin:0 auto;padding:0 16px 20px">
+  <div class="container my-records-page">
+    <header><h1>我的上传</h1></header>
     <div class="mu-tabs">
       <button class="mu-tab active" data-tab="approved" onclick="switchMyUploadsTab('approved')">已发布</button>
       <button class="mu-tab" data-tab="pending" onclick="switchMyUploadsTab('pending')">审核中</button>
@@ -1075,7 +1102,8 @@
       <span class="bc-current">我的下载</span>
     </div>
   </nav>
-  <div class="container" style="max-width:800px;margin:0 auto;padding:0 16px 20px">
+  <div class="container my-records-page">
+    <header><h1>我的下载</h1></header>
     <div id="myDownloadsPageList" class="pc-list"></div>
   </div>
 </div>
@@ -1088,7 +1116,8 @@
       <span class="bc-current">我的收藏</span>
     </div>
   </nav>
-  <div class="container" style="max-width:800px;margin:0 auto;padding:0 16px 20px">
+  <div class="container my-records-page">
+    <header><h1>我的收藏</h1></header>
     <div class="mu-tabs">
       <button class="mu-tab active" data-favtab="course" onclick="switchMyFavTab('course')">课程</button>
       <button class="mu-tab" data-favtab="file" onclick="switchMyFavTab('file')">文件</button>
@@ -1112,7 +1141,7 @@
   <div class="fd-container">
     <div class="fd-layout" id="fdLayout">
       <!-- 顶部信息区 -->
-      <div class="fd-info-area" id="fdInfoArea">
+      <div class="fd-info-area fd-header-bar" id="fdInfoArea">
         <div class="fd-title-area">
           <h1 class="fd-title" id="fdTitle"></h1>
         </div>
@@ -1125,10 +1154,13 @@
       </div>
       <!-- 操作按钮区 -->
       <div class="fd-actions" id="fdActions"></div>
-      <!-- 预览区（JS 动态填充） -->
+      <!-- 预览与资料信息 -->
+      <div class="reading-layout">
       <div class="fd-preview-area" id="fdPreviewArea">
         <div class="fd-preview-header"><span class="pv-badge" id="fdPreviewBadge"></span> 文件预览</div>
         <div class="fd-preview-body" id="fdPreviewBody"></div>
+      </div>
+      <aside class="file-rail" id="fdRail" aria-label="资料信息"></aside>
       </div>
     </div>
   </div>
@@ -1144,14 +1176,13 @@
   <nav class="page-navigation" aria-label="当前位置">
     <div class="breadcrumb" id="ncBreadcrumb"></div>
   </nav>
-  <div class="container" style="max-width:760px;margin:0 auto;padding:0 16px 20px">
-
-    <div class="nc-card">
+  <div class="container nc-page">
       <div class="nc-card-head">
         <h2 class="nc-card-title">新建课程</h2>
         <div class="nc-card-sub" id="ncCardSub">填写开课信息，提交后由管理员审核，通过后课程将加入目录</div>
       </div>
 
+    <div class="nc-card">
       <!-- 分段控制器：通识课 / 专业课 -->
       <div class="nc-seg">
         <button class="nc-seg-btn active" data-nc-type="general" onclick="switchNewCourseType('general')">通识课</button>
@@ -1405,231 +1436,299 @@
   <button type="button" data-mobile-view="other" onclick="mobileNavTo('other')"><svg aria-hidden="true"><use href="#ni-more"></use></svg><span>其他</span></button>
 </nav>
 
-<!-- ═══ Login Modal ═══ -->
-<div class="modal-overlay" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle" style="display:none">
-  <div class="modal-card">
-    <button type="button" class="modal-close" aria-label="关闭登录窗口" onclick="closeAuthModal()">✕</button>
-    <h2 class="modal-title" id="loginModalTitle">登录</h2>
-    <form id="loginForm" onsubmit="return handleLogin(event)">
-      <div class="mf-group">
-        <label for="loginSid">学号</label>
-        <div class="mf-email-wrap">
-          <input type="text" id="loginSid" class="mf-input mf-email-prefix" required placeholder="请输入学号" autocomplete="username">
-          <select id="loginEmailSuffix" class="mf-email-suffix-select" aria-label="邮箱后缀">
-            <option value="@mail.bnu.edu.cn" selected>@mail.bnu.edu.cn</option>
-            <option value="@bnu.edu.cn">@bnu.edu.cn</option>
-          </select>
+<!-- ═══ Login Modal (Guest Access Wall) ═══ -->
+<div class="modal-overlay modal-overlay--wall" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle" style="display:none">
+  <div class="wall-shell">
+    <div class="wall-grid">
+      <section class="wall-copy" aria-label="校内访问说明">
+        <p class="wall-eyebrow">BNU SPARKS · 校内访问</p>
+        <h1 class="wall-title">校内访问</h1>
+        <p class="wall-subtitle">用北师大邮箱登录，继续访问。</p>
+        <div class="wall-destination">
+          <svg class="wall-dest-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 6Q6 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"></path>
+          </svg>
+          <div class="wall-dest-copy">
+            <span>登录后继续前往</span>
+            <strong id="gateTargetName">全部课程与资料</strong>
+          </div>
         </div>
-        <p class="mf-email-hint">学生邮箱后缀一般为 @mail.bnu.edu.cn，登录前请核对后缀是否正确</p>
-      </div>
-      <div class="mf-group">
-        <label for="loginPassword">密码</label>
-        <div class="mf-pwd-wrap">
-          <input type="password" id="loginPassword" class="mf-input mf-pwd-input" required placeholder="输入密码" autocomplete="current-password">
-          <button type="button" class="mf-pwd-toggle" onclick="togglePwdVisibility('loginPassword',this)" aria-label="显示密码" aria-pressed="false">
-            <svg class="pwd-icon pwd-icon--eye" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M2.25 12s3.75-5.25 9.75-5.25S21.75 12 21.75 12 18 17.25 12 17.25 2.25 12 2.25 12Z"></path>
-              <circle cx="12" cy="12" r="2.35"></circle>
-            </svg>
-            <svg class="pwd-icon pwd-icon--off" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M3 3l18 18"></path>
-              <path d="M10.55 6.9A11.8 11.8 0 0 1 12 6.75c6 0 9.75 5.25 9.75 5.25a18.2 18.2 0 0 1-3.1 3.35M6.55 6.55C3.8 8.25 2.25 12 2.25 12S6 17.25 12 17.25c.75 0 1.45-.08 2.1-.22"></path>
-            </svg>
-          </button>
+      </section>
+      <div class="modal-card wall-card">
+        <button type="button" class="modal-close" aria-label="关闭登录窗口" onclick="closeAuthModal()">✕</button>
+        <h2 class="modal-title" id="loginModalTitle">邮箱登录</h2>
+        <form id="loginForm" onsubmit="return handleLogin(event)">
+          <div class="mf-group">
+            <label for="loginSid">北师大邮箱</label>
+            <div class="mf-email-wrap">
+              <input type="text" id="loginSid" class="mf-input mf-email-prefix" required placeholder="请输入学号或邮箱前缀" autocomplete="username" autocapitalize="off" spellcheck="false">
+              <select id="loginEmailSuffix" class="mf-email-suffix-select" aria-label="邮箱后缀">
+                <option value="@mail.bnu.edu.cn" selected>@mail.bnu.edu.cn</option>
+                <option value="@bnu.edu.cn">@bnu.edu.cn</option>
+              </select>
+            </div>
+            <p class="mf-email-hint" id="loginEmailHint">学生邮箱通常使用 @mail.bnu.edu.cn，支持粘贴完整邮箱</p>
+          </div>
+          <div class="mf-group">
+            <label for="loginPassword">密码</label>
+            <div class="mf-pwd-wrap">
+              <input type="password" id="loginPassword" class="mf-input mf-pwd-input" required placeholder="输入密码" autocomplete="current-password">
+              <button type="button" class="mf-pwd-toggle" onclick="togglePwdVisibility('loginPassword',this)" aria-label="显示密码" aria-pressed="false">
+                <svg class="pwd-icon pwd-icon--eye" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M2.25 12s3.75-5.25 9.75-5.25S21.75 12 21.75 12 18 17.25 12 17.25 2.25 12 2.25 12Z"></path>
+                  <circle cx="12" cy="12" r="2.35"></circle>
+                </svg>
+                <svg class="pwd-icon pwd-icon--off" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M3 3l18 18"></path>
+                  <path d="M10.55 6.9A11.8 11.8 0 0 1 12 6.75c6 0 9.75 5.25 9.75 5.25a18.2 18.2 0 0 1-3.1 3.35M6.55 6.55C3.8 8.25 2.25 12 2.25 12S6 17.25 12 17.25c.75 0 1.45-.08 2.1-.22"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="wall-remember-row">
+            <label class="mf-remember"><input type="checkbox" id="loginRemember"> <span>记住我（30 天）</span></label>
+            <button type="button" class="wall-inline-link" onclick="showForgotPassword()">忘记密码？</button>
+          </div>
+          <button type="submit" class="mf-btn">登录并继续 →</button>
+          <p class="mf-switch">还没有账号？<a href="#" onclick="showRegister();return false">用北师大邮箱注册</a></p>
+        </form>
+        <div id="loginError" class="mf-error" role="alert" aria-live="assertive"></div>
+        <div id="loginResendAction" class="login-resend-action" style="display:none">
+          <p>这个账号还没有完成邮箱验证。前往重新获取验证码，输入后即可完成验证并自动登录。</p>
+          <button type="button" class="ms-resend-btn" onclick="showVerificationResend()">前往获取验证码</button>
         </div>
       </div>
-      <label class="mf-remember"><input type="checkbox" id="loginRemember"> <span>记住我（30天免登录）</span></label>
-      <button type="submit" class="mf-btn">登录</button>
-      <p class="mf-switch">还没有账号？<a href="#" onclick="showRegister();return false">注册</a> · <a href="#" onclick="showForgotPassword();return false">忘记密码？</a></p>
-    </form>
-    <div id="loginError" class="mf-error" role="alert" aria-live="assertive"></div>
-    <div id="loginResendAction" class="login-resend-action" style="display:none">
-      <p>这个账号还没有完成邮箱验证。前往重新获取验证码，输入后即可完成验证并自动登录。</p>
-      <button type="button" class="ms-resend-btn" onclick="showVerificationResend()">前往获取验证码</button>
+    </div>
+    <div class="wall-foot-actions">
+      <button type="button" class="wall-guest-home" onclick="closeAuthModalAndGoHome()">← 返回游客首页</button>
     </div>
   </div>
 </div>
 
-<!-- ═══ Register Modal ═══ -->
-<div class="modal-overlay" id="registerModal" role="dialog" aria-modal="true" aria-labelledby="registerModalTitle" style="display:none">
-  <div class="modal-card">
-    <button type="button" class="modal-close" aria-label="关闭注册窗口" onclick="closeAuthModal()">✕</button>
-    <h2 class="modal-title" id="registerModalTitle">注册</h2>
-    <form id="registerForm" onsubmit="return handleRegister(event)">
-      <div class="mf-group">
-        <label for="regSid">北师大邮箱</label>
-        <div class="mf-email-wrap">
-          <input type="text" id="regSid" class="mf-input mf-email-prefix" required placeholder="请输入学号" autocomplete="username">
-          <select id="regEmailSuffix" class="mf-email-suffix-select" aria-label="邮箱后缀" onchange="onRegisterEmailSuffixChange()">
-            <option value="@mail.bnu.edu.cn" selected>@mail.bnu.edu.cn</option>
-            <option value="@bnu.edu.cn">@bnu.edu.cn</option>
-          </select>
+<!-- ═══ Register Modal (Registration Wall) ═══ -->
+<div class="modal-overlay modal-overlay--wall" id="registerModal" role="dialog" aria-modal="true" aria-labelledby="registerModalTitle" style="display:none">
+  <div class="wall-shell">
+    <div class="wall-grid wall-grid--register">
+      <section class="wall-copy" aria-label="注册说明">
+        <p class="wall-eyebrow">BNU SPARKS</p>
+        <h1 class="wall-title">加入木铎星火</h1>
+        <p class="wall-subtitle">用北师大邮箱注册，找到同一门课的笔记与问答。</p>
+        <dl class="wall-notes">
+          <div><dt>校内邮箱</dt><dd>仅限北师大邮箱，可直接粘贴完整地址。</dd></div>
+          <div><dt>登录账号</dt><dd>如果邮箱前缀是学号，登录时直接填学号即可。</dd></div>
+          <div><dt>返回原页</dt><dd>从课程或资料页登录后，会自动回到该页。</dd></div>
+        </dl>
+        <div class="wall-foot-actions wall-foot-actions--left">
+          <button type="button" class="wall-guest-home" onclick="closeAuthModalAndGoHome()">← 返回游客首页</button>
         </div>
-        <p class="mf-email-hint">学生邮箱后缀一般为 @mail.bnu.edu.cn，注册前请核对后缀是否正确</p>
-        <p class="mf-email-hint">学生邮箱可在数字京师首页直接进入</p>
-        <div id="registerResendAction" class="register-resend register-resend-error" style="display:none">
-          <p class="register-resend-note">已注册但未验证？填写学号并选择邮箱后缀即可重新获取验证码，无需重填其他信息。</p>
-          <button type="button" class="ms-resend-btn register-resend-btn" onclick="resendVerificationEmail()">重新发送验证码</button>
-          <span class="register-resend-status" role="status" aria-live="polite"></span>
+      </section>
+      <div class="modal-card wall-card">
+        <button type="button" class="modal-close" aria-label="关闭注册窗口" onclick="closeAuthModal()">✕</button>
+        <div class="wall-card-head">
+          <h2 class="modal-title" id="registerModalTitle">注册</h2>
+          <a href="#" class="wall-inline-link" onclick="showLogin();return false">已有账号？登录</a>
+        </div>
+        <form id="registerForm" onsubmit="return handleRegister(event)">
+          <div class="mf-group">
+            <label for="regSid">北师大邮箱</label>
+            <div class="mf-email-wrap">
+              <input type="text" id="regSid" class="mf-input mf-email-prefix" required placeholder="请输入学号或邮箱前缀" autocomplete="username" autocapitalize="off" spellcheck="false">
+              <select id="regEmailSuffix" class="mf-email-suffix-select" aria-label="邮箱后缀" onchange="onRegisterEmailSuffixChange()">
+                <option value="@mail.bnu.edu.cn" selected>@mail.bnu.edu.cn</option>
+                <option value="@bnu.edu.cn">@bnu.edu.cn</option>
+              </select>
+            </div>
+            <p class="mf-email-hint" id="regEmailHint">学生邮箱通常使用 @mail.bnu.edu.cn，可粘贴完整邮箱（可在数字京师首页进入）</p>
+            <div id="registerResendAction" class="register-resend register-resend-error" style="display:none">
+              <p class="register-resend-note">已注册但未验证？填写学号并选择邮箱后缀即可重新获取验证码，无需重填其他信息。</p>
+              <button type="button" class="ms-resend-btn register-resend-btn" onclick="resendVerificationEmail()">重新发送验证码</button>
+              <span class="register-resend-status" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+          <div class="mf-group">
+            <label for="regNickname">昵称</label>
+            <input type="text" id="regNickname" class="mf-input" required placeholder="如：木铎新生">
+          </div>
+          <div class="mf-group">
+            <label>身份标签 <span class="label-required">必填</span><span class="mf-label-hint">（大类招生请填目标专业，勿选“其他”）</span></label>
+            <div class="mf-ident-row">
+              <select id="regEducation" class="mf-input" aria-label="培养层次" required onchange="onRegEducationChange()">
+                <option value="">培养层次</option>
+                <option value="本科">本科</option>
+                <option value="硕士">硕士</option>
+                <option value="博士">博士</option>
+                <option value="其他">其他</option>
+              </select>
+              <select id="regCollege" class="mf-input" aria-label="所属学院" required onchange="onRegCollegeChange()"></select>
+              <select id="regMajor" class="mf-input" aria-label="专业" required onchange="syncRegisterIdentityHint()"></select>
+            </div>
+          </div>
+          <div class="mf-group">
+            <label for="regPassword">设置密码（至少 8 位）</label>
+            <div class="mf-pwd-wrap">
+              <input type="password" id="regPassword" class="mf-input mf-pwd-input" required minlength="8" placeholder="设置你的登录密码" autocomplete="new-password">
+              <button type="button" class="mf-pwd-toggle" onclick="togglePwdVisibility('regPassword',this)" aria-label="显示密码" aria-pressed="false">
+                <svg class="pwd-icon pwd-icon--eye" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M2.25 12s3.75-5.25 9.75-5.25S21.75 12 21.75 12 18 17.25 12 17.25 2.25 12 2.25 12Z"></path>
+                  <circle cx="12" cy="12" r="2.35"></circle>
+                </svg>
+                <svg class="pwd-icon pwd-icon--off" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M3 3l18 18"></path>
+                  <path d="M10.55 6.9A11.8 11.8 0 0 1 12 6.75c6 0 9.75 5.25 9.75 5.25a18.2 18.2 0 0 1-3.1 3.35M6.55 6.55C3.8 8.25 2.25 12 2.25 12S6 17.25 12 17.25c.75 0 1.45-.08 2.1-.22"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="mf-group">
+            <label for="regPasswordConfirm">确认密码</label>
+            <div class="mf-pwd-wrap">
+              <input type="password" id="regPasswordConfirm" class="mf-input mf-pwd-input" required placeholder="再次输入密码" autocomplete="new-password">
+              <button type="button" class="mf-pwd-toggle" onclick="togglePwdVisibility('regPasswordConfirm',this)" aria-label="显示密码" aria-pressed="false">
+                <svg class="pwd-icon pwd-icon--eye" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M2.25 12s3.75-5.25 9.75-5.25S21.75 12 21.75 12 18 17.25 12 17.25 2.25 12 2.25 12Z"></path>
+                  <circle cx="12" cy="12" r="2.35"></circle>
+                </svg>
+                <svg class="pwd-icon pwd-icon--off" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M3 3l18 18"></path>
+                  <path d="M10.55 6.9A11.8 11.8 0 0 1 12 6.75c6 0 9.75 5.25 9.75 5.25a18.2 18.2 0 0 1-3.1 3.35M6.55 6.55C3.8 8.25 2.25 12 2.25 12S6 17.25 12 17.25c.75 0 1.45-.08 2.1-.22"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <label class="mf-remember register-legal-consent">
+            <input type="checkbox" id="regLegalConsent" checked required>
+            <span>我已阅读并同意 <a href="/static/legal/user-agreement.html?v=291" target="_blank" rel="noopener">用户协议</a> 与 <a href="/static/legal/privacy-policy.html?v=291" target="_blank" rel="noopener">隐私政策</a></span>
+          </label>
+          <button type="submit" class="mf-btn">注册并发送验证码</button>
+          <p class="mf-switch">已有账号？<a href="#" onclick="showLogin();return false">返回登录</a></p>
+        </form>
+        <div id="registerError" class="mf-error" role="alert" aria-live="assertive" style="display:none"></div>
+        <div id="registerSuccess" class="mf-success" style="display:none">
+          <div class="ms-check">✓</div>
+          <p class="ms-title">验证码已发送</p>
+          <p class="ms-desc">验证码已发送到你的校园邮箱 <strong id="codeTargetEmail" class="code-target-email"></strong>，请输入邮件中的 6 位验证码完成验证（30 分钟内有效）。</p>
+          <form id="verifyCodeForm" onsubmit="return handleVerifyCode(event)">
+            <div class="mf-group">
+              <input type="text" id="regCode" class="mf-input mf-code-input" required inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="请输入 6 位验证码" aria-label="邮箱验证码">
+            </div>
+            <div id="codeError" class="mf-error" role="alert" aria-live="assertive" style="display:none"></div>
+            <button type="submit" class="mf-btn ms-btn">完成验证</button>
+          </form>
+          <p class="ms-secure-hint" style="font-size:0.8rem;color:var(--text-muted);margin-top:8px">可能需要检查垃圾邮件箱。重新发送后，只有最新一封邮件中的验证码可用。</p>
+          <div class="register-resend">
+            <button type="button" class="ms-resend-btn register-resend-btn" onclick="resendVerificationEmail()">重新发送验证码</button>
+            <span class="register-resend-status" role="status" aria-live="polite"></span>
+          </div>
+        </div>
+        <div class="external-access">
+          <a href="mailto:bnusparks@163.com?subject=校外人员访问申请" class="external-access-btn" onclick="return confirm('考虑到潜在的知识产权风险，此入口的可用性会受到较大局限，我们可能将不再受理以“获取资料”为目的的访问申请。');">校外人员访问申请 →</a>
         </div>
       </div>
-      <div class="mf-group">
-        <label for="regNickname">昵称</label>
-        <input type="text" id="regNickname" class="mf-input" required placeholder="如：木铎新生">
-      </div>
-      <div class="mf-group">
-        <label>身份标签 <span class="label-required">必填</span><span class="mf-label-hint">（大类招生请填目标专业，勿选“其他”）</span></label>
-        <div class="mf-ident-row">
-          <select id="regEducation" class="mf-input" aria-label="培养层次" required onchange="onRegEducationChange()">
-            <option value="">培养层次</option>
-            <option value="本科">本科</option>
-            <option value="硕士">硕士</option>
-            <option value="博士">博士</option>
-            <option value="其他">其他</option>
-          </select>
-          <select id="regCollege" class="mf-input" aria-label="学院" required onchange="onRegCollegeChange()"></select>
-          <select id="regMajor" class="mf-input" aria-label="专业" required onchange="syncRegisterIdentityHint()"></select>
-        </div>
-      </div>
-      <div class="mf-group">
-        <label for="regPassword">密码（至少 8 位）</label>
-        <div class="mf-pwd-wrap">
-          <input type="password" id="regPassword" class="mf-input mf-pwd-input" required minlength="8" placeholder="设置你的登录密码" autocomplete="new-password">
-          <button type="button" class="mf-pwd-toggle" onclick="togglePwdVisibility('regPassword',this)" aria-label="显示密码" aria-pressed="false">
-            <svg class="pwd-icon pwd-icon--eye" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M2.25 12s3.75-5.25 9.75-5.25S21.75 12 21.75 12 18 17.25 12 17.25 2.25 12 2.25 12Z"></path>
-              <circle cx="12" cy="12" r="2.35"></circle>
-            </svg>
-            <svg class="pwd-icon pwd-icon--off" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M3 3l18 18"></path>
-              <path d="M10.55 6.9A11.8 11.8 0 0 1 12 6.75c6 0 9.75 5.25 9.75 5.25a18.2 18.2 0 0 1-3.1 3.35M6.55 6.55C3.8 8.25 2.25 12 2.25 12S6 17.25 12 17.25c.75 0 1.45-.08 2.1-.22"></path>
-            </svg>
-          </button>
-        </div>
-      </div>
-      <div class="mf-group">
-        <label for="regPasswordConfirm">确认密码</label>
-        <div class="mf-pwd-wrap">
-          <input type="password" id="regPasswordConfirm" class="mf-input mf-pwd-input" required placeholder="再次输入密码" autocomplete="new-password">
-          <button type="button" class="mf-pwd-toggle" onclick="togglePwdVisibility('regPasswordConfirm',this)" aria-label="显示密码" aria-pressed="false">
-            <svg class="pwd-icon pwd-icon--eye" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M2.25 12s3.75-5.25 9.75-5.25S21.75 12 21.75 12 18 17.25 12 17.25 2.25 12 2.25 12Z"></path>
-              <circle cx="12" cy="12" r="2.35"></circle>
-            </svg>
-            <svg class="pwd-icon pwd-icon--off" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M3 3l18 18"></path>
-              <path d="M10.55 6.9A11.8 11.8 0 0 1 12 6.75c6 0 9.75 5.25 9.75 5.25a18.2 18.2 0 0 1-3.1 3.35M6.55 6.55C3.8 8.25 2.25 12 2.25 12S6 17.25 12 17.25c.75 0 1.45-.08 2.1-.22"></path>
-            </svg>
-          </button>
-        </div>
-      </div>
-      <label class="mf-remember register-legal-consent">
-        <input type="checkbox" id="regLegalConsent" checked required>
-        <span>我已阅读并同意 <a href="/static/legal/user-agreement.html?v=291" target="_blank" rel="noopener">用户协议</a> 与 <a href="/static/legal/privacy-policy.html?v=291" target="_blank" rel="noopener">隐私政策</a></span>
-      </label>
-      <button type="submit" class="mf-btn">注册</button>
-      <p class="mf-switch">已有账号？<a href="#" onclick="showLogin();return false">登录</a></p>
-    </form>
-    <div id="registerError" class="mf-error" role="alert" aria-live="assertive" style="display:none"></div>
-    <div id="registerSuccess" class="mf-success" style="display:none">
-      <div class="ms-check">✓</div>
-      <p class="ms-title">验证码已发送</p>
-      <p class="ms-desc">验证码已发送到你的校园邮箱 <strong id="codeTargetEmail" class="code-target-email"></strong>，请输入邮件中的 6 位验证码完成验证（30 分钟内有效）。</p>
-      <form id="verifyCodeForm" onsubmit="return handleVerifyCode(event)">
-        <div class="mf-group">
-          <input type="text" id="regCode" class="mf-input mf-code-input" required inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="请输入 6 位验证码" aria-label="邮箱验证码">
-        </div>
-        <div id="codeError" class="mf-error" role="alert" aria-live="assertive" style="display:none"></div>
-        <button type="submit" class="mf-btn ms-btn">完成验证</button>
-      </form>
-      <p class="ms-secure-hint" style="font-size:0.8rem;color:var(--text-muted);margin-top:8px">可能需要检查垃圾邮件箱。重新发送后，只有最新一封邮件中的验证码可用。</p>
-      <div class="register-resend">
-        <button type="button" class="ms-resend-btn register-resend-btn" onclick="resendVerificationEmail()">重新发送验证码</button>
-        <span class="register-resend-status" role="status" aria-live="polite"></span>
-      </div>
-    </div>
-    <div class="external-access">
-      <a href="mailto:bnusparks@163.com?subject=校外人员访问申请" class="external-access-btn" onclick="return confirm('考虑到潜在的知识产权风险，此入口的可用性会受到较大局限，我们可能将不再受理以“获取资料”为目的的访问申请。');">校外人员访问申请 →</a>
-    </div>
-  </div>
-</div>
-
-<!-- ═══ Forgot Password Modal ═══ -->
-<div class="modal-overlay" id="forgotPwdModal" role="dialog" aria-modal="true" aria-labelledby="forgotPwdModalTitle" style="display:none">
-  <div class="modal-card">
-    <button type="button" class="modal-close" aria-label="关闭忘记密码窗口" onclick="closeForgotPwdModal()">✕</button>
-    <h2 class="modal-title" id="forgotPwdModalTitle">忘记密码</h2>
-    <form id="forgotPwdForm" onsubmit="return handleForgotPassword(event)">
-      <div class="mf-group">
-        <label for="forgotSid">学号</label>
-        <div class="mf-email-wrap">
-          <input type="text" id="forgotSid" class="mf-input mf-email-prefix" required placeholder="请输入学号">
-          <select id="forgotSuffix" class="mf-email-suffix-select" aria-label="邮箱后缀">
-            <option value="@mail.bnu.edu.cn" selected>@mail.bnu.edu.cn</option>
-            <option value="@bnu.edu.cn">@bnu.edu.cn</option>
-          </select>
-        </div>
-      </div>
-      <button type="submit" class="mf-btn">发送重置链接</button>
-      <p class="mf-switch"><a href="#" onclick="closeForgotPwdModal();showLoginModal();return false">返回登录</a></p>
-    </form>
-    <div id="forgotPwdError" class="mf-error" role="alert" aria-live="assertive" style="display:none"></div>
-    <div id="forgotPwdSuccess" class="mf-success" style="display:none">
-      <div class="ms-check">✓</div>
-      <p class="ms-title">邮件已发送</p>
-      <p class="ms-desc" id="forgotPwdMsg">如果该学号已注册，重置链接已发送到你的邮箱，请查收。</p>
-      <button type="button" class="mf-btn ms-btn" onclick="closeForgotPwdModal()">知道了</button>
     </div>
   </div>
 </div>
 
-<!-- ═══ Reset Password Modal ═══ -->
-<div class="modal-overlay" id="resetPwdModal" role="dialog" aria-modal="true" aria-labelledby="resetPwdModalTitle" style="display:none">
-  <div class="modal-card">
-    <button type="button" class="modal-close" aria-label="关闭重置密码窗口" onclick="closeResetPwdModal()">✕</button>
-    <h2 class="modal-title" id="resetPwdModalTitle">重置密码</h2>
-    <form id="resetPwdForm" onsubmit="return handleResetPassword(event)">
-      <div class="mf-group">
-        <label for="resetNewPwd">新密码</label>
-        <div class="mf-pwd-wrap">
-          <input type="password" id="resetNewPwd" class="mf-input mf-pwd-input" required minlength="8" placeholder="至少 8 位">
-          <button type="button" class="mf-pwd-toggle" onclick="togglePwdVisibility('resetNewPwd',this)" aria-label="显示密码" aria-pressed="false">
-            <svg class="pwd-icon pwd-icon--eye" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M2.25 12s3.75-5.25 9.75-5.25S21.75 12 21.75 12 18 17.25 12 17.25 2.25 12 2.25 12Z"></path>
-              <circle cx="12" cy="12" r="2.35"></circle>
-            </svg>
-            <svg class="pwd-icon pwd-icon--off" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M3 3l18 18"></path>
-              <path d="M10.55 6.9A11.8 11.8 0 0 1 12 6.75c6 0 9.75 5.25 9.75 5.25a18.2 18.2 0 0 1-3.1 3.35M6.55 6.55C3.8 8.25 2.25 12 2.25 12S6 17.25 12 17.25c.75 0 1.45-.08 2.1-.22"></path>
-            </svg>
-          </button>
+<!-- ═══ Forgot Password Modal (Wall) ═══ -->
+<div class="modal-overlay modal-overlay--wall" id="forgotPwdModal" role="dialog" aria-modal="true" aria-labelledby="forgotPwdModalTitle" style="display:none">
+  <div class="wall-shell">
+    <div class="wall-grid">
+      <section class="wall-copy" aria-label="找回密码说明">
+        <p class="wall-eyebrow">BNU SPARKS · 账号找回</p>
+        <h1 class="wall-title">找回密码</h1>
+        <p class="wall-subtitle">输入注册时使用的北师大邮箱，我们会发送一封一次性重置链接到你的校园信箱。</p>
+      </section>
+      <div class="modal-card wall-card">
+        <button type="button" class="modal-close" aria-label="关闭忘记密码窗口" onclick="closeForgotPwdModal()">✕</button>
+        <h2 class="modal-title" id="forgotPwdModalTitle">忘记密码</h2>
+        <form id="forgotPwdForm" onsubmit="return handleForgotPassword(event)">
+          <div class="mf-group">
+            <label for="forgotSid">北师大邮箱</label>
+            <div class="mf-email-wrap">
+              <input type="text" id="forgotSid" class="mf-input mf-email-prefix" required placeholder="请输入学号或邮箱前缀" autocapitalize="off" spellcheck="false">
+              <select id="forgotSuffix" class="mf-email-suffix-select" aria-label="邮箱后缀">
+                <option value="@mail.bnu.edu.cn" selected>@mail.bnu.edu.cn</option>
+                <option value="@bnu.edu.cn">@bnu.edu.cn</option>
+              </select>
+            </div>
+            <p class="mf-email-hint" id="forgotEmailHint">支持直接粘贴完整北师大邮箱</p>
+          </div>
+          <button type="submit" class="mf-btn">发送重置链接</button>
+          <p class="mf-switch"><a href="#" onclick="closeForgotPwdModal();showLoginModal();return false">返回登录</a></p>
+        </form>
+        <div id="forgotPwdError" class="mf-error" role="alert" aria-live="assertive" style="display:none"></div>
+        <div id="forgotPwdSuccess" class="mf-success" style="display:none">
+          <div class="ms-check">✓</div>
+          <p class="ms-title">邮件已发送</p>
+          <p class="ms-desc" id="forgotPwdMsg">如果该学号已注册，重置链接已发送到你的邮箱，请查收。</p>
+          <button type="button" class="mf-btn ms-btn" onclick="closeForgotPwdModal()">知道了</button>
         </div>
       </div>
-      <div class="mf-group">
-        <label for="resetConfirmPwd">确认新密码</label>
-        <div class="mf-pwd-wrap">
-          <input type="password" id="resetConfirmPwd" class="mf-input mf-pwd-input" required minlength="8" placeholder="再次输入新密码">
-          <button type="button" class="mf-pwd-toggle" onclick="togglePwdVisibility('resetConfirmPwd',this)" aria-label="显示密码" aria-pressed="false">
-            <svg class="pwd-icon pwd-icon--eye" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M2.25 12s3.75-5.25 9.75-5.25S21.75 12 21.75 12 18 17.25 12 17.25 2.25 12 2.25 12Z"></path>
-              <circle cx="12" cy="12" r="2.35"></circle>
-            </svg>
-            <svg class="pwd-icon pwd-icon--off" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M3 3l18 18"></path>
-              <path d="M10.55 6.9A11.8 11.8 0 0 1 12 6.75c6 0 9.75 5.25 9.75 5.25a18.2 18.2 0 0 1-3.1 3.35M6.55 6.55C3.8 8.25 2.25 12 2.25 12S6 17.25 12 17.25c.75 0 1.45-.08 2.1-.22"></path>
-            </svg>
-          </button>
+    </div>
+    <div class="wall-foot-actions">
+      <button type="button" class="wall-guest-home" onclick="closeAuthModalAndGoHome()">← 返回游客首页</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Reset Password Modal (Wall) ═══ -->
+<div class="modal-overlay modal-overlay--wall" id="resetPwdModal" role="dialog" aria-modal="true" aria-labelledby="resetPwdModalTitle" style="display:none">
+  <div class="wall-shell">
+    <div class="wall-grid">
+      <section class="wall-copy" aria-label="重置密码说明">
+        <p class="wall-eyebrow">BNU SPARKS · 账号安全</p>
+        <h1 class="wall-title">重置密码</h1>
+        <p class="wall-subtitle">请设置至少 8 位的新登录密码，重置完成后即可使用新密码进入木铎星火。</p>
+      </section>
+      <div class="modal-card wall-card">
+        <button type="button" class="modal-close" aria-label="关闭重置密码窗口" onclick="closeResetPwdModal()">✕</button>
+        <h2 class="modal-title" id="resetPwdModalTitle">重置密码</h2>
+        <form id="resetPwdForm" onsubmit="return handleResetPassword(event)">
+          <div class="mf-group">
+            <label for="resetNewPwd">新密码</label>
+            <div class="mf-pwd-wrap">
+              <input type="password" id="resetNewPwd" class="mf-input mf-pwd-input" required minlength="8" placeholder="至少 8 位">
+              <button type="button" class="mf-pwd-toggle" onclick="togglePwdVisibility('resetNewPwd',this)" aria-label="显示密码" aria-pressed="false">
+                <svg class="pwd-icon pwd-icon--eye" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M2.25 12s3.75-5.25 9.75-5.25S21.75 12 21.75 12 18 17.25 12 17.25 2.25 12 2.25 12Z"></path>
+                  <circle cx="12" cy="12" r="2.35"></circle>
+                </svg>
+                <svg class="pwd-icon pwd-icon--off" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M3 3l18 18"></path>
+                  <path d="M10.55 6.9A11.8 11.8 0 0 1 12 6.75c6 0 9.75 5.25 9.75 5.25a18.2 18.2 0 0 1-3.1 3.35M6.55 6.55C3.8 8.25 2.25 12 2.25 12S6 17.25 12 17.25c.75 0 1.45-.08 2.1-.22"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="mf-group">
+            <label for="resetConfirmPwd">确认新密码</label>
+            <div class="mf-pwd-wrap">
+              <input type="password" id="resetConfirmPwd" class="mf-input mf-pwd-input" required minlength="8" placeholder="再次输入新密码">
+              <button type="button" class="mf-pwd-toggle" onclick="togglePwdVisibility('resetConfirmPwd',this)" aria-label="显示密码" aria-pressed="false">
+                <svg class="pwd-icon pwd-icon--eye" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M2.25 12s3.75-5.25 9.75-5.25S21.75 12 21.75 12 18 17.25 12 17.25 2.25 12 2.25 12Z"></path>
+                  <circle cx="12" cy="12" r="2.35"></circle>
+                </svg>
+                <svg class="pwd-icon pwd-icon--off" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M3 3l18 18"></path>
+                  <path d="M10.55 6.9A11.8 11.8 0 0 1 12 6.75c6 0 9.75 5.25 9.75 5.25a18.2 18.2 0 0 1-3.1 3.35M6.55 6.55C3.8 8.25 2.25 12 2.25 12S6 17.25 12 17.25c.75 0 1.45-.08 2.1-.22"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <button type="submit" class="mf-btn">重置密码</button>
+          <p class="mf-switch"><a href="#" onclick="closeResetPwdModal();showLoginModal();return false">返回登录</a></p>
+        </form>
+        <div id="resetPwdError" class="mf-error" role="alert" aria-live="assertive" style="display:none"></div>
+        <div id="resetPwdSuccess" class="mf-success" style="display:none">
+          <div class="ms-check">✓</div>
+          <p class="ms-title">密码已重置</p>
+          <p class="ms-desc">你的密码已重置成功，请使用新密码登录。</p>
+          <button type="button" class="mf-btn ms-btn" onclick="closeResetPwdModal();showLoginModal()">去登录</button>
         </div>
       </div>
-      <button type="submit" class="mf-btn">重置密码</button>
-      <p class="mf-switch"><a href="#" onclick="closeResetPwdModal();showLoginModal();return false">返回登录</a></p>
-    </form>
-    <div id="resetPwdError" class="mf-error" role="alert" aria-live="assertive" style="display:none"></div>
-    <div id="resetPwdSuccess" class="mf-success" style="display:none">
-      <div class="ms-check">✓</div>
-      <p class="ms-title">密码已重置</p>
-      <p class="ms-desc">你的密码已重置成功，请使用新密码登录。</p>
-      <button type="button" class="mf-btn ms-btn" onclick="closeResetPwdModal();showLoginModal()">去登录</button>
+    </div>
+    <div class="wall-foot-actions">
+      <button type="button" class="wall-guest-home" onclick="closeAuthModalAndGoHome()">← 返回游客首页</button>
     </div>
   </div>
 </div>
@@ -1698,21 +1797,21 @@
 </div>
 
 <!-- ═══ Scripts ═══ -->
-<script src="/static/js/utils.js?v=420" defer></script>
+<script src="/static/js/utils.js?v=434" defer></script>
 <script src="/static/js/monitoring-events.js?v=388" defer></script>
 <script src="/static/js/appearance.js?v=15" defer></script>
-<script src="/static/js/auth.js?v=389" defer></script>
-<script src="/static/js/profile.js?v=397" defer></script>
-<script src="/static/js/notifications.js?v=385" defer></script>
-<script src="/static/js/admin-core.js?v=408" defer></script>
-<script src="/static/js/views.js?v=401" defer></script>
+<script src="/static/js/auth.js?v=433" defer></script>
+<script src="/static/js/profile.js?v=436" defer></script>
+<script src="/static/js/notifications.js?v=426" defer></script>
+<script src="/static/js/admin-core.js?v=429" defer></script>
+<script src="/static/js/views.js?v=440" defer></script>
 <script src="/static/js/tutorial-entry.js?v=355" defer></script>
-<script src="/static/js/explorer-core.js?v=401" defer></script>
-<script src="/static/js/explorer-file.js?v=414" defer></script>
+<script src="/static/js/explorer-core.js?v=440" defer></script>
+<script src="/static/js/explorer-file.js?v=436" defer></script>
 <script src="/static/js/explorer-preview.js?v=414" defer></script>
-<script src="/static/js/home.js?v=332" defer></script>
-<script src="/static/js/feature-loader.js?v=417" defer></script>
-<script src="/static/js/app.js?v=414" defer></script>
+<script src="/static/js/home.js?v=438" defer></script>
+<script src="/static/js/feature-loader.js?v=444" defer></script>
+<script src="/static/js/app.js?v=433" defer></script>
 
 </body>
 </html>

@@ -46,8 +46,18 @@ function _qaComposeIsUser() {
   return !!currentUser && !_qaComposeCanManage();
 }
 
+function _normalizeQaComposeMode(mode) {
+  var m = mode || {};
+  return {
+    type: m.type === 'answer' ? 'answer' : 'question',
+    action: m.action === 'edit' ? 'edit' : 'create',
+    qid: m.qid,
+    aid: m.aid,
+  };
+}
+
 function showQaCompose(mode) {
-  _qaComposeMode = mode || { type: 'question', action: 'create' };
+  _qaComposeMode = _normalizeQaComposeMode(mode);
   if (typeof pushViewState === 'function') pushViewState('qaCompose', _qaComposeMode);
   switchView('qaCompose');
   updateSidebar('qa');
@@ -66,7 +76,7 @@ function renderQaCompose() {
 function _renderQaComposeInto(container) {
   container.innerHTML = '<div class="empty-state compact" style="padding:40px">加载中...</div>';
 
-  var mode = _qaComposeMode || {};
+  var mode = _qaComposeMode = _normalizeQaComposeMode(_qaComposeMode);
   _qaComposeTagL1 = '';
   _qaComposeTagL2 = '';
   _qaComposeEditable = null;
@@ -119,31 +129,36 @@ function _renderQaComposeForm(container, tags, data) {
   }
   if (!isQuestion && isEdit && data) pin = !!data.is_pinned;
 
-  var html = '<div class="qa-compose-page">';
+  var html = '<div class="qa-compose-page' + (isQuestion ? ' qa-compose-question' : '') + '">';
 
   if (isQuestion) {
     html += '<div class="qa-compose-card">' +
       '<div class="mf-group">' +
-        '<label>标题 <span class="qc-hint">一句话概括问题，最长 100 字</span></label>' +
+        '<label for="qcTitle">标题 <span class="qc-hint">一句话概括问题，最长 100 字</span></label>' +
         '<input type="text" id="qcTitle" class="mf-input" maxlength="100" placeholder="例如：新生报到需要准备哪些材料？" value="' + esc(title) + '">' +
-      '</div>' +
-      '<div class="qc-tag-section">' +
-        '<div class="qc-tag-block">' +
-          '<div class="qc-tag-label">一级标签 <span class="qc-hint">所属学院，或选「通用」</span></div>' +
-          '<div class="qa-compose-l1" id="qcTagL1Row"></div>' +
-        '</div>' +
-        '<div class="qc-tag-block">' +
-          '<div class="qc-tag-label">二级标签 <span class="qc-hint">点击后显示括号内解释</span></div>' +
-          '<div class="qa-compose-l2" id="qcTagL2Row"></div>' +
-        '</div>' +
-        '<div class="qc-tag-summary" id="qcTagSummary"></div>' +
       '</div>' +
       '<div class="mf-group">' +
         '<label>正文 <span class="qc-hint">富文本，最长 1000 字</span></label>' +
         '<div id="qcEditor"></div>' +
       '</div>' +
       (_qaComposeIsUser() ? '' : '<label class="qe-pin-row"><input type="checkbox" id="qcPin" ' + (pin ? 'checked' : '') + '> 置顶此问题（全局最多 5 篇）</label>') +
-    '</div>';
+    '</div>' +
+    '<aside class="qa-compose-aside" aria-label="分类与发布">' +
+      '<section class="qa-compose-card qc-settings"><h2>分类设置</h2>' +
+      '<div class="qc-tag-section">' +
+        '<div class="qc-tag-block">' +
+          '<div class="qc-tag-label">一级标签 <span class="qc-hint">所属学院，或选「通用」</span></div>' +
+          '<div class="qa-compose-l1" id="qcTagL1Row"></div>' +
+        '</div>' +
+        '<div class="qc-tag-block">' +
+          '<div class="qc-tag-label">二级标签 <span class="qc-hint">选择后查看说明</span></div>' +
+          '<div class="qa-compose-l2" id="qcTagL2Row"></div>' +
+        '</div>' +
+        '<div class="qc-tag-summary" id="qcTagSummary"></div>' +
+      '</div>' +
+      '</section>' +
+      '<section class="qa-compose-card qc-publish"><h2>发布与自检</h2>' +
+      '<p>请确认标题清晰、分类准确，正文不含个人敏感信息。</p>';
   } else {
     var contextLabel = isEdit ? '正在编辑回答' : '回答此问题';
     var qTitle = '';
@@ -174,12 +189,14 @@ function _renderQaComposeForm(container, tags, data) {
       '<div id="qcDraftStatus" class="qc-draft-status" aria-live="polite"></div>' +
       '<button class="admin-btn admin-btn-secondary" onclick="qaComposeBack()">取消</button>' +
       '<button class="qa-gate-btn qc-submit" onclick="submitQaCompose(this)">' + _qaComposeSubmitLabel(mode) + '</button>' +
-    '</div></div>';
+    '</div>' + (isQuestion ? '</section></aside>' : '') + '</div>';
 
   container.innerHTML = html;
 
   var titleEl = document.getElementById('qaComposeTitle');
   if (titleEl) titleEl.textContent = _qaComposeTitle(mode);
+  var pageTitle = document.getElementById('qaComposePageTitle');
+  if (pageTitle) pageTitle.textContent = _qaComposeTitle(mode);
 
   _renderQaTagPickers();
 
@@ -226,7 +243,7 @@ function _qaComposeTitle(mode) {
 // ═══════════════════════════════════════════════════════════════
 
 function _qaDraftKey() {
-  var mode = _qaComposeMode || {};
+  var mode = _qaComposeMode = _normalizeQaComposeMode(_qaComposeMode);
   var uid = (currentUser && currentUser.id) ||
     (function() { try { return sessionStorage.getItem('bnusparks_user_id') || 'anon'; } catch (e) { return 'anon'; } })();
   var type = mode.type === 'answer' ? 'answer' : 'question';
@@ -320,20 +337,28 @@ function _renderQaTagPickers() {
   var summary = document.getElementById('qcTagSummary');
   if (!l1Row || !l2Row || !tags) return;
 
-  var l1Html = '';
-  (tags.l1 || []).forEach(function(t) {
-    l1Html += '<button type="button" class="qa-l1-chip' + (String(_qaComposeTagL1) === String(t.id) ? ' on' : '') + '" onclick="qaComposePickL1(' + t.id + ')">' + esc(t.name) + '</button>';
+  var l1Tags = tags.l1 || [];
+  var general = l1Tags.find(function(t) { return t.name === '通用'; });
+  var l1Html = general ? '<button type="button" class="qa-l1-chip' + (String(_qaComposeTagL1) === String(general.id) ? ' on' : '') + '" aria-pressed="' + (String(_qaComposeTagL1) === String(general.id)) + '" onclick="qaComposePickL1(' + Number(general.id) + ')">通用</button>' : '';
+  l1Html += '<select id="qcTagL1Select" class="qa-l1-select" aria-label="选择所属学院" onchange="qaComposePickL1(this.value)">' +
+    '<option value="">选择所属学院</option>';
+  l1Tags.forEach(function(t) {
+    if (general && String(t.id) === String(general.id)) return;
+    l1Html += '<option value="' + esc(String(t.id)) + '"' + (String(_qaComposeTagL1) === String(t.id) ? ' selected' : '') + '>' + esc(t.name) + '</option>';
   });
+  l1Html += '</select>';
   l1Row.innerHTML = l1Html;
 
   var l2Html = '';
+  var selectedDescription = '';
   (tags.l2 || []).forEach(function(t) {
     var on = String(_qaComposeTagL2) === String(t.id);
-    l2Html += '<button type="button" class="qa-theme-card' + (on ? ' on' : '') + '" onclick="qaComposePickL2(' + t.id + ')">' +
+    if (on) selectedDescription = t.description || '';
+    l2Html += '<button type="button" class="qa-theme-card' + (on ? ' on' : '') + '" aria-pressed="' + on + '"' + (on && t.description ? ' aria-describedby="qcTagL2Description"' : '') + ' onclick="qaComposePickL2(' + t.id + ')">' +
       '<span class="qa-theme-name">' + esc(t.name) + '</span>' +
-      (on ? '<span class="qa-theme-desc">' + esc(t.description || '') + '</span>' : '') +
     '</button>';
   });
+  if (selectedDescription) l2Html += '<div class="qa-theme-desc" id="qcTagL2Description">' + esc(selectedDescription) + '</div>';
   l2Row.innerHTML = l2Html;
 
   if (summary) {
@@ -348,8 +373,21 @@ function _renderQaTagPickers() {
   }
 }
 
-function qaComposePickL1(id) { _qaComposeTagL1 = String(id); _qaRenderQaTagPickersWithDraft(); }
-function qaComposePickL2(id) { _qaComposeTagL2 = String(id); _qaRenderQaTagPickersWithDraft(); }
+function qaComposePickL1(id) {
+  var active = document.activeElement;
+  var focusTarget = active && active.id === 'qcTagL1Select' ? '#qcTagL1Select' :
+    (active && active.matches('#qcTagL1Row button') ? '#qcTagL1Row button' : '');
+  _qaComposeTagL1 = String(id);
+  _qaRenderQaTagPickersWithDraft();
+  if (focusTarget) document.querySelector(focusTarget).focus();
+}
+function qaComposePickL2(id) {
+  var row = document.getElementById('qcTagL2Row');
+  var focusedIndex = row ? Array.prototype.indexOf.call(row.querySelectorAll('button'), document.activeElement) : -1;
+  _qaComposeTagL2 = String(id);
+  _qaRenderQaTagPickersWithDraft();
+  if (focusedIndex >= 0) row.querySelectorAll('button')[focusedIndex].focus();
+}
 
 function qaComposeBack() {
   // F06：有未保存改动时明确「保存草稿并返回」或「放弃」；不丢内容也不静默丢弃
@@ -367,7 +405,7 @@ function qaComposeBack() {
 }
 
 function submitQaCompose(btn) {
-  var mode = _qaComposeMode || {};
+  var mode = _qaComposeMode = _normalizeQaComposeMode(_qaComposeMode);
   var isQuestion = mode.type === 'question';
   var isEdit = mode.action === 'edit';
   var isUser = _qaComposeIsUser();
