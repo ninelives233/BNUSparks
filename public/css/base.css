@@ -4904,6 +4904,7 @@ body[data-home-audience="guest"] #homeView > #guestHomeLayout { display:block !i
 body:not([data-home-audience="guest"]) #guestHomeLayout { display:none !important; }
 #guestHomeLayout, #compactHomeLayout { color:var(--ink); }
 #guestHomeLayout .container, #compactHomeLayout .home-eight { max-width:var(--content-width); }
+#compactHomeLayout .home-eight { padding-top: 20px; padding-bottom: 36px; }
 #guestHomeLayout .home-grid, #compactHomeLayout .home-user-grid { display:grid; grid-template-columns:minmax(0,1fr) clamp(280px,24%,340px); gap:24px; align-items:start; }
 #homeView .home-rail-slot, #homeView .home-main { min-width:0; }
 #homeView .home-rail { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; margin:0; padding:0; background:none; border:0; }
@@ -4932,11 +4933,12 @@ body:not([data-home-audience="guest"]) #guestHomeLayout { display:none !importan
 #homeView .home-rail .h8-shortcuts nav { grid-template-columns:1fr; }
 #homeView .home-rail .h8-shortcuts nav a { min-height:44px; padding:0 4px; border-left:0; border-bottom:1px solid var(--line); }
 #homeView .home-rail .h8-shortcuts nav a:last-child { border-bottom:0; }
-#compactHomeLayout .h8-heading { flex-wrap:wrap; align-items:center; border-bottom:0; padding-bottom:20px; }
+#compactHomeLayout .h8-heading { flex-wrap:wrap; align-items:center; border-bottom:0; padding-bottom:0; margin-bottom:12px; }
 #compactHomeLayout .h8-heading-tools { min-width:0; flex-wrap:wrap; }
 #compactHomeLayout .home-summary { min-width:0; max-width:100%; display:flex; flex-wrap:wrap; gap:6px 14px; line-height:1.5; white-space:normal; overflow:visible; }
 #compactHomeLayout .home-summary > * { white-space:normal; }
-#compactHomeLayout .home-shelf { margin:0 0 28px; }
+#compactHomeLayout .home-shelf { margin:0 0 22px; }
+#compactHomeLayout .home-shelf > .h8-section-head { margin-bottom:4px; }
 #compactHomeLayout .course-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
 #compactHomeLayout .home-course { display:flex; flex-direction:column; align-items:flex-start; gap:7px; min-width:0; min-height:124px; padding:16px; border:1px solid var(--line); border-radius:var(--radius-md); text-align:left; background:var(--sheet); color:var(--ink); cursor:pointer; overflow-wrap:anywhere; }
 #compactHomeLayout .home-course.ochre { background:color-mix(in oklab,var(--sheet) 82%,var(--ochre)); }
