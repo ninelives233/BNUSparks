@@ -24,6 +24,7 @@ class HomeRedesignBrowserTest(StaticLiveServerTestCase):
         create_category(self.course.name, parent=college_node, course=self.course)
         create_material(self.course, self.user, review_status='approved')
         UserTimetable.objects.create(user=self.user, data={'courses': [{'code': self.course.code, 'name': self.course.name}]})
+        self.no_tt_user = create_user('no_timetable_user')
         self.pw = sync_playwright().start()
         self.addCleanup(self.pw.stop)
         self.browser = getattr(self.pw, os.environ.get('BNU_BROWSER_ENGINE', 'chromium')).launch()
@@ -148,3 +149,20 @@ class HomeRedesignBrowserTest(StaticLiveServerTestCase):
         self.assertNotEqual(counter.inner_text(), before)
         self.assertEqual(page.evaluate("bnuFileMarkHtml('report.DOCX').includes('data-type=\"DOC\"')"), True)
         self.assertEqual(page.evaluate("bnuFileMarkHtml('x\" onmouseover=\"x').includes('onmouseover')"), False)
+
+    def test_missing_timetable_non_personalized_defaults_to_recent_uploads(self):
+        token = _make_jwt(self.no_tt_user.id)
+        page = self.page
+        page.set_viewport_size({'width': 1280, 'height': 840})
+        page.add_init_script('sessionStorage.setItem("token", ' + repr(token) + ');')
+        page.goto(self.live_server_url + '/')
+        page.wait_for_function('window._bnusparksReady === true && currentUser')
+        page.wait_for_selector('#compactRecentList .home-material')
+        self.assertEqual(page.locator('#compactFeedTab-recent').get_attribute('aria-selected'), 'true')
+        self.assertEqual(page.locator('#compactFeedTab-recommend').get_attribute('aria-selected'), 'false')
+        self.assertTrue(page.locator('#compactRecentList').is_visible())
+        self.assertFalse(page.locator('#compactRecommendations').is_visible())
+        self.assertEqual(page.locator('#compactFeedMore').get_attribute('href'), '/recent')
+        page.click('#compactFeedTab-recommend')
+        self.assertEqual(page.locator('#compactFeedTab-recommend').get_attribute('aria-selected'), 'true')
+        self.assertTrue(page.locator('#compactRecommendations').is_visible())
