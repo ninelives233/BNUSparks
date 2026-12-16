@@ -767,6 +767,7 @@
   var _accelLastOkAt = 0;
   var _accelQuickProbePromise = null;
   var _accelPermissionBlocked = false;
+  var _accelPermissionOverlay = null;
   var _ACCEL_OK_CACHE_TTL = 2 * 60 * 1000;
   var _ACCEL_FAILURE_CACHE_TTL = 60 * 1000;
   var _ACCEL_FRESH_MS = 15 * 1000;
@@ -961,6 +962,163 @@
     try { sessionStorage.removeItem('bnusparks_accel_ok'); } catch (e) {}
   }
 
+  // 只有桌面版 Edge / Chrome / Firefox 提供可操作的本地网络权限入口；
+  // Safari、移动端和其他 Chromium 品牌按“连不上内网”处理，不弹提醒。
+  function _accelPermissionPromptKind() {
+    var ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+    if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return '';
+    if (/Edg[A-Z]?\//.test(ua)) return 'edge';
+    if (/Firefox\//.test(ua)) return 'firefox';
+    if (/Chrome\//.test(ua)) {
+      if (/OPR\//.test(ua) || /Vivaldi\//.test(ua) ||
+          /360SE|360EE|QIHU|QQBrowser|Maxthon|UCBrowser|SamsungBrowser/i.test(ua) ||
+          (typeof navigator !== 'undefined' && navigator.brave &&
+           typeof navigator.brave.isBrave === 'function')) {
+        return '';
+      }
+      return 'chrome';
+    }
+    return '';
+  }
+
+  // ── 校园加速：本地网络权限提示 ──
+  // 仅桌面版 Edge / Chrome / Firefox 弹出；Safari、移动端和其他浏览器按“连不上内网”处理。
+  // 不写“不再提示”，每次阻塞都提醒。
+  function _accelPermissionGuide() {
+    var kind = _accelPermissionPromptKind();
+    if (!kind) return null;
+    var origin = 'https://bnusparks.cn';
+    try {
+      if (typeof location !== 'undefined' && location.origin && location.origin !== 'null') {
+        origin = location.origin;
+      }
+    } catch (e) {}
+    var encodedOrigin = encodeURIComponent(origin);
+    if (kind === 'edge') {
+      return {
+        name: 'Microsoft Edge',
+        url: 'edge://settings/privacy/sitePermissions/allSites/siteDetails?site=' + encodedOrigin,
+        steps: [
+          '复制下面的设置地址，粘贴到地址栏打开（已包含当前站点 ' + origin + '）。',
+          '划到页面最下方，找到“本地网络”，改为“允许”。',
+          '回到本站，重新点击下载即可使用校园加速。',
+        ],
+        note: '如果页面没有“本地网络”选项，请先升级 Edge 到最新版本。',
+      };
+    }
+    if (kind === 'firefox') {
+      return {
+        name: 'Firefox',
+        url: 'about:preferences#permissionsData',
+        steps: [
+          '复制下面的设置地址，粘贴到地址栏打开；或进入 设置 → 隐私与安全 → 权限。',
+          '找到“本地网络设备”，在网站列表中找到 ' + origin + '，改为“允许”。',
+          '如果列表中没有该网站，先回到本站点击一次下载，再重新打开设置页。',
+        ],
+        note: 'Firefox 153 及以上版本才提供本地网络设备权限。',
+      };
+    }
+    return {
+      name: 'Google Chrome',
+      url: 'chrome://settings/content/siteDetails?site=' + encodedOrigin,
+      steps: [
+        '复制下面的设置地址，粘贴到地址栏打开（已包含当前站点 ' + origin + '）。',
+        '划到页面最下方，找到“本地网络”，改为“允许”。',
+        '回到本站，重新点击下载即可使用校园加速。',
+      ],
+      note: '如果页面显示为“本地网络访问”或“访问设备上的应用”，那是同一项权限。',
+    };
+  }
+
+  function showAccelPermissionModal() {
+    if (_accelPermissionOverlay && _accelPermissionOverlay.isConnected) return;
+    var guide = _accelPermissionGuide();
+    if (!guide) return;
+    var steps = guide.steps.map(function(text) {
+      return '<li>' + escapeHtml(text) + '</li>';
+    }).join('');
+    var displayUrl = guide.url ? escapeHtml(guide.url).replace(/\//g, '/<wbr>') : '';
+    var urlBox = guide.url
+      ? '<div class="accel-permission-url">' +
+          '<code>' + displayUrl + '</code>' +
+          '<button type="button" class="accel-permission-copy" data-url="' +
+            escapeHtml(guide.url) + '" onclick="copyAccelSettingsUrl(this)">复制</button>' +
+        '</div>'
+      : '';
+    var overlay = document.createElement('div');
+    overlay.className = 'modal-overlay accel-permission-overlay';
+    overlay.innerHTML =
+      '<div class="modal-card accel-permission-card">' +
+        '<button type="button" class="modal-close" aria-label="关闭" onclick="closeAccelPermissionModal()">✕</button>' +
+        '<h3 class="modal-title" id="accelPermissionTitle">开启校园加速，下载更快</h3>' +
+        '<p class="accel-permission-lead">检测到浏览器已禁止本站访问本地网络，本次只能从公网下载。允许后，校内下载会走校园局域网，速度更快，也不占用公网带宽。</p>' +
+        '<div class="accel-permission-guide">' +
+          '<h4>在 ' + escapeHtml(guide.name) + ' 中开启</h4>' +
+          '<ol>' + steps + '</ol>' +
+          urlBox +
+        '</div>' +
+        (guide.note ? '<p class="accel-permission-note">' + escapeHtml(guide.note) + '</p>' : '') +
+        '<div class="accel-permission-actions">' +
+          '<button type="button" class="accel-permission-skip" onclick="closeAccelPermissionModal()">跳过</button>' +
+        '</div>' +
+      '</div>';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'accelPermissionTitle');
+    overlay.addEventListener('click', function(event) {
+      if (event.target === overlay) closeAccelPermissionModal();
+    });
+    document.body.appendChild(overlay);
+    _accelPermissionOverlay = overlay;
+    lockScroll();
+    _pushModalHistory(overlay);
+  }
+
+  function closeAccelPermissionModal() {
+    var overlay = _accelPermissionOverlay;
+    if (!overlay || !overlay.isConnected) return;
+    _accelPermissionOverlay = null;
+    overlay.remove();
+    unlockScroll();
+    _popModalHistory(overlay);
+  }
+
+  function copyAccelSettingsUrl(btn) {
+    var url = btn && btn.getAttribute('data-url');
+    if (!url) return;
+    var done = function() {
+      var label = btn.textContent;
+      btn.textContent = '已复制';
+      btn.disabled = true;
+      setTimeout(function() {
+        btn.textContent = label;
+        btn.disabled = false;
+      }, 1600);
+    };
+    var fallback = function() {
+      try {
+        var area = document.createElement('textarea');
+        area.value = url;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand('copy');
+        document.body.removeChild(area);
+        done();
+      } catch (e) {
+        btn.textContent = '请手动复制';
+        setTimeout(function() { btn.textContent = '复制'; }, 1600);
+      }
+    };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(url).then(done, fallback);
+    } else {
+      fallback();
+    }
+  }
+
   window.BnuAccelerator = {
     init: initAccelerator,
     refresh: function() { return probeAccelerator(true); },
@@ -1056,10 +1214,13 @@
         var healthPromise = _ensureAcceleratorFresh();
         var ticket = await ticketPromise;
         var accelOk = await healthPromise;
+        var permissionBlocked = !!_accelPermissionBlocked;
         if (ticket && ticket.url && accelOk) {
           _triggerDownloadUrl(ticket.url, fileName);
           return;
         }
+        // 浏览器明确拒绝本地网络时，本次仍下载公网副本，同时提示如何开启加速。
+        if (permissionBlocked) showAccelPermissionModal();
         if (ticket && ticket.public_url) {
           _triggerDownloadUrl(ticket.public_url, fileName);
           return;
