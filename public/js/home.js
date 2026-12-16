@@ -1152,6 +1152,7 @@
       renderCompactDesktopLists(stats.value, stats.error, { animate: animateResponse });
       renderGuestMaterials(stats.error);
       renderCompactAnnouncement(announcements);
+      if (!announcements.error && typeof maybeOfferAnnouncementPopup === 'function') maybeOfferAnnouncementPopup(announcements.value && announcements.value.popup);
       renderCompactCampus(campus, { animate: animateResponse });
       renderCompactDiscovery(_compactData.discoveryKind || 'recent', stats.error, animateResponse);
       var note = document.getElementById('compactDataNote');

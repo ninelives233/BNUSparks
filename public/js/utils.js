@@ -383,7 +383,7 @@
     if (!dialog || !dialog.isConnected || getComputedStyle(dialog).display === 'none') return;
     if (event.key === 'Escape') {
       // .tutorial-close,.plaza-close：教程浮窗复用同一套 Escape 关闭链（v324）
-      var close = dialog.querySelector('.modal-close,.rd-close,.search-overlay-close,.campus-manager-close,.course-switch-close,.campus-more-close,.notif-drawer-close,.tutorial-close,.plaza-close,.mf-sheet-close');
+      var close = dialog.querySelector('.modal-close,.rd-close,.search-overlay-close,.campus-manager-close,.course-switch-close,.campus-more-close,.notif-drawer-close,.tutorial-close,.plaza-close,.mf-sheet-close,.announcement-popup-close');
       if (close) { event.preventDefault(); close.click(); }
       return;
     }

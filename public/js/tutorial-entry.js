@@ -565,7 +565,7 @@
     '#loginModal', '#registerModal', '#forgotPwdModal', '#resetPwdModal', '#uploadModal',
     '#navDrawer', '#notifDrawer',
     '.search-overlay', '.file-info-overlay', '.preview-overlay', '.admin-reject-overlay',
-    '.announcement-editor-overlay', '.course-switch-overlay', '.profile-edit-overlay',
+    '.announcement-editor-overlay', '.announcement-popup-overlay', '.course-switch-overlay', '.profile-edit-overlay',
     '.campus-manager-overlay', '.tt-overlay', '.tt-detail-overlay'
   ].join(',');
 

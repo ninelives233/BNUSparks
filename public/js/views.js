@@ -1085,86 +1085,143 @@
     loadAnnouncements(announcementId);
   }
 
+  var _announcementItems = [];
+  function announcementText(value) {
+    return String(value || '').split(/(https?:\/\/[^\s<>"'()（）【】《》「」『』，。；：！？、]+)/gi).map(function (part) {
+      if (!/^https?:\/\//i.test(part)) return esc(part);
+      var clean = part.replace(/[.,;:!?]+$/, '');
+      var tail = part.slice(clean.length);
+      if (!clean) return esc(part);
+      return '<a href="' + esc(clean) + '" target="_blank" rel="noopener noreferrer">' + esc(clean) + '</a>' + esc(tail);
+    }).join('');
+  }
+  function announcementLink(url, label, cls) {
+    return /^https?:\/\//i.test(url || '') ? '<a class="' + cls + '" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + label + ' ↗</a>' : '';
+  }
+
   async function loadAnnouncements(announcementId) {
     var list = document.getElementById('announcementsList');
     if (!list) return;
     list.innerHTML = '<div class="empty-state compact">加载中...</div>';
-
-    // 发布公告按钮权限
     var createBtn = document.getElementById('createAnnouncementBtn');
-    if (createBtn && currentUser && currentUser.role === 'super_admin') {
-      createBtn.style.display = '';
-    } else if (createBtn) {
-      createBtn.style.display = 'none';
-    }
-
+    if (createBtn) createBtn.style.display = currentUser && currentUser.role === 'super_admin' ? '' : 'none';
     try {
       var data = await api('/api/announcements/');
-      if (!data || !data.items || !data.items.length) {
-        list.innerHTML = '<div class="empty-state compact">暂无公告</div>';
-        return;
-      }
-      var html = '';
-      data.items.forEach(function(a) {
-        var avatarHtml = a.publisher_avatar
-          ? '<img src="' + esc(a.publisher_avatar) + '" class="ai-avatar" onclick="showUserPublic(' + a.publisher_id + ')" title="查看发布者主页">'
-          : '<span class="ai-avatar-placeholder" onclick="showUserPublic(' + a.publisher_id + ')" title="查看发布者主页">' + esc((a.publisher_name || '?').charAt(0).toUpperCase()) + '</span>';
-        var canDelete = currentUser && (currentUser.id === a.publisher_id || currentUser.role === 'super_admin');
-        var deleteBtn = canDelete ? '<button class="ai-delete" onclick="deleteAnnouncement(' + a.id + ')" title="删除公告">' + iconSvg('trash') + '</button>' : '';
-        html += '<div class="announcement-item" id="announcement-' + a.id + '">' +
-          '<div class="ai-header">' +
-            avatarHtml +
-            '<span class="ai-title">' + esc(a.title) + '</span>' +
-            deleteBtn +
-          '</div>' +
-          '<div class="ai-content">' + esc(a.content) + '</div>' +
-          '<div class="ai-time">' + a.created_at + '</div>' +
-        '</div>';
-      });
-      list.innerHTML = html;
+      _announcementItems = data.items || [];
+      if (!_announcementItems.length) { list.innerHTML = '<div class="empty-state compact">暂无公告</div>'; return; }
+      list.innerHTML = _announcementItems.map(function (a) {
+        var id = Number(a.id);
+        var avatar = a.publisher_avatar ? '<img src="' + esc(a.publisher_avatar) + '" class="ai-avatar" onclick="showUserPublic(' + Number(a.publisher_id) + ')" title="查看发布者主页" alt="">' : '<span class="ai-avatar-placeholder" onclick="showUserPublic(' + Number(a.publisher_id) + ')" title="查看发布者主页">' + esc((a.publisher_name || '?').charAt(0).toUpperCase()) + '</span>';
+        var admin = currentUser && currentUser.role === 'super_admin';
+        var controls = admin ? '<button class="ai-control" onclick="toggleAnnouncementPopup(' + id + ')">' + (a.is_popup ? '关闭弹窗' : '设为弹窗') + '</button><button class="ai-control" onclick="editAnnouncement(' + id + ')">编辑</button>' : '';
+        if (admin || (currentUser && currentUser.id === a.publisher_id)) controls += '<button class="ai-delete" onclick="deleteAnnouncement(' + id + ')" title="删除公告">' + iconSvg('trash') + '</button>';
+        return '<div class="announcement-item" id="announcement-' + id + '"><div class="ai-header">' + avatar + '<span class="ai-title">' + esc(a.title) + '</span>' + (a.is_popup ? '<span class="ai-badge">首页弹窗中</span>' : '') + controls + '</div><div class="ai-content">' + announcementText(a.content) + '</div>' + announcementLink(a.external_url, '打开关联链接', 'ai-link') + '<div class="ai-time">' + esc(a.created_at) + '</div></div>';
+      }).join('');
       if (announcementId) {
-        var target = document.getElementById('announcement-' + announcementId);
+        var target = document.getElementById('announcement-' + Number(announcementId));
         if (target) requestAnimationFrame(function () { target.scrollIntoView({ block: 'center' }); });
       }
-    } catch(e) {
-      list.innerHTML = '<div class="empty-state compact">加载失败</div>';
-    }
+    } catch (e) { list.innerHTML = '<div class="empty-state compact">加载失败</div>'; }
   }
 
-  function showAnnouncementEditor() {
+  function editAnnouncement(id) {
+    var item = _announcementItems.find(function (a) { return a.id === id; });
+    if (item) showAnnouncementEditor(item);
+  }
+  async function toggleAnnouncementPopup(id) {
+    var item = _announcementItems.find(function (a) { return a.id === id; });
+    if (!item) return;
+    try { await api('/api/announcements/' + id + '/', { method: 'PATCH', body: { is_popup: !item.is_popup } }); loadAnnouncements(); }
+    catch (err) { alert('更新失败：' + err.message); }
+  }
+  function showAnnouncementEditor(existing) {
+    existing = existing || {};
     var overlay = document.createElement('div');
     overlay.className = 'announcement-editor-overlay';
-    overlay.innerHTML =
-      '<div class="announcement-editor-dialog">' +
-        '<h3>发布公告</h3>' +
-        '<div class="ae-error" id="aeError" style="display:none"></div>' +
-        '<input type="text" id="aeTitle" placeholder="公告标题" maxlength="200">' +
-        '<textarea id="aeContent" placeholder="公告内容..."></textarea>' +
-        '<div class="ae-actions">' +
-          '<button class="ae-publish" onclick="submitAnnouncement(this)">' + iconSvg('megaphone') + ' 发布</button>' +
-          '<button class="ae-cancel" onclick="_removeOverlay(this.closest(\'.announcement-editor-overlay\'))">取消</button>' +
-        '</div>' +
-      '</div>';
+    overlay.innerHTML = '<div class="announcement-editor-dialog" role="dialog" aria-modal="true" aria-label="' + (existing.id ? '编辑公告' : '发布公告') + '"><h3>' + (existing.id ? '编辑公告' : '发布公告') + '</h3><div class="ae-error" id="aeError" style="display:none"></div>' +
+      '<label>公告标题<input type="text" id="aeTitle" maxlength="200"></label><label>公告内容<textarea id="aeContent"></textarea></label>' +
+      '<label class="ae-checkbox"><input type="checkbox" id="aePopup">在首页以弹窗展示</label>' +
+      '<label>弹窗精简内容（选填）<textarea id="aeSummary"></textarea></label><label>弹窗主按钮<select id="aeAction"><option value="announcements">查看完整公告</option><option value="upload">立即上传资料</option></select></label>' +
+      '<label>关联外链（选填）<input type="url" id="aeUrl" maxlength="500"></label><div class="ae-actions"><button class="ae-publish">' + (existing.id ? '保存' : '发布') + '</button><button class="ae-cancel modal-close">取消</button></div></div>';
     document.body.appendChild(overlay);
-    lockScroll();
+    overlay.querySelector('#aeTitle').value = existing.title || '';
+    overlay.querySelector('#aeContent').value = existing.content || '';
+    overlay.querySelector('#aePopup').checked = !!existing.is_popup;
+    overlay.querySelector('#aeSummary').value = existing.popup_summary || '';
+    overlay.querySelector('#aeAction').value = existing.popup_action || 'announcements';
+    overlay.querySelector('#aeUrl').value = existing.external_url || '';
+    overlay.querySelector('.ae-publish').onclick = function () { submitAnnouncement(this, existing.id); };
+    overlay.querySelector('.ae-cancel').onclick = function () { _removeOverlay(overlay); };
+    lockScroll(); _pushModalHistory(overlay);
+  }
+  async function submitAnnouncement(btn, id) {
+    var overlay = btn.closest('.announcement-editor-overlay');
+    var body = { title: overlay.querySelector('#aeTitle').value.trim(), content: overlay.querySelector('#aeContent').value.trim(), is_popup: overlay.querySelector('#aePopup').checked, popup_summary: overlay.querySelector('#aeSummary').value.trim(), popup_action: overlay.querySelector('#aeAction').value, external_url: overlay.querySelector('#aeUrl').value.trim() };
+    var errEl = overlay.querySelector('#aeError');
+    if (!body.title || !body.content) { errEl.textContent = '请输入公告标题和内容'; errEl.style.display = 'block'; return; }
+    btn.disabled = true;
+    try { await api('/api/announcements/' + (id ? id + '/' : ''), { method: id ? 'PATCH' : 'POST', body: body }); _removeOverlay(overlay); loadAnnouncements(); }
+    catch (err) { errEl.textContent = err.message; errEl.style.display = 'block'; btn.disabled = false; }
   }
 
-  async function submitAnnouncement(btn) {
-    var title = document.getElementById('aeTitle').value.trim();
-    var content = document.getElementById('aeContent').value.trim();
-    var errEl = document.getElementById('aeError');
-    if (!title) { errEl.textContent = '请输入公告标题'; errEl.style.display = 'block'; return; }
-    if (!content) { errEl.textContent = '请输入公告内容'; errEl.style.display = 'block'; return; }
-    if (btn) btn.disabled = true;
-    try {
-      await api('/api/announcements/', { method: 'POST', body: { title: title, content: content } });
-      _removeOverlay(btn.closest('.announcement-editor-overlay'));
-      loadAnnouncements();
-    } catch (err) {
-      errEl.textContent = err.message;
-      errEl.style.display = 'block';
-      if (btn) btn.disabled = false;
+  var _pendingAnnouncementPopup = null;
+  var _announcementPopupTimer = null;
+  function announcementForegroundOpen() {
+    var nodes = document.querySelectorAll('#loginModal, #registerModal, #forgotPwdModal, #resetPwdModal, #uploadModal, #navDrawer, #notifDrawer, [class*="overlay"], [role="dialog"], .appearance-panel');
+    return Array.from(nodes).some(function (el) {
+      var style = getComputedStyle(el);
+      return style.display !== 'none' && style.visibility !== 'hidden' && el.getClientRects().length > 0;
+    });
+  }
+  function maybeOfferAnnouncementPopup(popup) {
+    if (!popup || !popup.id) { _pendingAnnouncementPopup = null; return; }
+    _pendingAnnouncementPopup = popup;
+    clearTimeout(_announcementPopupTimer);
+    function attempt() {
+      if (_pendingAnnouncementPopup !== popup) return;
+      var home = document.getElementById('homeView');
+      if (!home || !home.classList.contains('active')) { _pendingAnnouncementPopup = null; return; }
+      try { if (sessionStorage.getItem('bnusparks_popup_closed_' + popup.id) || localStorage.getItem('bnusparks_popup_muted_' + popup.id)) { _pendingAnnouncementPopup = null; return; } } catch (e) { /* storage may be disabled */ }
+      if (!window._bnusparksReady || (window.BnuTutorial && window.BnuTutorial.isOpen()) || announcementForegroundOpen()) {
+        _announcementPopupTimer = setTimeout(attempt, 500); return;
+      }
+      _pendingAnnouncementPopup = null;
+      var overlay = document.createElement('div');
+      overlay.className = 'announcement-popup-overlay';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('aria-labelledby', 'announcementPopupTitle');
+      overlay.innerHTML = '<section class="announcement-popup"><header class="announcement-popup-header"><span class="announcement-popup-pill">站内公告</span><time>' + esc(String(popup.created_at || '').slice(0, 10)) + '</time><button type="button" class="announcement-popup-close" aria-label="关闭公告">×</button></header><h2 id="announcementPopupTitle">' + esc(popup.title) + '</h2><div class="announcement-popup-body">' + announcementText(popup.popup_summary || popup.content) + '</div><footer class="announcement-popup-actions">' +
+        (popup.popup_action === 'upload' ? '<button type="button" class="ap-primary" data-action="upload">立即上传资料</button><button type="button" data-action="announcements">查看完整公告</button>' : '<button type="button" class="ap-primary" data-action="announcements">查看完整公告</button>') + announcementLink(popup.external_url, '查看关联推文', 'ap-link') + '<button type="button" class="ap-mute" data-action="mute">不再提醒</button></footer></section>';
+      document.body.appendChild(overlay);
+      lockScroll(); _pushModalHistory(overlay);
+      function close(navigate, muted, fromPopstate) {
+        if (!overlay.isConnected) return;
+        try { sessionStorage.setItem('bnusparks_popup_closed_' + popup.id, '1'); if (muted) localStorage.setItem('bnusparks_popup_muted_' + popup.id, '1'); } catch (e) { /* optional storage */ }
+        overlay.remove(); unlockScroll();
+        if (navigate && history.state && history.state._modal) {
+          history.replaceState({ _bnusparks: true, view: 'home', scrollY: 0 }, '', '/');
+          _replaceNextPush = true;
+        }
+        if (fromPopstate) { if (typeof deactivateDialog === 'function') deactivateDialog(overlay); }
+        else { _popModalHistory(overlay); }
+        if (navigate === 'announcements') showAnnouncements(popup.id);
+        if (navigate === 'upload') { if (!currentUser) _replaceNextPush = false; openCourseSearchUpload(); }
+      }
+      overlay._closeAnnouncementPopup = close;
+      overlay.querySelector('.announcement-popup-close').onclick = function () { close(); };
+      overlay.addEventListener('click', function (event) {
+        if (event.target === overlay) { close(); return; }
+        var button = event.target.closest('[data-action]');
+        if (!button) return;
+        var action = button.dataset.action;
+        close(action === 'mute' ? null : action, action === 'mute');
+      });
     }
+    attempt();
+  }
+  function checkAndOfferAnnouncementPopup() {
+    return api('/api/announcements/?popup_only=1').then(function (data) { maybeOfferAnnouncementPopup(data.popup); }).catch(function () {});
   }
 
   async function deleteAnnouncement(aid) {
@@ -1288,6 +1345,7 @@
       switchView('home');
     }
     updateSidebar('home');
+    if (!isCompactHome && currentUser) checkAndOfferAnnouncementPopup();
   }
 
   function showExplorerPath(path) {

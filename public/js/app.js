@@ -15,7 +15,7 @@ document.addEventListener('click', function(e) {
       + '.header-logo-area, .hl-burger, #navDrawer, .home-nav-card, .hc-more, #qaView, #plazaView, .plaza-overlay, .plaza-switch-bar, .explorer-plaza-link, #courseNavBar, #mobileBottomNav, #otherView, #notifDrawer, .appearance-panel, '
       + '.guest-tutorial, .guest-tabs button, [data-guest-course], #guestCatalogStack, .campus-more-overlay, #compactTopPanel, .guest-appearance-trigger, .compact-campus-link, .compact-campus-more, .compact-announcement-link, '
       + '.compact-recommend-more, .recommendations-page, .h8-carousel, .h8-carousel-ticks button, '
-      + '.tutorial-overlay, .tutorial-dialog')) return; // v324：教程浮窗内部交互（暂停/翻页/关闭）不触发登录；去试试的权限由动作路由处理
+      + '.tutorial-overlay, .tutorial-dialog, .announcement-popup-overlay')) return; // v324：教程浮窗内部交互（暂停/翻页/关闭）不触发登录；去试试的权限由动作路由处理
   e.preventDefault();
   e.stopPropagation();
   e.stopImmediatePropagation();
@@ -202,6 +202,11 @@ window.addEventListener('popstate', async function(e) {
   var plazaOverlay = document.querySelector('.plaza-overlay');
   if (plazaOverlay) {
     if (typeof closePlazaOverlay === 'function') closePlazaOverlay(true);
+    return;
+  }
+  var announcementPopup = document.querySelector('.announcement-popup-overlay');
+  if (announcementPopup) {
+    announcementPopup._closeAnnouncementPopup(null, false, true);
     return;
   }
   // 搜索覆层 / 驳回覆层 / 公告编辑器 / 移动端底部面板
