@@ -295,3 +295,47 @@ html[data-bnu-theme="dark"] .filter-dd-item.filter-dd-active {
   background: var(--primary-surface);
   color: var(--primary);
 }
+
+/* 公告弹窗与编辑控件沿用主题语义色。 */
+.announcement-editor-dialog select {
+  width: 100%; padding: 10px 14px; margin-bottom: 12px; box-sizing: border-box;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink);
+}
+.announcement-editor-dialog label { display: block; color: var(--ink-soft); font-size: .88rem; }
+.announcement-editor-dialog .ae-checkbox { display: flex; align-items: center; gap: 8px; margin: 6px 0 14px; }
+.announcement-editor-dialog .ae-checkbox input { width: auto; margin: 0; }
+.announcement-editor-dialog #aeSummary { min-height: 80px; }
+.ai-badge { color: var(--primary); background: var(--surface); border: 1px solid var(--border-light); border-radius: 999px; padding: 3px 9px; font-size: .75rem; white-space: nowrap; }
+.ai-control { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--ink-soft); padding: 5px 9px; cursor: pointer; }
+.ai-link, .ai-content a { color: var(--primary); overflow-wrap: anywhere; }
+.ai-link { display: inline-block; margin-top: 8px; font-size: 0.85rem; }
+.announcement-popup-overlay {
+  position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;
+  padding: 20px; background: oklch(0 0 0 / 0.45); backdrop-filter: blur(3px); box-sizing: border-box;
+}
+.announcement-popup {
+  width: min(100%, 600px); max-height: min(85vh, 760px); display: flex; flex-direction: column;
+  box-sizing: border-box; padding: 28px; border: 1px solid var(--border); border-radius: var(--radius-lg);
+  background: var(--raised); color: var(--ink); box-shadow: var(--shadow-xl);
+}
+.announcement-popup-header { display: flex; align-items: center; gap: 12px; color: var(--ink-soft); font-size: .82rem; }
+.announcement-popup-pill { padding: 5px 11px; border-radius: 999px; background: var(--surface); color: var(--primary); border: 1px solid var(--border-light); font-weight: 600; }
+.announcement-popup-close { margin-left: auto; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-size: 1.4rem; cursor: pointer; }
+.announcement-popup h2 { font-family: var(--serif); font-size: 1.6rem; line-height: 1.35; margin: 24px 0 14px; overflow-wrap: anywhere; }
+.announcement-popup-body { overflow-y: auto; min-height: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-soft); line-height: 1.75; }
+.announcement-popup-body a { color: var(--primary); }
+.announcement-popup-actions { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 24px; }
+.announcement-popup-actions button, .announcement-popup-actions .ap-link { display: inline-flex; align-items: center; justify-content: center; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: .88rem; cursor: pointer; text-decoration: none; }
+.announcement-popup-actions .ap-primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.announcement-popup-actions .ap-link { color: var(--primary); }
+.announcement-popup-actions .ap-mute { color: var(--ink-soft); background: transparent; border-color: transparent; }
+.announcement-popup button:focus-visible, .announcement-popup a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .announcement-popup-overlay { padding: 14px; }
+  .announcement-popup { padding: 20px; max-height: 85dvh; }
+  .announcement-popup h2 { font-size: 1.35rem; margin-top: 18px; }
+  .announcement-popup-actions { padding-top: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .announcement-popup-overlay, .announcement-popup, .announcement-popup * { animation: none; transition: none; }
+}

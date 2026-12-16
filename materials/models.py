@@ -650,6 +650,10 @@ class Announcement(models.Model):
     content = models.TextField("公告内容")
     publisher = models.ForeignKey(User, on_delete=models.CASCADE, verbose_name="发布者")
     is_published = models.BooleanField("已发布", default=True)
+    is_popup = models.BooleanField("首页弹窗展示", default=False)
+    popup_summary = models.TextField("弹窗摘要", blank=True, default="")
+    popup_action = models.CharField("弹窗主操作", max_length=20, choices=[("announcements", "查看完整公告"), ("upload", "立即上传资料")], default="announcements")
+    external_url = models.URLField("关联链接", max_length=500, blank=True, default="")
     created_at = models.DateTimeField("创建时间", auto_now_add=True)
 
     class Meta:
