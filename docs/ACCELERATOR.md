@@ -76,6 +76,18 @@ PNA 还要求发起方是安全上下文：只有 HTTPS 或 `localhost`/`127.0.0
 校园网未认证时 Captive Portal 会用 `200 text/html` 冒充成功，因此前端不能只看
 HTTP 状态码，必须校验 `service` 字段；否则会把未认证页面当成加速站。
 
+### 浏览器本地网络授权与提示
+
+Chrome 142+ / Edge 143+ / Firefox 153+ 访问私网站点需要 Local Network Access 授权。
+前端在点击下载时探测 `/healthz`，`fetch` 声明 `targetAddressSpace: 'local'`，并在
+权限为 `denied` 时继续下载公网副本，同时弹出按浏览器区分的开启指引。
+
+- 仅桌面版 Edge、Chrome、Firefox 弹提醒；Safari、移动端和其他浏览器按“连不上
+  内网服务器”处理，直接回退公网，不弹窗。
+- Edge / Chrome 的站点设置地址由前端 `location.origin` 动态生成；Firefox 在
+  `about:preferences#permissionsData` 的“本地网络设备”列表中选择当前站点。
+- 点击“跳过”只关闭弹窗，不记忆选择；每次被阻塞都会再次提醒。
+
 ## 下载行为
 
 - 已审核资料：普通下载按钮保持原样；加速站可达时前端自动换用校内 ticket URL。
