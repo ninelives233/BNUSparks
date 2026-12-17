@@ -185,6 +185,16 @@ class PersonalHomeApiTest(BnuTestCase):
             self.assertEqual(row["file_extension"], "pdf")
             self.assertEqual(row["file_size"], 2048)
             self.assertIn("download_count", row)
+            self.assertEqual(row["uploader_name"], self.user.first_name)
+
+    def test_stats_use_saved_uploader_name_for_deleted_user(self):
+        course = create_course(code="ORPHAN1", name="旧资料")
+        material = create_material(course, self.user, review_status="approved")
+        Material.objects.filter(pk=material.pk).update(uploader=None, uploader_name="原上传者")
+        data = self.client.get_json("/api/stats/?limit=4").json()["data"]
+        for key in ("top_downloaded", "top_favorited", "recent_uploads"):
+            row = next(row for row in data[key] if row["id"] == material.id)
+            self.assertEqual(row["uploader_name"], "原上传者")
 
     def test_campus_reorder_requires_complete_unique_integer_set(self):
         first = CampusLink.objects.create(name="教务系统", url="https://jw.example.edu.cn", order=0)
@@ -238,6 +248,13 @@ class RecommendationApiTest(BnuTestCase):
         row = next(item for item in data["items"] if item["id"] == self.timetable_material.id)
         self.assertEqual(row["file_extension"], "pptx")
         self.assertEqual(row["file_size"], 4096)
+        self.assertEqual(row["uploader_name"], self.user.first_name)
+
+    def test_recommendation_uses_saved_uploader_name_for_deleted_user(self):
+        Material.objects.filter(pk=self.timetable_material.pk).update(uploader=None, uploader_name="原上传者")
+        data = self.client.get_json("/api/recommendations/?limit=4").json()["data"]
+        row = next(item for item in data["items"] if item["id"] == self.timetable_material.id)
+        self.assertEqual(row["uploader_name"], "原上传者")
 
     def test_recommendation_page_can_fill_thirteen_item_grid(self):
         extra_courses = [

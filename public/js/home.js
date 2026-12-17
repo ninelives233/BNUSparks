@@ -108,10 +108,8 @@
     var favorite = !!item.is_favorited;
     var knownFavorite = typeof item.is_favorited === 'boolean';
     var showFavoriteCount = !!(options && typeof options === 'object' && options.metric === 'favorite');
-    var parts = [item.course_name || item.course_code || '未分类', materialTypeLabel(item.material_type || item.file_type)];
-    if (typeof item.file_size === 'number' && typeof formatFileSize === 'function') parts.push(formatFileSize(item.file_size));
-    if (showFavoriteCount && item.favorite_count != null) parts.push(item.favorite_count + ' 次收藏');
-    else if (item.download_count != null) parts.push(item.download_count + ' 次下载');
+    var metricLabel = showFavoriteCount && item.favorite_count != null ? item.favorite_count + ' 次收藏' : (item.download_count != null ? item.download_count + ' 次下载' : '');
+    var parts = [item.course_name || item.course_code || '未分类', item.uploader_name, metricLabel].filter(Boolean);
     var mark = window.bnuFileMarkHtml(item.file_extension || item.file_name || item.filename || '');
     var label = knownFavorite ? (favorite ? '取消收藏' : '收藏资料') : '收藏或取消收藏';
     return '<article class="home-material" data-material-id="' + id + '">' + mark +
@@ -980,7 +978,7 @@
       return;
     }
     renderHtmlWithMotion(host, items.map(function (item) {
-      return materialMarkup(item, { metric: _compactData.hotKind });
+      return materialMarkup(item, { metric: 'download' });
     }).join(''), animate);
   }
 
@@ -1080,7 +1078,7 @@
       return;
     }
     renderHtmlWithMotion(host, items.map(function (item) {
-      return materialMarkup(item, { metric: _compactData.hotKind });
+      return materialMarkup(item, { metric: kind === 'favorite' ? 'favorite' : 'download' });
     }).join(''), animate);
   }
 
@@ -1206,10 +1204,9 @@
     var items = (_compactData.stats || {})[_guestSort] || [];
     var isGuestFavorite = _guestSort === 'top_favorited';
     host.innerHTML = items.length ? items.slice(0, 8).map(function (item) {
-      var parts = [item.course_name || item.course_code || '课程资料', materialTypeLabel(item.material_type || item.file_type)];
-      if (typeof item.file_size === 'number' && typeof formatFileSize === 'function') parts.push(formatFileSize(item.file_size));
-      if (isGuestFavorite && item.favorite_count != null) parts.push(item.favorite_count + ' 次收藏');
-      else if (item.download_count != null) parts.push(item.download_count + ' 次下载');
+      var courseName = item.course_name || item.course_code || '未分类';
+      var metricLabel = isGuestFavorite && item.favorite_count != null ? item.favorite_count + ' 次收藏' : (item.download_count != null ? item.download_count + ' 次下载' : '');
+      var parts = [courseName, item.uploader_name, metricLabel].filter(Boolean);
       return '<button type="button" class="guest-material" data-guest-material-title="' + htmlEscape(item.title || '课程资料') + '" onclick="showLoginModal(this.dataset.guestMaterialTitle)">' + window.bnuFileMarkHtml(item.file_extension || item.file_name || item.filename || '') + '<span><strong>' + htmlEscape(item.title || '未命名资料') + '</strong><small>' + htmlEscape(parts.join(' · ')) + '</small></span><span class="guest-material-actions" aria-hidden="true">' + homeBookmark(false) + (window.ICONS && window.ICONS.download || '↓') + '</span></button>';
     }).join('') : '<p class="compact-empty">暂无可展示的资料</p>';
   }

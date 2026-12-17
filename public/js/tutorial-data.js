@@ -20,18 +20,59 @@
     { id: 'courses', title: '整理我的课程', blurb: '导入、查看，整理每个学期。' },
     { id: 'save', title: '把有用的内容留下来', blurb: '收藏课程、资料和精彩回答。' },
     { id: 'share', title: '分享资料与学习经验', blurb: '分享一份资料，或写下几行经验。' },
-    { id: 'qa', title: '参与问答交流', blurb: '找到讨论，也贡献自己的答案。' }
+    { id: 'qa', title: '参与问答交流', blurb: '找到讨论，也贡献自己的答案。' },
+    { id: 'account', title: '账号、身份与设置', blurb: '注册验证、培养层次、外观与通知。' }
   ];
 
   var GROUP_LESSONS = {
-    find: ['find-search', 'find-filter', 'find-same-name', 'find-preview', 'find-zip', 'find-download'],
+    find: ['find-search', 'find-plaza', 'find-filter', 'find-same-name', 'find-preview', 'find-zip', 'find-download'],
     courses: ['courses-import', 'courses-views', 'courses-open', 'courses-manual', 'courses-terms'],
     save: ['save-course', 'save-file', 'save-answer', 'save-retrieve'],
-    share: ['share-file', 'share-text', 'share-course', 'share-review', 'share-resubmit'],
-    qa: ['qa-search', 'qa-tags', 'qa-ask', 'qa-answer', 'qa-accept']
+    share: ['share-workspace', 'share-file', 'share-text', 'share-course', 'share-review', 'share-resubmit'],
+    qa: ['qa-search', 'qa-tags', 'qa-ask', 'qa-answer', 'qa-accept'],
+    account: ['account-register', 'account-identity', 'account-appearance', 'account-notify']
   };
 
   var LESSONS = {
+    'find-plaza': {
+      id: 'find-plaza', groupId: 'find', revision: 1,
+      title: "资料广场：跨课程浏览", caption: "切换到资料广场，用筛选与排序找到需要的资料。",
+      durationMs: 8000, scene: 'findPlaza', action: 'plaza',
+      steps: ["切到资料广场", "按类型筛选跨课程资料", "选择智能排序", "用面包屑和目录树切换范围"]
+    },
+    'share-workspace': {
+      id: 'share-workspace', groupId: 'share', revision: 1,
+      title: "从上传工作区分享", caption: "首页「上传文件」打开独立上传工作区。",
+      durationMs: 8000, scene: 'shareWorkspace', action: 'upload-picker',
+      steps: ["从首页打开上传文件", "用课表或收藏快捷选课，也可双栏定位", "选择文件并填写资料信息", "确认信息后提交上传"]
+    },
+    'account-register': {
+      id: 'account-register', groupId: 'account', revision: 1,
+      title: "注册并验证校园邮箱", caption: "用校园邮箱注册，验证后登录。",
+      note: "验证码 30 分钟有效；登录支持完整邮箱或学号。",
+      durationMs: 8000, scene: 'accountRegister', action: 'register',
+      steps: ["打开注册入口", "填写校园邮箱", "输入邮件中的 6 位验证码", "验证后用邮箱或学号登录"]
+    },
+    'account-identity': {
+      id: 'account-identity', groupId: 'account', revision: 1,
+      title: "设置培养层次与身份", caption: "设置培养层次、学院、专业与公开范围。",
+      note: "硕博用户可在课程目录底部点击「去看看本科板块」。",
+      durationMs: 8000, scene: 'accountIdentity', action: 'profile',
+      steps: ["进入个人中心", "选择本科、硕士或博士及学院专业", "设置身份公开开关", "硕博用户可去看看本科板块"]
+    },
+    'account-appearance': {
+      id: 'account-appearance', groupId: 'account', revision: 1,
+      title: "调整外观和浏览方式", caption: "选择舒适的主题、密度和默认浏览方式。",
+      durationMs: 8000, scene: 'accountAppearance', action: 'appearance',
+      steps: ["打开外观设置", "选择暖色、冷色、暗色或跟随系统", "选择信息密度", "选择课程目录或资料广场"]
+    },
+    'account-notify': {
+      id: 'account-notify', groupId: 'account', revision: 1,
+      title: "查看通知和其他入口", caption: "从头像抽屉进入通知中心。",
+      note: "通知中心可查看审核和举报处理结果；头像抽屉还有我的下载，交流群入口在关于页面。",
+      durationMs: 8000, scene: 'accountNotify', action: 'notif',
+      steps: ["打开头像抽屉", "进入通知中心", "查看审核和举报结果", "还可找到我的下载和交流群入口"]
+    },
     // ── 找到合适的资料（find） ──────────────────────────────
     'find-search': {
       id: 'find-search', groupId: 'find', revision: 3,
@@ -63,7 +104,7 @@
       id: 'find-preview', groupId: 'find', revision: 2,
       title: '先看看，再决定下载',
       caption: '先确认内容，再决定是否下载。',
-      note: '电脑上 PDF 最多预览前三页；图片和文本可直接预览；PPT/PPTX 暂不支持在线预览；手机浏览器看 PDF 请下载后查看。',
+      note: '电脑端 PDF 裁剪前 3 页预览免额度；图片与文本完整预览计入额度。PPT/PPTX 暂不支持在线预览；手机浏览器看 PDF 请下载后查看。',
       durationMs: 8168, scene: 'findPreview',
       action: 'browse-courses',
       steps: ['每份资料都能先「预览」再决定', '点「预览」，内容在浮层里打开', '往下滚动，接着看第 2 页', '确认内容后，在预览头部直接「下载」'],
@@ -86,7 +127,7 @@
       id: 'find-download', groupId: 'find', revision: 2,
       title: '一次下载多份资料',
       caption: '需要多份资料时，可以一起选择。',
-      note: '批量下载更适合电脑浏览器；浏览器可能需要允许连续下载。真实下载仍受权限、配额与浏览器限制。',
+      note: '普通用户每天最多下载 15 个不同资料，同一资料当天重复下载不扣额度。北京校园网 HTTPS 下自动探测校内加速站，其他校区或校外自动回退公网。批量下载可能需要允许连续下载。',
       durationMs: 9472, scene: 'findDownload',
       action: 'browse-courses',
       steps: ['每份资料右侧都能单独「下载」', '要一次拿多份，点「批量下载」', '勾选第一份需要的资料', '再勾一份，工具栏显示「已选 2 个」', '点「下载选中」，两份分别下载']
@@ -97,15 +138,15 @@
       id: 'courses-import', groupId: 'courses', revision: 3,
       title: '把课表变成自己的课程列表',
       caption: '导入本学期课表，建立自己的课程入口。',
-      note: '仅支持教务系统导出的“按列表方式显示”课表；导入文件只在浏览器本地解析，课程数据的可见范围以导入页提示为准。',
+      note: '支持课程明细表与星期网格格式，兼容北京 HTML .xls、珠海二进制 .xls 及 WPS/Excel 另存文件；文件仅在浏览器本地解析，课表数据同步到本人账号云端，默认仅本人可见。',
       variants: {
-        link: { note: '仅支持教务导出的列表式课表；文件在浏览器本地解析，课程数据同步到账号，默认仅自己可见。匹配到资料目录的课程可以查看资料。' },
-        nolink: { steps: ['在我的课程导入课表', '选择教务导出的列表式课表文件', '示例文件在本地解析', '此类课表跳过确认窗，直接导入', '课程可查看时间与地点'], note: '非本科或 noLink 格式直接导入，不展示目录关联确认窗。文件只在浏览器本地解析，课表数据同步到账号，默认仅自己可见。' },
-        generic: { steps: ['在我的课程导入课表', '选择教务导出的列表式课表文件', '示例文件在本地解析', '按页面提示完成导入，是否需确认取决于课表能力', '课程可查看时间与地点'], note: '仅支持教务导出的列表式课表。文件在浏览器本地解析，课表数据同步到账号，默认仅自己可见；资料关联与确认流程取决于培养层次、格式和匹配情况。' }
+        link: { note: '支持课程明细表与星期网格格式，兼容北京 HTML .xls、珠海二进制 .xls 及 WPS/Excel 另存文件；文件仅在浏览器本地解析，课表数据同步到本人账号云端，默认仅本人可见。匹配到资料目录的课程可以查看资料。' },
+        nolink: { steps: ['在我的课程导入课表', '选择教务导出的课表文件', '示例文件在本地解析', '此类课表跳过确认窗，直接导入', '课程可查看时间与地点'], note: '非本科或 noLink 格式直接导入，不展示目录关联确认窗。支持课程明细表与星期网格格式，兼容北京 HTML .xls、珠海二进制 .xls 及 WPS/Excel 另存文件；文件仅在浏览器本地解析，课表数据同步到本人账号云端，默认仅本人可见。' },
+        generic: { steps: ['在我的课程导入课表', '选择教务导出的课表文件', '示例文件在本地解析', '按页面提示完成导入，是否需确认取决于课表能力', '课程可查看时间与地点'], note: '支持课程明细表与星期网格格式，兼容北京 HTML .xls、珠海二进制 .xls 及 WPS/Excel 另存文件；文件仅在浏览器本地解析，课表数据同步到本人账号云端，默认仅本人可见。资料关联与确认流程取决于培养层次、格式和匹配情况。' }
       },
       durationMs: 11000, coreOrder: 2, scene: 'coursesImport',
       action: 'my-courses',
-      steps: ['在我的课程导入课表', '选择教务导出的列表式课表文件', '示例文件在本地解析', '核对课程名单，确认导入', '课程可查看时间与地点']
+      steps: ['在我的课程导入课表', '选择教务导出的课表文件', '示例文件在本地解析', '核对课程名单，确认导入', '课程可查看时间与地点']
     },
     'courses-views': {
       id: 'courses-views', groupId: 'courses', revision: 2,
@@ -141,7 +182,7 @@
       id: 'courses-terms', groupId: 'courses', revision: 2,
       title: '新学期来了，保留旧课表',
       caption: '新学期另存一张课表，旧课表仍可查看。',
-      note: '「上学期」只是示例名称，不代表自动识别学期；重新导入与导入为新课表是不同操作，最多存 3 份课表。',
+      note: '「上学期」只是示例名称，不代表自动识别学期；重新导入与导入为新课表是不同操作，最多存 8 份课表。',
       durationMs: 9208, scene: 'coursesTerms',
       action: 'my-courses',
       steps: ['一份课表用一个学期，旧的不会丢', '点「管理」，找到「切换课表」', '在弹层里点「＋ 导入为新课表」', '新课表生效，上学期课表仍在列表', '点「上学期」，随时切回去']
@@ -252,7 +293,7 @@
       id: 'qa-ask', groupId: 'qa', revision: 2,
       title: '把问题说清楚',
       caption: '写清背景和困惑，更容易得到有帮助的回答。',
-      note: '站点未开放提问时会提示“当前站点暂未开放提问”；教程仍可学习，入口会回到问答列表。',
+      note: '进入问答区需登录账号；普通用户能否提问和回答受站点开关控制，未开放时入口会提示限制。',
       durationMs: 8108, scene: 'qaAsk',
       action: 'qa',
       steps: ['有问题就点「我要提问」', '标题一句话说清你的困惑', '选上分类和话题，别人更好找到', '写清背景和尝试，提交审核']
@@ -261,7 +302,7 @@
       id: 'qa-answer', groupId: 'qa', revision: 2,
       title: '留下你的经验与答案',
       caption: '把你的做法写下来，也可能帮到别人。',
-      note: '站点未开放回答时，实际入口会说明限制；提交后同样进入审核。',
+      note: '进入问答区需登录账号；普通用户能否提问和回答受站点开关控制，提交后进入审核。',
       durationMs: 8104, scene: 'qaAnswer',
       action: 'qa',
       steps: ['看到会答的问题，点「写回答」', '编辑器顶部保留着问题原文', '写下你的做法和适用条件', '提交审核，通过后出现在回答列表']
@@ -279,6 +320,12 @@
 
   // 绝对时间线：at 解说出现，act 对象动作，camera 教学构图，end 最后结果停留。
   var TIMELINES = {
+    "find-plaza": {"end": 8000, "beats": [{"at": 0, "act": 0, "text": "切到资料广场"}, {"at": 1600, "act": 2050, "text": "按类型筛选跨课程资料"}, {"at": 3400, "act": 3850, "text": "选择智能排序"}, {"at": 5500, "act": 5950, "text": "用面包屑和目录树切换范围"}]},
+    "share-workspace": {"end": 8000, "beats": [{"at": 0, "act": 0, "text": "从首页打开上传文件"}, {"at": 1600, "act": 2050, "text": "用课表或收藏快捷选课，也可双栏定位"}, {"at": 3400, "act": 3850, "text": "选择文件并填写资料信息"}, {"at": 5500, "act": 5950, "text": "确认信息后提交上传"}]},
+    "account-register": {"end": 8000, "beats": [{"at": 0, "act": 0, "text": "打开注册入口"}, {"at": 1600, "act": 2050, "text": "填写校园邮箱"}, {"at": 3400, "act": 3850, "text": "输入邮件中的 6 位验证码"}, {"at": 5500, "act": 5950, "text": "验证后用邮箱或学号登录"}]},
+    "account-identity": {"end": 8000, "beats": [{"at": 0, "act": 0, "text": "进入个人中心"}, {"at": 1600, "act": 2050, "text": "选择本科、硕士或博士及学院专业"}, {"at": 3400, "act": 3850, "text": "设置身份公开开关"}, {"at": 5500, "act": 5950, "text": "硕博用户可去看看本科板块"}]},
+    "account-appearance": {"end": 8000, "beats": [{"at": 0, "act": 0, "text": "打开外观设置"}, {"at": 1600, "act": 2050, "text": "选择暖色、冷色、暗色或跟随系统"}, {"at": 3400, "act": 3850, "text": "选择信息密度"}, {"at": 5500, "act": 5950, "text": "选择课程目录或资料广场"}]},
+    "account-notify": {"end": 8000, "beats": [{"at": 0, "act": 0, "text": "打开头像抽屉"}, {"at": 1600, "act": 2050, "text": "进入通知中心"}, {"at": 3400, "act": 3850, "text": "查看审核和举报结果"}, {"at": 5500, "act": 5950, "text": "还可找到我的下载和交流群入口"}]},
     "find-search": {"end": 9000, "beats": [{"at": 0, "act": 0, "text": "课程和资料，一起搜。", "camera": {"scale": 1, "ms": 620}}, {"at": 1600, "act": 2050, "text": "输入关键词。", "camera": {"scale": 1.18, "ms": 620, "target": "search-box"}}, {"at": 3550, "act": 4000, "text": "点 →，开始搜索。", "camera": {"scale": 1, "ms": 620}}, {"at": 4950, "act": 4950, "text": "课程、资料，都能找到。", "camera": {"scale": 1, "ms": 620}}]},
     "find-filter": {"end": 8400, "beats": [{"at": 0, "act": 0, "text": "资料太多，先筛一下。"}, {"at": 1400, "act": 1850, "text": "按类型筛选。", "camera": {"scale": 1.12, "ms": 620, "target": "chip-type"}}, {"at": 2850, "act": 3300, "text": "只看试卷。", "camera": {"scale": 1, "ms": 620}}, {"at": 4200, "act": 4650, "text": "再选排序。", "camera": {"scale": 1.1, "ms": 620, "target": "chip-sort"}}, {"at": 5700, "act": 6150, "text": "收藏多的排在前面。", "camera": {"scale": 1, "ms": 620}}]},
     "find-same-name": {"end": 7900, "beats": [{"at": 0, "act": 0, "text": "同名课程，代码可能不同。"}, {"at": 1600, "act": 2050, "text": "找到同名入口。", "camera": {"scale": 1.12, "ms": 620, "target": "alt-course"}}, {"at": 3200, "act": 3650, "text": "切换到 DEMO201。", "camera": {"scale": 1, "ms": 620, "target": "bc-cur"}}, {"at": 5100, "act": 5550, "text": "同名课程，资料归属不同。", "camera": {"scale": 1, "ms": 620}}]},
@@ -319,6 +366,11 @@
   // requiresAuth=true 的动作在未登录时先关闭教程再打开登录窗口（不叠两层模态）；
   // feature 指目标函数依赖的懒加载模块（由动作执行方 ensureFeature）。
   var ACTIONS = {
+    'plaza': { requiresAuth: false, feature: 'plaza' },
+    'register': { requiresAuth: false },
+    'profile': { requiresAuth: true },
+    'appearance': { requiresAuth: false },
+    'notif': { requiresAuth: true },
     'browse-courses': { requiresAuth: false, feature: 'explorer' },
     'my-courses': { requiresAuth: true, feature: 'timetable' },
     'favorites': { requiresAuth: true },

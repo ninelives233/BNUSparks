@@ -2447,6 +2447,9 @@
   }
 
   .rankings-item .ri-meta {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 0.75rem;
     color: var(--ink-faint);
     margin-top: 2px;
@@ -5562,4 +5565,65 @@ html[data-bnu-theme="dark"] #compactHomeLayout #homeCourseGrid .home-course, htm
 }
 @media (prefers-reduced-motion: reduce) {
   #compactHomeLayout #homeCourseGrid .home-course, #compactHomeLayout #homeCourseGrid .home-course-back { transition: none; transform: none !important; }
+}
+
+/* 文字教程：目录与章节共用站点语义色，独立页和教程浮窗均可使用。 */
+#tutorialView .about-content { max-width: 1020px; }
+.tg-shell { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 28px; align-items: start; color: var(--ink); }
+.tg-toc { position: sticky; top: 16px; align-self: start; min-width: 0; padding: 12px 0; }
+.tg-toc-title { padding: 0 10px 12px; color: var(--ink-faint); font-size: 12px; font-weight: 700; letter-spacing: .06em; }
+.tg-toc-links { display: flex; flex-direction: column; gap: 3px; }
+.tg-toc-link { border: 0; border-left: 2px solid transparent; background: transparent; color: var(--ink-soft); padding: 8px 10px; text-align: left; font: 500 13px/1.4 var(--sans); cursor: pointer; }
+.tg-toc-link:hover, .tg-toc-link.is-active { color: var(--primary); background: var(--primary-surface); border-left-color: var(--primary); }
+.tg-main { min-width: 0; display: grid; gap: 14px; }
+.tg-intro { padding: 26px 28px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--primary-surface); }
+.tg-eyebrow, .tg-number { color: var(--primary); font: 700 11px/1.4 var(--sans); letter-spacing: .08em; }
+.tg-title { margin: 6px 0 8px; font: 700 28px/1.25 var(--serif); color: var(--ink); }
+.tg-intro p { max-width: 48em; margin: 0; color: var(--ink-soft); font-size: 14px; line-height: 1.7; }
+.tg-card { scroll-margin-top: 20px; min-width: 0; padding: 24px 28px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+.tg-card-head { display: flex; gap: 12px; align-items: center; }
+.tg-card-icon { display: grid; place-items: center; flex: 0 0 38px; height: 38px; border-radius: var(--radius-md); background: var(--primary-surface); color: var(--primary); }
+.tg-icon { width: 20px; height: 20px; }
+.tg-card-heading { flex: 1; min-width: 0; }
+.tg-card-heading h3 { margin: 2px 0 0; font: 700 20px/1.35 var(--serif); color: var(--ink); }
+.tg-badge { border: 1px solid var(--border); border-radius: var(--radius-full); padding: 3px 9px; color: var(--ink-soft); white-space: nowrap; font-size: 12px; }
+.tg-summary { margin: 18px 0 7px; color: var(--ink); font-weight: 700; line-height: 1.65; }
+.tg-text, .tg-steps, .tg-scenario p, .tg-tips, .tg-table { color: var(--ink-soft); font-size: 14px; line-height: 1.8; }
+.tg-text { margin: 0; }
+.tg-diagram { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.tg-diagram-node { padding: 7px 11px; border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: var(--raised); color: var(--ink); font-size: 13px; }
+.tg-arrow { color: var(--primary); }
+.tg-scenarios { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; margin-top: 16px; }
+.tg-scenario { padding: 13px 15px; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--raised); }
+.tg-scenario strong { color: var(--ink); font-size: 13px; }
+.tg-scenario p { margin: 5px 0 0; }
+.tg-steps { margin: 15px 0 0; padding-left: 22px; }
+.tg-steps li + li, .tg-tips li + li { margin-top: 7px; }
+.tg-steps li::marker { color: var(--primary); font-weight: 700; }
+.tg-table-wrap { overflow-x: auto; margin-top: 16px; }
+.tg-table { width: 100%; border-collapse: collapse; text-align: left; }
+.tg-table th, .tg-table td { padding: 9px 10px; border-bottom: 1px solid var(--border-light); vertical-align: top; }
+.tg-table th { color: var(--ink); background: var(--raised); }
+.tg-tips { margin-top: 16px; padding: 12px 15px; border-left: 3px solid var(--primary); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--primary-surface); }
+.tg-tips strong { color: var(--ink); }
+.tg-tips ul { margin: 6px 0 0; padding-left: 20px; }
+.tg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.tg-action { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 13px; background: var(--raised); color: var(--ink); font: 600 13px var(--sans); cursor: pointer; }
+.tg-action-primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.tg-action:hover { opacity: .85; }
+.tg-shell button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+@media (max-width: 768px) {
+  .tg-shell { display: block; max-width: 100%; }
+  .tg-toc { z-index: 3; top: 0; margin: 0 0 12px; padding: 8px 0; background: inherit; }
+  .tg-toc-title { display: none; }
+  .tg-toc-links { flex-direction: row; overflow-x: auto; overscroll-behavior-x: contain; padding: 3px; max-width: 100%; }
+  .tg-toc-link { flex: 0 0 auto; border: 1px solid var(--border); border-radius: var(--radius-full); background: var(--surface); padding: 7px 11px; white-space: nowrap; }
+  .tg-toc-link:hover, .tg-toc-link.is-active { border-color: var(--primary); }
+  .tg-intro, .tg-card { padding: 18px; }
+  .tg-title { font-size: 24px; }
+  .tg-card-heading h3 { font-size: 18px; }
+  .tg-text, .tg-summary, .tg-steps li, .tg-tips li, .tg-scenario p { overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tg-shell, .tg-shell * { scroll-behavior: auto; }
 }

@@ -329,7 +329,7 @@ class TutorialFrontendContractTest(BnuTestCase):
             text,
         )
         front_ids = [lid for lid, _gid, _rev in lessons]
-        self.assertEqual(len(front_ids), 25, "前端分镜应为 25 个")
+        self.assertEqual(len(front_ids), 31, "前端分镜应为 31 个")
         self.assertEqual(len(front_ids), len(set(front_ids)), "前端分镜 ID 有重复")
 
         # 后端白名单与前端 ID 集合、revision 一一对应
@@ -355,7 +355,7 @@ class TutorialFrontendContractTest(BnuTestCase):
             set(front_ids),
         )
 
-        # GROUPS 组顺序（find/courses/save/share/qa）
+        # GROUPS 组顺序（find/courses/save/share/qa/account）
         groups_block = re.search(r"var GROUPS = \[(.*?)\];", text, re.S)
         self.assertTrue(groups_block, "无法解析前端 GROUPS")
         front_group_order = re.findall(r"id:\s*'(\w+)'", groups_block.group(1))

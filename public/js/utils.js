@@ -1371,7 +1371,7 @@
       if (topEl && homeTopDownloaded.length) {
         topEl.innerHTML = homeTopDownloaded.map(m =>
           '<a href="/file/' + Number(m.id) + '" class="hc-item" onclick="openListedMaterial(event,' + Number(m.id) + ')">' +
-            '<div class="hc-item-left"><div class="hc-item-name">' + esc(m.title) + '</div><div class="hc-item-meta">' + esc(m.course_name) + '</div></div>' +
+            '<div class="hc-item-left"><div class="hc-item-name">' + esc(m.title) + '</div><div class="hc-item-meta">' + esc(m.course_name || '') + (m.uploader_name ? ' · ' + esc(m.uploader_name) : '') + '</div></div>' +
             '<span class="hc-item-count">' + m.download_count + ' 次</span>' +
           '</a>'
         ).join('');

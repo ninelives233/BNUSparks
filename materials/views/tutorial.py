@@ -23,20 +23,22 @@ from ..models import UserTutorialState, UserTutorialLesson
 # ── 分镜白名单（与前端 tutorial-data.js 的 LESSONS/GROUP_LESSONS 一致）──
 
 LESSON_GROUPS = {
-    "find": ("find-search", "find-filter", "find-same-name",
+    "find": ("find-search", "find-plaza", "find-filter", "find-same-name",
              "find-preview", "find-zip", "find-download"),
     "courses": ("courses-import", "courses-views", "courses-open",
                 "courses-manual", "courses-terms"),
     "save": ("save-course", "save-file", "save-answer", "save-retrieve"),
-    "share": ("share-file", "share-text", "share-course",
+    "share": ("share-workspace", "share-file", "share-text", "share-course",
               "share-review", "share-resubmit"),
     "qa": ("qa-search", "qa-tags", "qa-ask", "qa-answer", "qa-accept"),
+    "account": ("account-register", "account-identity", "account-appearance", "account-notify"),
 }
 GROUP_ORDER = tuple(LESSON_GROUPS)
 
 # 当前内容版本：修文案、调动画不提升 revision；操作入口/步骤实质变化才提升。
 LESSON_REVISIONS = {
     "find-search": 3,
+    "find-plaza": 1,
     "find-filter": 2,
     "find-same-name": 2,
     "find-preview": 2,
@@ -51,6 +53,7 @@ LESSON_REVISIONS = {
     "save-file": 2,
     "save-answer": 2,
     "save-retrieve": 2,
+    "share-workspace": 1,
     "share-file": 2,
     "share-text": 3,
     "share-course": 2,
@@ -61,6 +64,10 @@ LESSON_REVISIONS = {
     "qa-ask": 2,
     "qa-answer": 2,
     "qa-accept": 2,
+    "account-register": 1,
+    "account-identity": 1,
+    "account-appearance": 1,
+    "account-notify": 1,
 }
 
 # 核心导览四幕（与前端 CORE_IDS 一致）：全部看完当前版本即 completed。

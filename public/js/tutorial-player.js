@@ -169,7 +169,8 @@
     var mqMobile = window.matchMedia('(max-width: 600px)');
     var waapiOk = typeof Element.prototype.animate === 'function';
     var view = 'catalog', coreMode = opts.mode === 'core', enteredFromCore = coreMode;
-    var groupId = null, currentLesson = null, variant = null;
+    var groupId = null, currentLesson = null, variant = null, guideWrap = null;
+    function cleanupGuide() { if (guideWrap && guideWrap._tgCleanup) guideWrap._tgCleanup(); guideWrap = null; }
     var queue = [], activeIndex = 0, catalogScroll = 0;
     var state = 'idle', runToken = 0, intent = true, reasons = new Set();
     var clock = { raf: 0, last: 0, elapsed: 0 };
@@ -251,6 +252,8 @@
     function renderTopbar() {
       var lessonView = view === 'lesson';
       root.classList.toggle('is-playing-view',lessonView);
+      root.classList.toggle('is-guide-view', view === 'guide');
+      host.classList.toggle('is-guide-dialog', view === 'guide');
       backBtn.hidden = view === 'catalog'; navBtn.hidden = !lessonView;
       skipBtn.hidden = !(lessonView && coreMode); counterEl.hidden = !lessonView;
       counterEl.textContent = (activeIndex+1)+' / '+queue.length;
@@ -293,6 +296,7 @@
     }
     function swapView(kind,fn) { fn(); }
     function renderCatalog() {
+      cleanupGuide();
       coreMode = false;
       reading.textContent = '';
       stopPlayback();
@@ -367,6 +371,7 @@
 
     // ── 文字说明视图 ──
     function openGuide() {
+      cleanupGuide();
       if (view === 'catalog') catalogScroll = body.scrollTop;
       stopPlayback();
       view = 'guide';
@@ -376,8 +381,21 @@
       renderTopbar();
       body.textContent = '';
       var wrap = el('div', 'tutorial-guide');
+      guideWrap = wrap;
       var data = window.BnuTutorialTextGuide;
-      if (data && data.sections) {
+      if (typeof window.BnuRenderTutorialGuide === 'function') {
+        body.appendChild(wrap);
+        var guideTitle = window.BnuRenderTutorialGuide(wrap, {
+          scrollRoot: body,
+          onWatchLesson: function (gId, lessonId) {
+            if (!Data.groupById(gId)) return;
+            var index = Data.lessonsInGroup(gId).findIndex(function (lesson) { return lesson.id === lessonId; });
+            openLesson(gId, Math.max(0, index));
+          },
+          onTryAction: function (actionId) { opts.onTryIt(actionId); }
+        });
+        try { guideTitle.focus({ preventScroll: true }); } catch (e) {}
+      } else if (data && data.sections) {
         var h = el('h2', 'tutorial-guide-title', data.title || '使用教程');
         h.tabIndex = -1;
         wrap.appendChild(h);
@@ -408,6 +426,7 @@
     function openLesson(gId,idx) { coreMode=false; groupId=gId; queue=Data.lessonsInGroup(gId); enterQueue(idx); }
     function openCore() { coreMode=true; enteredFromCore=true; queue=Data.coreLessons(); enterQueue(0); }
     function enterQueue(idx) {
+      cleanupGuide();
       if(view==='catalog') catalogScroll=body.scrollTop;
       closeNav(); stopPlayback(); reasons.clear(); intent=true; halted=false;
       view='lesson'; activeIndex=Math.max(0,Math.min(queue.length-1,idx)); buildLessonView(); loadActive(); notifyNavigate();
@@ -760,7 +779,9 @@
         'favorites-course': '打开我的收藏 · 课程', 'favorites-file': '打开我的收藏 · 资料',
         'favorites-post': '打开我的收藏 · 帖子', 'upload-picker': '打开上传入口',
         'new-course': '打开新建课程', 'my-uploads': '打开我的上传',
-        'my-uploads-rejected': '打开我的上传 · 已驳回', 'qa': '进入问答区'
+        'my-uploads-rejected': '打开我的上传 · 已驳回', 'qa': '进入问答区',
+        'plaza': '打开资料广场', 'register': '注册账号', 'profile': '打开个人中心',
+        'appearance': '打开外观设置', 'notif': '打开通知中心'
       };
       return labels[actionId] || '去试试';
     }
@@ -801,7 +822,7 @@
       setRate:function(r){moduleRate=r>0&&r<=4?r:1;},getRate:function(){return moduleRate;},
       debugAdvance:function(ms){if(state==='playing'||state==='switching')advance(Math.max(0,ms));return this.debugState();},
       debugState:function(){return {state:state,view:view,elapsed:Math.round(clock.elapsed),stepIndex:stepIndex,lessonId:currentLesson?currentLesson.id:null,queue:queue.map(function(l){return l.id;}),activeIndex:activeIndex,pauseReasons:Array.from(reasons),camera:Object.assign({},camera),runToken:runToken};},
-      destroy:function(){halted=true;stopPlayback();document.removeEventListener('visibilitychange',onVisibility);window.removeEventListener('blur',onBlur);window.removeEventListener('resize',onResize);reduceMotion.removeEventListener('change',onReduceChange);root.remove();dialogTitle.remove();if(window.BnuTutorialPlayer._active===api)window.BnuTutorialPlayer._active=null;}
+      destroy:function(){cleanupGuide();halted=true;stopPlayback();document.removeEventListener('visibilitychange',onVisibility);window.removeEventListener('blur',onBlur);window.removeEventListener('resize',onResize);reduceMotion.removeEventListener('change',onReduceChange);root.remove();dialogTitle.remove();if(window.BnuTutorialPlayer._active===api)window.BnuTutorialPlayer._active=null;}
     };
     window.BnuTutorialPlayer._active=api;return api;
   }

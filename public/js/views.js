@@ -147,9 +147,9 @@
     help: {
       title: '使用帮助',
       sections: [
-        { icon: 'book', heading: '浏览资料', text: '通过左侧导航栏选择通识课或专业课分类，逐层进入课程页面，即可浏览和下载资料。' },
-        { icon: 'search', heading: '搜索功能', text: '在顶栏搜索框输入课程名、课程代码、资料标题、任课教师或资料描述，按回车进入独立搜索结果页。结果页可切换「全部 / 课程 / 资料 / 问答」类型，分类列表支持筛选、排序和翻页；点击课程进入课程目录，点击资料直接打开详情，问答命中可定位到具体回答。' },
-        { icon: 'upload', heading: '上传资料', text: '登录后在任意课程页面点击"上传资料"按钮，填写信息并选择文件即可分享你的学习资源。' },
+        { icon: 'book', heading: '浏览资料', text: '在「课程目录」按通识或专业逐层浏览，也可切换「资料广场」查看目录范围内的资料卡片。' },
+        { icon: 'search', heading: '搜索功能', text: '在顶栏搜索框输入课程名、课程代码、资料标题、任课教师或资料描述，按回车进入独立搜索结果页（/search）。结果页可切换「全部 / 课程 / 资料 / 问答」类型，分类列表支持筛选、排序和翻页；点击课程进入课程目录，点击资料直接打开详情，问答命中可定位到具体回答。' },
+        { icon: 'upload', heading: '上传资料', text: '登录后在课程页点击「上传资料」，或从首页「上传文件」进入独立上传工作区。' },
       ]
     },
     contact: {
@@ -230,23 +230,241 @@
   // ── Static Pages Content Data (易编辑) ──
   const staticPages = {
     tutorial: {
-      title: '使用教程',
-      sections: [
-        { icon: 'user', heading: '欢迎', text: '欢迎使用 BNU Sparks（木铎星火），北京师范大学同学的课程资料共享平台。你可以在这里查找、下载、分享课程教材、笔记、讲义、PPT、试卷、论文和软件教程，也可以在问答区交流新生指南类问题。未登录时可以浏览课程、搜索资料、查看公告和排行榜；注册并验证北师大邮箱后，才能上传、下载、收藏、参与问答和使用个人中心。' },
-        { icon: 'lock', heading: '注册与登录', text: '平台使用北师大校内邮箱注册：点击「注册」，填写 @bnu.edu.cn 或 @mail.bnu.edu.cn 邮箱、昵称和至少 8 位密码。提交后前往校园邮箱查收 6 位验证码（30 分钟内有效），回到注册窗口输入即可完成验证并自动登录；未收到时可重新发送。登录时可以输入完整邮箱或学号；勾选「记住我」可以延长登录状态。忘记密码时点击「忘记密码」，按邮件中的链接设置新密码；修改或重置密码后需要重新登录。' },
-        { icon: 'calendar', heading: '我的课程', text: '注册并验证北师大邮箱、登录后，左侧导航栏会在「首页」下方显示「我的课程」；所有注册用户都可以使用。首次进入后可导入教务系统导出的「按列表方式显示」课程表，或手动添加课程；之后可在「课程列表」与「周课表」之间切换，课程代码匹配到平台课程时可直接查看资料。导入文件只在浏览器本地解析，解析出的课程数据会同步到本人账号，换设备登录同一账号即可查看。' },
-        { icon: 'search', heading: '搜索课程和资料', text: '顶部搜索框支持按课程名称、课程代码、资料标题、任课教师或资料描述搜索，回车后进入独立搜索结果页。结果页可切换全部、课程、资料、问答类型；课程结果可进入课程目录，资料结果直接打开详情；进入问答区后搜索默认搜问答问题和回答。记不清代码时直接搜索课程名即可，通识课代码通常以 GEN 开头。' },
-        { icon: 'folder', heading: '浏览课程', text: '从首页或左侧导航进入「通识课」或「专业课」，按课程树逐层展开：通识课通常是「通识分类 → 课程 → 资料」，专业课通常是「学院 → 专业/方向 → 课程 → 资料」。课程资料列表支持按资料类型筛选，并按上传时间、下载量、收藏量或任课教师排序；管理员置顶资料会优先显示。' },
-        { icon: 'document', heading: '查看、预览和收藏', text: '点击资料行或文件名可查看标题、课程、文件大小、资料类型、教师、上传者、简介、下载量和收藏量。可在线预览 PDF、图片和常见文本/代码文件；ZIP 文件可以查看内部目录结构。PPT/PPTX 等暂不支持在线渲染，可直接下载。觉得资料有用时点击「收藏」，之后从右上角头像菜单 →「我的收藏」查看课程、资料和问答帖子。' },
-        { icon: 'arrow-down', heading: '下载资料', text: '登录后点击资料右侧「下载」即可保存。普通用户每天最多下载 15 个不同资料，管理员角色不限额；待审核资料通过后才会对其他用户开放。一次要下多份时，可点列表上方的「批量下载」进入选择模式，勾选多行后点「下载选中」。部分浏览器（如 Edge）会限制连续多文件下载，建议允许本站的多文件下载权限，或使用 Chrome、分小批下载。' },
-        { icon: 'upload', heading: '上传资料', text: '登录后进入课程页面，点击「上传资料」；首页的「上传文件」按钮会先搜索课程。上传时选择资料类型并填写任课教师，可补充简介；单个文件不超过 50 MB，也可以切换到「文字录入」模式提交文本。普通用户上传后进入审核队列，通过后对所有人可见；被驳回时，通知和「我的上传」会显示原因，点击「重新上传」即可修改后再次提交。' },
-        { icon: 'edit', heading: '找不到课程？申请新建课程', text: '在上传入口中点击「新建课程」。通识课需要填写课程名称、课程代码和通识分类；专业课需要选择学院、专业和课程归属层级。可以在申请中附带文件或文字资料。系统会检查课程代码：如果该位置已有课程，应直接进入课程上传；如果课程已在其他位置存在，申请通过后会链接到原有课程。普通用户的新建课程申请需要管理员审核。' },
-        { icon: 'bell', heading: '通知中心和个人中心', text: '点击右上角头像：「通知中心」会显示审核、资料删除、举报处理、公告和问答互动等消息；「我的上传」可按已发布、审核中、已驳回、已删除查看资料；「我的下载」可查看正式下载记录；「我的收藏」可管理课程、资料和问答收藏；「个人中心」可修改昵称、简介、联系方式、头像、培养层次/学院/专业身份标签和密码。普通用户每天可修改一次完整身份标签，也可以决定这些身份是否显示在公开主页。' },
-        { icon: 'comment', heading: '问答区', text: '进入左侧「问答区」后，首次访问的未登录访客需要填写学号完成当前标签页验证。登录用户可以在站点开放提问/回答时参与内容创作。问答区支持两级标签筛选、默认/最新/最热排序、搜索、精选置顶、收藏问题或回答、回答点赞和采纳最佳回答。普通用户发布的问题和回答会先进入审核；被驳回后编辑内容即可重新提交。作者删除内容时需要填写理由，已有回答、点赞或收藏的内容会转为管理员审核的删除申请。' },
-        { icon: 'alert', heading: '举报与反馈', text: '资料详情和问答内容中都有「举报」入口。至少选择一个举报原因；选择「其他原因」时必须填写详细说明。普通用户每天最多提交 15 次举报。网站问题、课程树缺失、课程申请建议或合作事项，可通过 bnusparks@163.com 联系维护者，也可以在 GitHub 项目提交 Issue 或 PR。' },
-        { icon: 'mobile', heading: '移动端', text: '手机上点击左上角 ☰ 打开导航抽屉，即可浏览课程、搜索、查看资料、上传和下载。资料筛选、批量操作、问答编辑和文件预览在电脑或平板上显示更完整；批量下载也更适合在电脑浏览器中使用。' },
-      ]
+  "title": "使用教程",
+  "sections": [
+    {
+      "id": "account",
+      "icon": "user",
+      "heading": "注册与登录",
+      "badge": "开始使用",
+      "summary": "使用北师大校园邮箱注册，验证后登录。",
+      "text": "未登录可以浏览课程、搜索和查看公告及排行榜；下载、上传、收藏、我的课程和问答需要登录。登录可使用完整邮箱或学号，勾选「记住我」延长会话；浏览器标签页的登录状态相互隔离。",
+      "diagram": [
+        "校园邮箱注册",
+        "输入邮件验证码",
+        "登录并完善身份"
+      ],
+      "steps": [
+        "使用 @bnu.edu.cn 或 @mail.bnu.edu.cn 邮箱注册，默认后缀为 @mail.bnu.edu.cn。",
+        "输入邮件中的 6 位验证码：有效期 30 分钟，重发间隔 60 秒，错误最多 5 次后需重新获取。",
+        "忘记密码时使用邮件重置链接，链接有效 30 分钟；修改或重置密码会使旧令牌失效，需重新登录。"
+      ],
+      "scenarios": [
+        [
+          "珠海校区",
+          "选择珠海学院时会提示珠海站 zh.bnusparks.cn 仍在建设中。"
+        ]
+      ],
+      "tips": [
+        "不要向他人透露邮箱验证码或重置链接。"
+      ],
+      "tutorialRef": ["account", "account-register"],
+      "actionRef": "register"
     },
+    {
+      "id": "search",
+      "icon": "search",
+      "heading": "搜索",
+      "badge": "查找",
+      "summary": "从顶部搜索框进入独立搜索结果页。",
+      "text": "输入课程名、课程代码、资料标题、教师或描述，按 Enter 打开 /search。通识课程代码可用 GEN 开头的代码搜索；进入问答区后搜索框自动切换为问答搜索。",
+      "steps": [
+        "在「全部 / 课程 / 资料 / 问答」标签之间切换。",
+        "按结果类型筛选、排序和翻页；打开详情后返回时恢复搜索位置。"
+      ],
+      "tutorialRef": [
+        "find",
+        "find-search"
+      ],
+      "actionRef": "browse-courses"
+    },
+    {
+      "id": "browse",
+      "icon": "folder",
+      "heading": "浏览课程与资料",
+      "badge": "目录与广场",
+      "summary": "在课程目录和资料广场之间随时切换。",
+      "text": "课程目录按身份筛选本科、硕士研究生或博士研究生课程树。通识课沿「通识分类 → 课程 → 资料」浏览；专业课沿「学院 → 专业/方向 → 课程 → 资料」浏览。只有一个子项的中间层会自动跳过，本人学院优先排列。",
+      "diagram": [
+        "通识分类 / 学院",
+        "课程或专业方向",
+        "课程资料"
+      ],
+      "scenarios": [
+        [
+          "硕士·博士",
+          "底栏「去看看本科板块」可临时进入本科视角，不改变身份；可通过「返回硕士/博士板块」返回。没有正式代码的研究生课程显示「代码待补充」。"
+        ],
+        [
+          "资料广场",
+          "/plaza 在目录范围内浏览资料卡片，支持智能推荐、最新上传、下载最多和收藏最多排序，以及类型、格式、教师、收藏筛选；面包屑可切换同级或目录树。"
+        ]
+      ],
+      "tips": [
+        "课程列表支持类型筛选、上传日期/下载量/收藏量/教师排序及分页，置顶资料优先；存在未合并的同名课程时可用「同名课程」切换。",
+        "外观设置可保存默认浏览方式。"
+      ],
+      "tutorialRef": [
+        "find",
+        "find-plaza"
+      ],
+      "actionRef": "plaza"
+    },
+    {
+      "id": "download",
+      "icon": "arrow-down",
+      "heading": "预览、下载与校内加速",
+      "badge": "获取资料",
+      "summary": "先查看格式与额度，再下载所需资料。",
+      "text": "预览与下载需要登录；已通过审核的资料可供其他用户使用，待审核资料仅上传者和有权限的审核人员可预览或下载。普通用户每天最多使用 15 个不同资料的下载额度，同一天重复访问同一资料不额外占用；管理员不限额。",
+      "table": [
+        [
+          "格式",
+          "预览方式"
+        ],
+        [
+          "PDF",
+          "电脑端裁剪预览最多 3 页，裁剪成功不占额度；手机显示「下载 PDF」。"
+        ],
+        [
+          "图片、常见文本/代码",
+          "支持预览；文本显示前 500 字符。"
+        ],
+        [
+          "ZIP",
+          "仅预览目录树。"
+        ],
+        [
+          "PPT/PPTX 等",
+          "不支持内嵌渲染，请下载查看。"
+        ]
+      ],
+      "tips": [
+        "图片和文本等完整文件预览会计入额度；PDF 裁剪失败时可能退回完整预览并计入额度。",
+        "「批量下载」会分别下载所选文件。Edge 等浏览器可能拦截连续下载，可允许多文件下载、分批下载或使用 Chrome。",
+        "公网主站保存上传内容并提供预览。北京校园网通过 HTTPS 下载已审核文件时会探测校内镜像；Chrome/Edge 若提示「访问本地网络设备」可允许以启用加速。校外、校园网未认证、拒绝权限或珠海等无节点校区会回退公网。"
+      ],
+      "tutorialRef": [
+        "find",
+        "find-preview"
+      ],
+      "actionRef": "browse-courses"
+    },
+    {
+      "id": "timetable",
+      "icon": "calendar",
+      "heading": "我的课程与课表",
+      "badge": "个人课表",
+      "summary": "导入教务课表，在周视图与列表间切换。",
+      "text": "登录后从侧栏或手机导航进入「我的课程」，也可设为默认打开页。教务导出文件在浏览器本地解析，解析后的数据同步到账号，默认仅本人可见。",
+      "steps": [
+        "导入课程明细表或星期网格格式；支持北京 HTML .xls 和珠海二进制 .xls，也兼容 WPS/Excel 重新保存的文件。",
+        "北京本科标准课表按课程代码匹配平台：已关联课程可直达资料，未关联课程可发起建课申请。",
+        "硕博用户和珠海 noLink 课表只展示课程、时间和地点，不关联课程目录。",
+        "在「周课表」和「课程列表」间切换；可选 8 套配色，移动端可切换节次时间显示。手动添加不排时间的自学课只在列表显示。",
+        "最多管理 8 份课表；「重新导入」更新当前课表，「导入为新课表」另建一份。"
+      ],
+      "tutorialRef": [
+        "courses",
+        "courses-import"
+      ],
+      "actionRef": "my-courses"
+    },
+    {
+      "id": "upload",
+      "icon": "upload",
+      "heading": "上传与管理资料",
+      "badge": "分享",
+      "summary": "从独立上传工作区或课程页分享文件和文字。",
+      "text": "首页「上传文件」或 /upload 打开独立上传工作区，可从导入课表、收藏课程快速填写课程和教师，使用学院与课程双栏查找或课程树定位；也可在课程页点击「上传资料」。",
+      "steps": [
+        "选择「上传文件」或「文字录入」。文件可多选并顺序上传，每个不超过 50 MB；图片会去除 EXIF，危险可执行文件会被拒绝。文字保存为 .txt。",
+        "选择资料类型并填写任课教师；标题留空时使用文件名或文字前 20 字。占位代码课程可在上传时补充教务课程代码。",
+        "普通用户上传进入审核；自动托管课程和有权限的管理员或审核人员上传通常可直接发布，具体以审核范围设置为准。"
+      ],
+      "scenarios": [
+        [
+          "我的上传",
+          "头像菜单中查看「已发布 / 审核中 / 已驳回 / 已删除」；驳回后可查看原因并点击「↻ 重新上传」。"
+        ],
+        [
+          "修改与恢复",
+          "已发布资料的详情可由上传者直接修改标题、教师和简介；删除后有 48 小时恢复窗口。"
+        ]
+      ],
+      "tutorialRef": [
+        "share",
+        "share-workspace"
+      ],
+      "actionRef": "upload-picker"
+    },
+    {
+      "id": "new-course",
+      "icon": "sparkle",
+      "heading": "找不到课程？",
+      "badge": "新建课程",
+      "summary": "先核对现有课程，再提交新建课程申请。",
+      "text": "选择「新建课程」：通识课填写名称、代码和通识分类；专业课选择学院、专业和课程归属层级。可以同时附上文件或文字。系统检查已有代码，避免重复或关联已有的跨目录课程；普通用户申请需要管理员审核。",
+      "tutorialRef": [
+        "share",
+        "share-course"
+      ],
+      "actionRef": "new-course"
+    },
+    {
+      "id": "personal",
+      "icon": "star",
+      "heading": "收藏、个人中心与外观",
+      "badge": "个人设置",
+      "summary": "管理收藏、个人资料和阅读偏好。",
+      "text": "「我的收藏」分为课程、文件和帖子；「我的下载」记录正式下载。排行榜提供下载、收藏和用户贡献排行，可查看上传数、获得的下载和收藏。",
+      "steps": [
+        "个人中心可修改昵称（最多 50 字）、头像（JPG/JPEG/PNG/WebP，最多 2 MB，缩至最长边 200px）、简介（最多 200 字）、联系方式和密码。普通用户的公开主页不显示联系邮箱或登录邮箱；其他联系方式可能公开展示。",
+        "身份标签包括培养层次、学院、专业，普通用户每天可修改一次；可分别设置「公开显示培养层次 / 学院 / 专业」。",
+        "登录后从头像菜单「外观调整」进入，访客从顶栏「外观」进入：可选暖色、冷色、暗色或跟随系统；信息密度可选「松散 / 紧凑」，资料浏览可选「课程目录 / 资料广场」，移动端导航可选「底部导航 / 汉堡菜单」，默认打开「首页 / 我的课程」，课表文字可选「靠左 / 居中 / 靠右」。登录用户的外观设置同步账号，访客保存在本地。"
+      ],
+      "tutorialRef": [
+        "account",
+        "account-identity"
+      ],
+      "actionRef": "profile"
+    },
+    {
+      "id": "qa",
+      "icon": "comment",
+      "heading": "问答与新生指南",
+      "badge": "交流",
+      "summary": "登录后进入问答；提问和回答受站点开放状态控制。",
+      "text": "使用两级标签和关键词查找内容，可按默认、最新、热度排序；精选置顶最多 5 篇。支持收藏、点赞和查看编辑历史。普通用户能否提问和回答取决于站点开放开关。",
+      "steps": [
+        "提问填写标题（最多 100 字）、正文（最多 1000 字），并选择一级和二级标签。",
+        "回答支持富文本和图片，最多 20000 字；编辑草稿自动保存在本地。",
+        "普通用户提交后进入审核，被驳回可编辑并重新提交。开放时问题作者或问答管理员可采纳或取消采纳一个最佳回答。",
+        "作者删除需填写不超过 500 字的理由；已有回答、点赞或收藏时会成为管理员删除申请。"
+      ],
+      "tutorialRef": [
+        "qa",
+        "qa-ask"
+      ],
+      "actionRef": "qa"
+    },
+    {
+      "id": "contact",
+      "icon": "bell",
+      "heading": "通知、举报与联系",
+      "badge": "保持联系",
+      "summary": "在通知中心查看处理进度，用合适的渠道反馈。",
+      "text": "通知中心包括审核结果、删除与恢复、举报处理、公告和问答互动；可以标记已读、删除、清空，并从通知跳转。手机可使用底栏或导航抽屉。",
+      "steps": [
+        "资料详情和问答中可举报：至少选择一个原因，选「其他原因」须填写说明；资料举报可选择「连带举报该用户」。",
+        "普通用户每天最多举报 15 次，同一目标只能举报一次；一般反馈请不要使用举报。",
+        "「关于 → 联系我们」展示动态微信交流群二维码和有效期；也可通过 bnusparks@163.com、GitHub（https://github.com/ninelives233/BNUSparks）Issues/PR 或反馈问卷（https://wj.qq.com/s2/27532661/uiui/）联系。"
+      ],
+      "tutorialRef": ["account", "account-notify"],
+      "actionRef": "notif"
+    }
+  ]
+},
     announcements: {
       title: '公告',
       sections: [
@@ -263,10 +481,145 @@
     }
   };
 
+  // Shared manual renderer. Tutorial copy is data; insert all copy as text.
+  window.BnuRenderTutorialGuide = function (container, options) {
+    options = options || {};
+    if (container._tgCleanup) container._tgCleanup();
+    container.textContent = '';
+    function node(tag, cls, value) {
+      var el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (value != null) el.textContent = value;
+      return el;
+    }
+    var shell = node('div', 'tg-shell');
+    var toc = node('nav', 'tg-toc');
+    toc.setAttribute('aria-label', '教程章节');
+    toc.appendChild(node('div', 'tg-toc-title', '使用手册 · 目录'));
+    var links = node('div', 'tg-toc-links');
+    toc.appendChild(links);
+    var main = node('div', 'tg-main');
+    var intro = node('header', 'tg-intro');
+    intro.appendChild(node('span', 'tg-eyebrow', 'BNU SPARKS / 使用手册'));
+    var title = node('h2', 'tg-title', '从查找到分享');
+    title.tabIndex = -1;
+    intro.appendChild(title);
+    intro.appendChild(node('p', '', '按章节查找操作、权限与校区差异。选择目录可直接跳转，带按钮的章节还可观看演示或进入功能。'));
+    main.appendChild(intro);
+    var cards = [], buttons = [];
+    var scrollRoot = options.scrollRoot || window;
+    var current = -1;
+    function setActive(index) {
+      if (index === current || index < 0) return;
+      current = index;
+      buttons.forEach(function (button, i) {
+        button.classList.toggle('is-active', i === index);
+        if (i === index) button.setAttribute('aria-current', 'location');
+        else button.removeAttribute('aria-current');
+      });
+    }
+    function jump(index) {
+      var card = cards[index];
+      var behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      var offset = window.matchMedia('(max-width: 768px)').matches ? toc.offsetHeight + 16 : 16;
+      if (scrollRoot === window) window.scrollTo({ top: window.scrollY + card.getBoundingClientRect().top - offset, behavior: behavior });
+      else scrollRoot.scrollTo({ top: scrollRoot.scrollTop + card.getBoundingClientRect().top - scrollRoot.getBoundingClientRect().top - offset, behavior: behavior });
+      setActive(index);
+    }
+    staticPages.tutorial.sections.forEach(function (sec, index) {
+      var button = node('button', 'tg-toc-link', String(index + 1).padStart(2, '0') + '  ' + sec.heading);
+      button.type = 'button';
+      button.addEventListener('click', function () { jump(index); });
+      links.appendChild(button); buttons.push(button);
+      var card = node('section', 'tg-card');
+      card.id = 'tg-' + sec.id;
+      var head = node('header', 'tg-card-head');
+      var mark = node('span', 'tg-card-icon');
+      // iconSvg accepts only names from the site's fixed icon allowlist.
+      mark.innerHTML = iconSvg(sec.icon, 'tg-icon');
+      head.appendChild(mark);
+      var headText = node('div', 'tg-card-heading');
+      headText.appendChild(node('span', 'tg-number', 'CHAPTER ' + String(index + 1).padStart(2, '0')));
+      headText.appendChild(node('h3', '', sec.heading));
+      head.appendChild(headText);
+      head.appendChild(node('span', 'tg-badge', sec.badge));
+      card.appendChild(head);
+      card.appendChild(node('p', 'tg-summary', sec.summary));
+      card.appendChild(node('p', 'tg-text', sec.text));
+      if (sec.diagram && sec.diagram.length) {
+        var diagram = node('div', 'tg-diagram');
+        sec.diagram.forEach(function (part, i) {
+          if (i) diagram.appendChild(node('span', 'tg-arrow', '→'));
+          diagram.appendChild(node('span', 'tg-diagram-node', part));
+        });
+        card.appendChild(diagram);
+      }
+      if (sec.scenarios && sec.scenarios.length) {
+        var scenarios = node('div', 'tg-scenarios');
+        sec.scenarios.forEach(function (pair) {
+          var box = node('div', 'tg-scenario');
+          box.appendChild(node('strong', '', pair[0])); box.appendChild(node('p', '', pair[1])); scenarios.appendChild(box);
+        });
+        card.appendChild(scenarios);
+      }
+      if (sec.steps && sec.steps.length) {
+        var steps = node('ol', 'tg-steps');
+        sec.steps.forEach(function (step) { steps.appendChild(node('li', '', step)); });
+        card.appendChild(steps);
+      }
+      if (sec.table && sec.table.length) {
+        var tableWrap = node('div', 'tg-table-wrap'), table = node('table', 'tg-table');
+        sec.table.forEach(function (row, i) {
+          var tr = node('tr');
+          row.forEach(function (value) { var cell = node(i ? 'td' : 'th', '', value); if (!i) cell.scope = 'col'; tr.appendChild(cell); });
+          table.appendChild(tr);
+        });
+        tableWrap.appendChild(table); card.appendChild(tableWrap);
+      }
+      if (sec.tips && sec.tips.length) {
+        var tips = node('aside', 'tg-tips'); tips.appendChild(node('strong', '', '使用提示'));
+        var ul = node('ul'); sec.tips.forEach(function (tip) { ul.appendChild(node('li', '', tip)); }); tips.appendChild(ul); card.appendChild(tips);
+      }
+      var footer = node('footer', 'tg-actions');
+      if (typeof options.onWatchLesson === 'function' && sec.tutorialRef) {
+        var watch = node('button', 'tg-action', '观看动画演示'); watch.type = 'button';
+        watch.addEventListener('click', function () { options.onWatchLesson(sec.tutorialRef[0], sec.tutorialRef[1]); }); footer.appendChild(watch);
+      }
+      if (typeof options.onTryAction === 'function' && sec.actionRef) {
+        var action = node('button', 'tg-action tg-action-primary', '去试试'); action.type = 'button';
+        action.addEventListener('click', function () { options.onTryAction(sec.actionRef); }); footer.appendChild(action);
+      }
+      if (footer.children.length) card.appendChild(footer);
+      main.appendChild(card); cards.push(card);
+    });
+    shell.appendChild(toc); shell.appendChild(main); container.appendChild(shell);
+    var pending = 0;
+    function updateActive() {
+      pending = 0;
+      if (!container.isConnected) { cleanup(); return; }
+      var top = scrollRoot === window ? 0 : scrollRoot.getBoundingClientRect().top;
+      var threshold = top + (window.matchMedia('(max-width: 768px)').matches ? toc.offsetHeight + 35 : 80);
+      var active = 0;
+      cards.forEach(function (card, i) { if (card.getBoundingClientRect().top <= threshold) active = i; });
+      setActive(active);
+    }
+    function onScroll() { if (!container.isConnected) { cleanup(); return; } if (!pending) pending = window.requestAnimationFrame(updateActive); }
+    function cleanup() { scrollRoot.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); if (pending) window.cancelAnimationFrame(pending); container._tgCleanup = null; }
+    scrollRoot.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    container._tgCleanup = cleanup;
+    setActive(0);
+    return title;
+  };
+
   function renderStaticView(viewKey) {
     const data = staticPages[viewKey];
     const container = document.getElementById(viewKey + 'Content');
     if (!container) return;
+    if (viewKey === 'tutorial' && window.BnuRenderTutorialGuide) {
+      window.BnuRenderTutorialGuide(container, { standalone: true });
+      return;
+    }
     container.innerHTML = data.sections.map(s =>
       '<section class="about-section">' + (s.heading ? '<h3>' + iconSvg(s.icon, 'about-section-icon') + esc(s.heading) + '</h3>' : '') + '<p>' + esc(s.text) + '</p></section>'
     ).join('');
@@ -363,7 +716,7 @@
           html += '<div class="ranking-paper">';
           html += filtered.map(function(m, i){
             var idx = allItems.indexOf(m) + 1;
-            var metaParts = [m.course_name, m.college].filter(Boolean).map(esc);
+            var metaParts = [m.course_name, m.uploader_name, m.college].filter(Boolean).map(esc);
             var secondaryMetric = isFavoriteRanking
               ? ((m.download_count || 0) + ' 次下载')
               : ((m.favorite_count || 0) + ' 次收藏');

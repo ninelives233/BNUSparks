@@ -15,6 +15,7 @@
   // ── 运行状态 ──
   var overlay = null;          // .tutorial-overlay 根节点
   var dialog = null;           // .tutorial-dialog
+  var fallbackGuide = null;    // 加载失败时的文字指南监听
   var player = null;           // BnuTutorialPlayer 实例
   var phase = 'closed';        // closed | loading | open | error | closing
   var openPromise = null;
@@ -76,7 +77,12 @@
   }
 
   // ── 清理（不动历史） ──
+  function cleanupFallbackGuide() {
+    if (fallbackGuide && fallbackGuide._tgCleanup) fallbackGuide._tgCleanup();
+    fallbackGuide = null;
+  }
   function cleanupOverlay() {
+    cleanupFallbackGuide();
     if (phase === 'closed' && !overlay) return;
     // closing 也是“曾经打开”：关闭事件照常广播，外部监听者不丢信号
     var wasOpen = phase === 'open' || phase === 'closing';
@@ -133,6 +139,7 @@
 
   // 显式入口的加载失败壳：重试 / 文字说明 / 关闭；自动触发保持安静。
   function renderLoadError(onRetry) {
+    cleanupFallbackGuide();
     phase = 'error';
     dialog.textContent = '';
     var box = document.createElement('div');
@@ -190,7 +197,13 @@
     back.textContent = '← 返回';
     back.addEventListener('click', function () { renderLoadError(true); });
     box.appendChild(back);
-    if (data && data.sections) {
+    if (typeof window.BnuRenderTutorialGuide === 'function') {
+      var guide = document.createElement('div');
+      guide.className = 'tutorial-guide';
+      box.appendChild(guide);
+      fallbackGuide = guide;
+      window.BnuRenderTutorialGuide(guide, { scrollRoot: box });
+    } else if (data && data.sections) {
       var h = document.createElement('h2');
       h.textContent = data.title || '使用教程';
       h.className = 'tutorial-guide-fallback-title';
@@ -219,6 +232,11 @@
     actions.appendChild(close);
     box.appendChild(actions);
     dialog.appendChild(box);
+    var title = document.createElement('h2');
+    title.id = 'tutorialDialogTitle';
+    title.className = 'tutorial-sr';
+    title.textContent = '木铎星火使用教程：文字使用说明';
+    dialog.appendChild(title);
   }
 
   function loadFeature() {
@@ -412,6 +430,30 @@
   // 动作白名单分发：不接受任意 URL 或函数名字符串。
   // 写操作与下载仍由真实业务 UI 确认；教程只负责合法的业务入口导航。
   var ACTION_RUNNERS = {
+    'plaza': function () {
+      if (window.BnuPlaza && typeof window.BnuPlaza.show === 'function') {
+        window.BnuPlaza.show({}); return { view: 'plaza', extra: {} };
+      }
+      showAllCourses(); return { view: 'explorer', extra: {} };
+    },
+    'register': function () {
+      if (!window.currentUser) {
+        if (typeof showRegisterModal === 'function') { showRegisterModal(); return null; }
+        if (typeof showRegister === 'function') { showLoginModal(); showRegister(); return null; }
+      }
+      if (typeof showProfile === 'function') { showProfile(); return { view: 'profile', extra: {} }; }
+      return null;
+    },
+    'profile': function () { showProfile(); return { view: 'profile', extra: {} }; },
+    'appearance': function () {
+      if (window.currentUser) {
+        var drawer = document.getElementById('notifDrawer');
+        if (drawer && drawer.style.display !== 'flex') toggleNotifDrawer();
+        showDrawerAppearance();
+      } else showGuestAppearance();
+      return null;
+    },
+    'notif': function () { showNotifFull(); return { view: 'notif', extra: {} }; },
     'browse-courses': function () {
       showAllCourses('通识课');
       // 待页面就绪再聚焦站点搜索框：不填入示例关键词、不执行搜索
@@ -466,6 +508,9 @@
       });
       return;
     }
+    // 注册窗口使用原生 modal 历史记录，必须先把教程历史项还原，
+    // 避免关闭注册窗口后返回到已经销毁的教程。
+    if (wasTutorialEntry && actionId === 'register' && !window.currentUser) restoreSourceEntry();
     suppressPush(true);
     var result = null;
     try { result = runner(); } finally { suppressPush(false); }

@@ -110,7 +110,7 @@
   // v414：问答区首渲及入口等待认证态落定，修复刷新时误弹登录弹窗；课表页去掉冗余只读提示。
   // v415：校内文件加速站收敛为下载镜像——只替换正式下载目标。
   // v416：交流群二维码改为后台动态管理（admin.css 新增概览管理卡片样式）。
-  var VERSION = '457';
+  var VERSION = '458';
   var loadedScripts = Object.create(null);
   var loadedStyles = Object.create(null);
   var scriptPromises = Object.create(null);
@@ -186,7 +186,7 @@
     upload: ['upload.css'],
     // 演示 DOM 复用站点真实 class：教程需要 Explorer/问答/课表的业务 CSS 同源渲染
     // v350：教程搜索场景改用独立结果页演示（search.css 与业务同源）
-    tutorial: ['tutorial.css', 'course.css', 'qa.css', 'timetable.css', 'search.css']
+    tutorial: ['tutorial.css', 'course.css', 'qa.css', 'timetable.css', 'search.css', 'plaza.css', 'upload.css']
   };
 
   function loadStyle(name) {

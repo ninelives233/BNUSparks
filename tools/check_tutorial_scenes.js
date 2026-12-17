@@ -194,7 +194,7 @@ function check(cond, msg) {
 check(D.capability() === 'generic', 'capability()：无会话信息应为 generic');
 
 const lessons = D.allLessonIds();
-check(lessons.length === 25, '分镜总数应为 25，实际 ' + lessons.length);
+check(lessons.length === 31, '分镜总数应为 31，实际 ' + lessons.length);
 
 for (const id of lessons) {
   const lesson = D.lessons[id];
@@ -256,6 +256,30 @@ for (const id of lessons) {
     const last=timeline.beats[timeline.beats.length-1];
     check(timeline.end-last.act>=1000,label+'：最终结果没有足够观察时间');
     check(timeline.end>=Math.max(...timeline.beats.map(b=>Math.max(b.act+500,b.at+(b.camera?b.camera.ms:0)))),label+'：结束早于最后动作/镜头');
+    if (id === 'find-plaza') {
+      scene.go(3);
+      check(scene.root.querySelector('[data-mark="plaza-filter"]').textContent.includes('笔记'), '资料广场应展示跨课程筛选结果');
+      check(!scene.root.querySelector('[data-mark="plaza-tree"]').classList.contains('is-hidden'), '资料广场应能展开目录树');
+    }
+    if (id === 'account-register') {
+      scene.go(3);
+      check(scene.root.querySelector('[data-mark="register-code"]').value === '123456', '注册演示应填入六位验证码');
+      check(scene.root.textContent.includes('30 分钟'), '注册演示应说明验证码有效期');
+    }
+    if (id === 'account-identity') {
+      scene.go(3);
+      check(scene.root.querySelector('[data-mark="identity-education"]').textContent.includes('硕士'), '身份演示应设置培养层次');
+      check(scene.root.querySelector('[data-mark="identity-peek"]').textContent.includes('本科'), '身份演示应展示本科板块入口');
+    }
+    if (id === 'account-appearance') {
+      scene.go(3);
+      check(scene.root.querySelector('[data-mark="appearance-browse"]').textContent.includes('资料广场'), '外观演示应能选择默认浏览方式');
+    }
+    if (id === 'account-notify') {
+      scene.go(3);
+      check(scene.root.querySelector('[data-mark="notify-results"]').textContent.includes('举报'), '通知演示应展示举报处理结果');
+      check(!scene.root.querySelector('[data-mark="notify-links"]').classList.contains('is-hidden'), '通知演示应展示下载与交流群入口');
+    }
     if(id==='courses-import') {
       scene.go(scene.steps-1);
       check(!!scene.root.querySelector('[data-mark="btn-confirm"]')===(capability==='link'),'导入确认窗必须与能力一致');
@@ -337,6 +361,17 @@ player.el.dispatch('keydown',{key:'ArrowRight',target:player.el.querySelector('.
 check(player.debugState().activeIndex===0,'阅读区域方向键不接管');
 player.el.dispatch('keydown',{key:'ArrowRight',target:player.el.querySelector('.tutorial-dot')});player.debugAdvance(300);
 check(player.debugState().activeIndex===1,'导航区域方向键可切项');player.destroy();
+let guideCleanups=0, guideOptions;
+sandbox.BnuRenderTutorialGuide=(wrap,options)=>{guideOptions=options;wrap._tgCleanup=()=>{guideCleanups++;wrap._tgCleanup=null;};return makeNode('h2');};
+player=mount({mode:'catalog'});click(player,'.tutorial-aux-btn'); // first auxiliary button starts the core tutorial
+player.showCatalog();
+player.el.querySelectorAll('.tutorial-aux-btn')[1].dispatch('click');
+check(player.debugState().view==='guide','可以打开文字指南');
+guideOptions.onWatchLesson('account','account-register');
+check(guideCleanups===1 && player.debugState().lessonId==='account-register','从指南进入分镜应清理监听');
+player.showCatalog();player.el.querySelectorAll('.tutorial-aux-btn')[1].dispatch('click');player.destroy();
+check(guideCleanups===2,'销毁指南应清理监听');
+delete sandbox.BnuRenderTutorialGuide;
 const progressCache=new Map();sandbox.localStorage={getItem:k=>progressCache.get(k),setItem:(k,v)=>progressCache.set(k,v),removeItem:k=>progressCache.delete(k)};
 progressCache.set('bnu:tutorial:account:test:v1',JSON.stringify({seen:{'courses-import':2},pending:[{lesson_id:'courses-import',revision:2},{lesson_id:'removed-lesson',revision:1},{lesson_id:'courses-import',revision:D.lessons['courses-import'].revision}]}));
 const cachedProgress=P.createProgress('test',()=>1);

@@ -535,12 +535,12 @@ def api_stats(request):
     popular = list(Material.objects.filter(review_status="approved") \
         .annotate(favorite_count=Count("favorited_by", distinct=True)) \
         .order_by("-download_count", "-created_at", "id") \
-        .select_related("course", "course__college")[:limit])
+        .select_related("course", "course__college", "uploader")[:limit])
 
     favorited = list(Material.objects.filter(review_status="approved") \
         .annotate(favorite_count=Count("favorited_by", distinct=True)) \
         .order_by("-favorite_count", "-download_count", "-created_at", "id") \
-        .select_related("course", "course__college")[:limit])
+        .select_related("course", "course__college", "uploader")[:limit])
 
     recent = list(Material.objects.filter(review_status="approved") \
         .order_by("-created_at") \
@@ -565,6 +565,7 @@ def api_stats(request):
         "title": m.title,
         "course_code": m.course.code if m.course_id else "",
         "course_name": displayed_course_name(m),
+        "uploader_name": (m.uploader.first_name if m.uploader else m.uploader_name) or "",
         "course_type": m.course.course_type if m.course_id else "",
         "college": m.course.college.short_name if m.course_id and m.course.college_id else "",
         "download_count": m.download_count,
@@ -579,6 +580,7 @@ def api_stats(request):
         "title": m.title,
         "course_code": m.course.code if m.course_id else "",
         "course_name": displayed_course_name(m),
+        "uploader_name": (m.uploader.first_name if m.uploader else m.uploader_name) or "",
         "course_type": m.course.course_type if m.course_id else "",
         "college": m.course.college.short_name if m.course_id and m.course.college_id else "",
         "download_count": m.download_count,

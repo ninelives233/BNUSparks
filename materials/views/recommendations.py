@@ -401,6 +401,7 @@ def _serialize_candidate(
         "title": material.title,
         "course_code": course.code if course else "",
         "course_name": display_name or (course.name if course else ""),
+        "uploader_name": (material.uploader.first_name if material.uploader else material.uploader_name) or "",
         "course_type": course.course_type if course else "",
         "file_type": material.material_type.name if material.material_type else (material.file_type or "其他"),
         "file_extension": (material.file_name or "").rsplit(".", 1)[-1].lower() if "." in (material.file_name or "") else "",
@@ -439,7 +440,7 @@ def api_recommendations(request):
     base = Material.objects.filter(
         review_status="approved", course__isnull=False,
     ).exclude(id__in=ghost_ids).exclude(_test_account_q()).select_related(
-        "course", "course__merged_into", "material_type",
+        "course", "course__merged_into", "material_type", "uploader",
     ).annotate(favorite_count=Count("favorited_by", distinct=True))
     from .plaza import _visible_course_ids
     visible_ids = _visible_course_ids(user)

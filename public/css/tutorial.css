@@ -1296,3 +1296,33 @@
 .tutorial-static-nav .tutorial-arrow { position: static; transform: none; width: 44px; height: 44px; }
 
 .tutorial-demo-frame .td-import-file { width: 86%; align-self: center; }
+
+/* 文字手册使用较宽的阅读区域；切回目录或演示后恢复普通浮窗宽度。 */
+.tutorial-dialog.is-guide-dialog { width: min(1040px, calc(100vw - 48px)); max-height: min(900px, calc(100vh - 48px)); max-height: min(900px, calc(100dvh - 48px)); }
+.tutorial-root.is-guide-view .tutorial-body { padding: 0 2px 12px; }
+.tutorial-root.is-guide-view .tutorial-guide { display: block; }
+.tutorial-shell.is-guide { overflow-y: auto; }
+@media (max-width: 600px) {
+  .tutorial-dialog.is-guide-dialog { width: calc(100vw - 16px); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
+  .tutorial-root.is-guide-view { padding: 12px; }
+  .tutorial-root.is-guide-view .tutorial-body { padding: 0 1px 8px; }
+}
+
+/* 新教程场景只约束演示舞台，避免业务页面的大尺寸组件挤压。 */
+.tutorial-demo-frame.td-phase2 { padding: 8px; gap: 8px; }
+.tutorial-demo-frame .td-p2-panel { display: flex; flex-direction: column; gap: 9px; width: 100%; min-width: 0; min-height: 0; padding: 12px; }
+.tutorial-demo-frame .td-p2-panel h3, .tutorial-demo-frame .td-p2-modal h3 { margin: 0; font-size: 1rem; }
+.tutorial-demo-frame .td-p2-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tutorial-demo-frame .td-p2-stack { display: flex; flex-direction: column; gap: 6px; }
+.tutorial-demo-frame .td-p2-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.tutorial-demo-frame .td-p2-card { padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--raised); white-space: pre-line; font-size: .8rem; }
+.tutorial-demo-frame .td-p2-modal { display: flex; flex-direction: column; gap: 8px; width: min(390px, 100%); padding: 14px; overflow: auto; }
+.tutorial-demo-frame .td-p2-modal .mf-input { width: 100%; }
+.tutorial-demo-frame .td-p2-panel .up-dropzone { padding: 10px; min-height: 0; }
+.tutorial-demo-frame .td-p2-panel .appearance-choice { padding: 7px 10px; min-height: 0; }
+@media (max-width: 600px) {
+  .tutorial-demo-frame.td-phase2 { padding: 4px; }
+  .tutorial-demo-frame .td-p2-panel { padding: 8px; gap: 6px; }
+  .tutorial-demo-frame .td-p2-grid { grid-template-columns: 1fr; }
+  .tutorial-demo-frame .td-p2-modal { padding: 10px; }
+}

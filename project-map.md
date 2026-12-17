@@ -26,7 +26,7 @@
 | 我的课程/课表 | `user_timetable.py`、`public/js/timetable.js`、`public/css/timetable.css` |
 | 监测与管理员状态 | `monitoring_events.py`、`admin_monitoring.py`、`public/js/admin-*.js` |
 | 前端启动与路由 | `public/index.html`、`public/js/app.js`、`views.js`、`feature-loader.js`；favicon 与顶栏图标共享透明轮廓，横版 logo 使用 `public/bnusparks-wordmark.png`；顶栏标记浅色统一红、暗色统一白 |
-| 动画使用教程（浮窗、五组目录、首次登录核心导览） | `public/js/tutorial-entry.js`（静态入口）、`tutorial-data/scenes/player.js`（懒加载）、`public/css/tutorial.css`、`materials/views/tutorial.py` |
+| 动画使用教程（浮窗、六组目录、首次登录核心导览） | `public/js/tutorial-entry.js`（静态入口）、`tutorial-data/scenes/player.js`（懒加载）、`public/css/tutorial.css`、`materials/views/tutorial.py` |
 | 前端 API、认证与共用工具 | `public/js/utils.js`、`auth.js`、`profile.js`、`notifications.js` |
 | 课程浏览和资料详情 | `public/js/explorer-*.js`、`public/css/course.css`、`files.css` |
 | 资料广场与浏览方式 | `public/js/materials-plaza.js`、`plaza.css`、`appearance.js` |

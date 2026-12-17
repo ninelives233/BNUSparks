@@ -2043,7 +2043,124 @@
     };
   }
 
+  // 新分镜继续使用站点组件类；所有元素都是演示节点，不触发业务请求。
+  function findPlaza(ctx) {
+    var root = el('div', 'tutorial-demo-frame td-phase2');
+    var nav = el('div', 'plaza-switch-bar td-p2-row');
+    nav.appendChild(btnEl('plaza-chip', '课程目录'));
+    var switcher = btnEl('plaza-chip', '资料广场', 'plaza-switch'); nav.appendChild(switcher);
+    root.appendChild(nav);
+    var page = el('div', 'plaza-view td-p2-panel'); setHidden(page, true);
+    var crumb = mark('plaza-crumb', el('div', 'breadcrumb plaza-breadcrumb', '全部资料  ›  通识课  ▾'));
+    var toolbar = el('div', 'plaza-toolbar td-p2-row');
+    var filter = btnEl('plaza-chip', '类型：全部 ▾', 'plaza-filter');
+    var sort = btnEl('plaza-chip', '排序：智能推荐 ▾', 'plaza-sort');
+    toolbar.appendChild(filter); toolbar.appendChild(sort);
+    var grid = el('div', 'plaza-grid td-p2-grid');
+    grid.appendChild(el('div', 'plaza-card td-p2-card', '期末复习提纲.pdf\n学习方法导论'));
+    grid.appendChild(el('div', 'plaza-card td-p2-card', '课程笔记.pdf\n学术写作'));
+    page.appendChild(crumb); page.appendChild(toolbar); page.appendChild(grid);
+    var tree = mark('plaza-tree', el('div', 'plaza-tree-body td-p2-card', '目录树  ›  通识课  ›  学习方法导论'));
+    setHidden(tree, true); page.appendChild(tree); root.appendChild(page);
+    return { root: root, steps: 4, targets: ['plaza-switch', 'plaza-filter', 'plaza-sort', 'plaza-crumb'],
+      clicks: [true, true, true, true], apply: [
+        function () { reveal(page); switcher.classList.add('is-active'); },
+        function () { filter.textContent = '类型：笔记'; },
+        function () { sort.textContent = '排序：智能推荐'; sort.classList.add('is-hot'); },
+        function () { reveal(tree); }
+      ] };
+  }
+
+  function shareWorkspace(ctx) {
+    var root = el('div', 'tutorial-demo-frame td-phase2');
+    var start = el('div', 'td-p2-panel');
+    start.appendChild(el('h3', '', '首页'));
+    start.appendChild(btnEl('mf-btn', '上传文件', 'workspace-open')); root.appendChild(start);
+    var page = el('div', 'up-page td-p2-panel'); setHidden(page, true);
+    page.appendChild(el('h3', 'up-title', '上传课程资料'));
+    var quick = btnEl('up-quick-toggle', '辅助填入 · 我的课程（课表 / 收藏）', 'workspace-course'); page.appendChild(quick);
+    var selected = el('div', 'up-course-meta-bar td-p2-card', '学习方法导论 · DEMO101'); setHidden(selected, true); page.appendChild(selected);
+    var file = btnEl('up-dropzone', '点击或拖拽文件到这里上传', 'workspace-file'); page.appendChild(file);
+    var submit = btnEl('mf-btn', '提交上传', 'workspace-submit'); page.appendChild(submit); root.appendChild(page);
+    return { root: root, steps: 4, targets: ['workspace-open', 'workspace-course', 'workspace-file', 'workspace-submit'], apply: [
+      function () { swapPage(start, page); }, function () { reveal(selected); },
+      function () { file.textContent = '期末复习提纲.pdf · 笔记 · 示例教师'; },
+      function () { submit.textContent = '等待审核'; }
+    ] };
+  }
+
+  function accountRegister(ctx) {
+    var root = el('div', 'tutorial-demo-frame td-phase2');
+    var launch = btnEl('mf-btn', '注册', 'register-open'); root.appendChild(topStrip([launch]));
+    var overlay = el('div', 'modal-overlay'); setHidden(overlay, true);
+    var card = el('div', 'modal-card td-p2-modal');
+    card.appendChild(el('h3', '', '注册账号'));
+    var email = inputEl('mf-input', { placeholder: '校园邮箱', mark: 'register-email' }); card.appendChild(email);
+    var code = inputEl('mf-input', { placeholder: '6 位邮箱验证码', mark: 'register-code' }); card.appendChild(code);
+    card.appendChild(el('p', 'mf-email-hint', '验证码 30 分钟有效'));
+    var login = btnEl('mf-btn', '验证并激活', 'register-activate'); card.appendChild(login);
+    overlay.appendChild(card); root.appendChild(overlay);
+    return { root: root, steps: 4, targets: ['register-open', 'register-email', 'register-code', 'register-activate'], apply: [
+      function () { reveal(overlay); }, function () { typedInto(email, '2026000000@mail.bnu.edu.cn'); },
+      function () { typedInto(code, '123456'); }, function () { login.textContent = '验证成功 · 邮箱或学号登录'; }
+    ] };
+  }
+
+  function accountIdentity(ctx) {
+    var root = el('div', 'tutorial-demo-frame td-phase2');
+    var page = el('div', 'td-p2-panel');
+    page.appendChild(el('h3', '', '个人中心'));
+    var edit = btnEl('mf-btn', '编辑身份', 'identity-open'); page.appendChild(edit);
+    var form = el('div', 'mf-ident-row td-p2-stack'); setHidden(form, true);
+    var edu = btnEl('mf-input', '培养层次：本科 / 硕士 / 博士', 'identity-education');
+    var major = el('div', 'mf-input', '学院 · 专业');
+    var visibility = btnEl('mf-input', '公开显示培养层次 / 学院 / 专业', 'identity-visibility');
+    form.appendChild(edu); form.appendChild(major); form.appendChild(visibility); page.appendChild(form);
+    var peek = btnEl('edu-peek-bar', '去看看本科板块 →', 'identity-peek'); setHidden(peek, true); page.appendChild(peek); root.appendChild(page);
+    return { root: root, steps: 4, targets: ['identity-open', 'identity-education', 'identity-visibility', 'identity-peek'], apply: [
+      function () { reveal(form); }, function () { edu.textContent = '培养层次：硕士'; major.textContent = '示例学院 · 示例专业'; },
+      function () { visibility.textContent = '✓ 公开显示培养层次 / 学院 / 专业'; reveal(peek); },
+      function () { peek.textContent = '本科板块 · 返回硕士板块'; }
+    ] };
+  }
+
+  function accountAppearance(ctx) {
+    var root = el('div', 'tutorial-demo-frame td-phase2');
+    root.appendChild(topStrip([avatar('appearance-open')]));
+    var panel = el('div', 'appearance-panel td-p2-panel'); setHidden(panel, true);
+    panel.appendChild(el('h3', '', '外观设置'));
+    var theme = mark('appearance-theme', el('div', 'td-p2-stack'));
+    theme.appendChild(el('span', '', '主题色'));
+    var themes = el('div', 'td-p2-row'); ['暖色', '冷色', '暗色', '跟随系统'].forEach(function (name) { themes.appendChild(btnEl('appearance-choice appearance-theme-choice', name)); }); theme.appendChild(themes); panel.appendChild(theme);
+    var density = btnEl('appearance-choice', '信息密度：松散 / 紧凑', 'appearance-density'); panel.appendChild(density);
+    var browse = btnEl('appearance-choice', '默认浏览：课程目录 / 资料广场', 'appearance-browse'); panel.appendChild(browse); root.appendChild(panel);
+    return { root: root, steps: 4, targets: ['appearance-open', 'appearance-theme', 'appearance-density', 'appearance-browse'], apply: [
+      function () { reveal(panel); }, function () { themes.children[1].classList.add('is-selected'); },
+      function () { density.textContent = '信息密度：紧凑'; density.classList.add('is-selected'); },
+      function () { browse.textContent = '默认浏览：资料广场'; browse.classList.add('is-selected'); }
+    ] };
+  }
+
+  function accountNotify(ctx) {
+    var root = el('div', 'tutorial-demo-frame td-phase2'); root.appendChild(topStrip([avatar('notify-avatar')]));
+    var menu = drawer([{ label: '通知中心', mark: 'notify-center', ico: 'bell', icoName: 'bell' }, { label: '我的下载', ico: 'download', icoName: 'download' }, { label: '关于 · 交流群' }], 0); setHidden(menu, true); root.appendChild(menu);
+    var notifications = el('div', 'td-p2-panel'); setHidden(notifications, true);
+    notifications.appendChild(el('h3', '', '通知中心'));
+    notifications.appendChild(mark('notify-results', el('div', 'td-p2-card', '资料审核通过 · 举报处理结果')));
+    var links = mark('notify-links', el('div', 'td-p2-card', '头像抽屉：我的下载  ·  关于：交流群')); setHidden(links, true); notifications.appendChild(links); root.appendChild(notifications);
+    return { root: root, steps: 4, targets: ['notify-avatar', 'notify-center', 'notify-results', 'notify-results'], apply: [
+      function () { reveal(menu); }, function () { setHidden(menu, true); reveal(notifications); },
+      function () { reveal(links); }, function () { links.classList.add('is-hot'); }
+    ] };
+  }
+
   var SCENES = {
+    findPlaza: findPlaza,
+    shareWorkspace: shareWorkspace,
+    accountRegister: accountRegister,
+    accountIdentity: accountIdentity,
+    accountAppearance: accountAppearance,
+    accountNotify: accountNotify,
     findSearch: findSearch,
     findFilter: findFilter,
     findSameName: findSameName,
@@ -2083,6 +2200,8 @@
       inner = '<path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8z" ' + common + '/><path d="M4 20.5h16" ' + common + '/>';
     } else if (kind === 'share') {
       inner = '<path d="M12 15V4M8 8l4-4 4 4" ' + common + '/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" ' + common + '/>';
+    } else if (kind === 'account') {
+      inner = '<circle cx="12" cy="8" r="3.5" ' + common + '/><path d="M5 20c.6-4 3.1-6 7-6s6.4 2 7 6" ' + common + '/>';
     } else if (kind === 'qa') {
       inner = '<path d="M4 5h16v11h-9l-4.5 3.5V16H4z" ' + common + '/><path d="M8.5 9.5h7M8.5 12.5h4" ' + common + '/>';
     } else {

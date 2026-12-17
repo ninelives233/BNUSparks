@@ -18,7 +18,7 @@ class RankingsNavigationBrowserTest(StaticLiveServerTestCase):
         from playwright.sync_api import sync_playwright
 
         cache.clear()
-        self.user = create_user('2099ranking_nav')
+        self.user = create_user('2099ranking_nav', first_name='榜单上传者')
         self.undergrad_user = create_user('2099ranking_undergrad')
         self.fallback_user = create_user('2099ranking_fallback')
         self.fallback_user.profile.identity_education = '硕士'
@@ -82,6 +82,7 @@ class RankingsNavigationBrowserTest(StaticLiveServerTestCase):
         self.page.goto(self.live_server_url + '/rankings')
         self.page.wait_for_function('window._bnusparksReady === true && currentUser')
         self.page.wait_for_selector('#rankingsContent .rankings-item')
+        self.assertIn('榜单上传者', self.page.locator('#rankingsContent .ri-meta').first.inner_text())
         for material in self.files:
             self.page.locator('#rankingsContent .rankings-item').filter(has=self.page.get_by_text(material.title, exact=True)).click()
             self.page.wait_for_url('**/file/' + str(material.id))
@@ -105,6 +106,18 @@ class RankingsNavigationBrowserTest(StaticLiveServerTestCase):
         page.wait_for_function('window._bnusparksReady === true && currentUser')
         for material in (self.files[0], self.files[2]):
             item = page.locator('#rankingsContent .rankings-item').filter(has=page.get_by_text(material.title, exact=True))
+            self.assertIn('榜单上传者', item.locator('.ri-meta').inner_text())
+            geometry = item.evaluate('''el => {
+              const meta = el.querySelector('.ri-meta');
+              const rank = el.querySelector('.ri-rank').getBoundingClientRect();
+              const stat = el.querySelector('.ri-stat').getBoundingClientRect();
+              const rect = meta.getBoundingClientRect();
+              return {left: rect.left, right: rect.right, rankRight: rank.right, statLeft: stat.left,
+                whiteSpace: getComputedStyle(meta).whiteSpace};
+            }''')
+            self.assertGreaterEqual(geometry['left'], geometry['rankRight'])
+            self.assertLessEqual(geometry['right'], geometry['statLeft'])
+            self.assertEqual(geometry['whiteSpace'], 'nowrap')
             item.focus()
             item.press('Enter')
             page.wait_for_url('**/file/' + str(material.id))

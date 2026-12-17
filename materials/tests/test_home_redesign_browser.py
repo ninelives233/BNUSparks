@@ -16,7 +16,7 @@ class HomeRedesignBrowserTest(StaticLiveServerTestCase):
     def setUp(self):
         from playwright.sync_api import sync_playwright
         cache.clear()
-        self.user = create_user('home_redesign_user')
+        self.user = create_user('home_redesign_user', first_name='首页上传者')
         college = create_college('首页测试学院', 'home-redesign')
         self.course = create_course('HOME101', '首页测试课程', college=college, course_type='major')
         root = create_category('专业课')
@@ -60,6 +60,8 @@ class HomeRedesignBrowserTest(StaticLiveServerTestCase):
         page.wait_for_function('() => document.querySelector("#guestCatalogStack")?.innerText.includes("HOME101")')
         self.assertIn('首页测试课程', page.locator('#guestCatalogStack').inner_text())
         self.assertIn('首页测试课程', page.locator('#guestHotCourses').inner_text())
+        page.wait_for_selector('#guestMaterials .guest-material small')
+        self.assertIn('首页上传者', page.locator('#guestMaterials .guest-material small').first.inner_text())
         self.assertEqual(page.locator('#compactAnnouncement').count(), 1)
         page.click('[data-guest-sort="recent_uploads"]')
         self.assertEqual(page.locator('[data-guest-sort="recent_uploads"]').get_attribute('aria-selected'), 'true')
@@ -164,6 +166,8 @@ class HomeRedesignBrowserTest(StaticLiveServerTestCase):
         page.wait_for_function('window._bnusparksReady === true && currentUser')
         page.wait_for_selector('#compactRecommendations .home-material')
         page.wait_for_selector('#compactDiscoveryList .home-material', state='attached')
+        self.assertIn('首页上传者', page.locator('#compactRecommendations .home-material small').first.inner_text())
+        self.assertIn('首页上传者', page.locator('#compactDiscoveryList .home-material small').first.text_content())
         self.assertEqual(page.locator('#compactRecommendations .home-material .bnu-file-mark').count(), 1)
         self.assertTrue(page.locator('#compactRecommendations [data-favorite-id]').first.is_visible())
         self.assertTrue(page.locator('#compactRecommendations [data-download-id]').first.is_visible())
@@ -192,6 +196,10 @@ class HomeRedesignBrowserTest(StaticLiveServerTestCase):
                 page.locator('#compactFeedTab-' + kind).click()
                 self.assertEqual(page.locator('#compactFeedTab-' + kind).get_attribute('aria-selected'), 'true')
                 self.assertTrue(page.locator('#' + panel).is_visible())
+                subtitle = page.locator('#' + panel + ' .home-material small').first.inner_text()
+                self.assertIn('首页上传者', subtitle)
+                self.assertLessEqual(len(subtitle.split(' · ')), 3)
+                self.assertIn('次收藏' if kind == 'favorite' else '次下载', subtitle)
                 self.assertEqual(page.locator('#compactFeedMore').get_attribute('href'), href)
                 self.assertEqual(page.locator('#compactFeedNote').text_content(), note)
                 if kind in ('download', 'favorite'):
