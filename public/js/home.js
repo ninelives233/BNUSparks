@@ -33,13 +33,13 @@
   function restoreCompactViewState() {
     var state = typeof getPersistedViewState === 'function' ? getPersistedViewState() : null;
     if (!state || state.view !== 'home') return;
-    if (state.homeDiscoveryKind === 'recent' || state.homeDiscoveryKind === 'download' || state.homeDiscoveryKind === 'favorite') {
+    if (state.homeDiscoveryKind === 'recent' || state.homeDiscoveryKind === 'download' || state.homeDiscoveryKind === 'favorite' || state.homeDiscoveryKind === 'trending') {
       _compactData.discoveryKind = state.homeDiscoveryKind;
     }
-    if (state.homeHotKind === 'download' || state.homeHotKind === 'favorite') {
+    if (state.homeHotKind === 'download' || state.homeHotKind === 'favorite' || state.homeHotKind === 'trending') {
       _compactData.hotKind = state.homeHotKind;
     }
-    if (state.homeFeedKindExplicit && (['recommend', 'recent', 'download', 'favorite'].indexOf(state.homeFeedKind) !== -1)) {
+    if (state.homeFeedKindExplicit && (['recommend', 'recent', 'download', 'favorite', 'trending'].indexOf(state.homeFeedKind) !== -1)) {
       _compactData.feedKind = state.homeFeedKind;
       _compactData.feedKindExplicit = true;
     }
@@ -108,7 +108,7 @@
     var favorite = !!item.is_favorited;
     var knownFavorite = typeof item.is_favorited === 'boolean';
     var showFavoriteCount = !!(options && typeof options === 'object' && options.metric === 'favorite');
-    var metricLabel = showFavoriteCount && item.favorite_count != null ? item.favorite_count + ' 次收藏' : (item.download_count != null ? item.download_count + ' 次下载' : '');
+    var metricLabel = options && options.metric === 'trending' && Number(item.trend_score) > 0 ? '热度 ' + Number(item.trend_score) : showFavoriteCount && item.favorite_count != null ? item.favorite_count + ' 次收藏' : (item.download_count != null ? item.download_count + ' 次下载' : '');
     var parts = [item.course_name || item.course_code || '未分类', item.uploader_name, metricLabel].filter(Boolean);
     var mark = window.bnuFileMarkHtml(item.file_extension || item.file_name || item.filename || '');
     var label = knownFavorite ? (favorite ? '取消收藏' : '收藏资料') : '收藏或取消收藏';
@@ -926,7 +926,7 @@
 
   function discoveryMore(kind) {
     if (kind === 'recent' && typeof showRecentAll === 'function') showRecentAll();
-    else if (typeof showTopDownloaded === 'function') showTopDownloaded(undefined, kind === 'favorite' ? 'favorite' : 'download');
+    else if (typeof showTopDownloaded === 'function') showTopDownloaded(undefined, kind === 'favorite' ? 'favorite' : kind === 'trending' ? 'trending' : 'download');
   }
 
   // D6：首页面板字段只允许写进 home 历史条目。此前深链启动窗口内
@@ -946,17 +946,20 @@
     var note = document.getElementById('compactHotNote');
     if (!host) return;
     var stats = _compactData.stats || {};
-    var key = kind === 'favorite' ? 'top_favorited' : 'top_downloaded';
+    var key = kind === 'favorite' ? 'top_favorited' : kind === 'trending' ? 'top_trending' : 'top_downloaded';
     var items = Array.isArray(stats[key]) ? stats[key].slice(0, 8) : [];
-    _compactData.hotKind = kind === 'favorite' ? 'favorite' : 'download';
+    _compactData.hotKind = ['favorite', 'trending'].indexOf(kind) !== -1 ? kind : 'download';
     _patchHomeViewState({ homeHotKind: _compactData.hotKind });
     document.querySelectorAll('.h8-rank-tabs [data-hot]').forEach(function (tab) {
       var active = tab.getAttribute('data-hot') === _compactData.hotKind;
       tab.classList.toggle('is-active', active);
       tab.setAttribute('aria-selected', active ? 'true' : 'false');
     });
-    if (note) note.textContent = _compactData.hotKind === 'favorite' ? '按收藏量排序' : '按下载量排序';
-    if (more) more.dataset.rankingType = _compactData.hotKind;
+    if (note) note.textContent = _compactData.hotKind === 'favorite' ? '按收藏量排序' : _compactData.hotKind === 'trending' ? '近 7 天热度飙升 · 综合排序' : '按下载量排序';
+    if (more) {
+      more.dataset.rankingType = _compactData.hotKind;
+      more.setAttribute('href', _compactData.hotKind === 'favorite' ? '/rankings?type=favorite' : _compactData.hotKind === 'trending' ? '/rankings?type=trending' : '/rankings');
+    }
     if (!items.length) {
       host.removeAttribute('aria-busy');
       host.innerHTML = '<p class="compact-empty">暂无可展示的真实资料</p>';
@@ -983,8 +986,8 @@
   }
 
   function setCompactFeedTab(kind, options) {
-    var activeKind = ['recommend', 'recent', 'download', 'favorite'].indexOf(kind) !== -1 ? kind : 'recommend';
-    if (!isMobileHome() && (activeKind === 'download' || activeKind === 'favorite')) {
+    var activeKind = ['recommend', 'recent', 'download', 'favorite', 'trending'].indexOf(kind) !== -1 ? kind : 'recommend';
+    if (!isMobileHome() && (['download', 'favorite', 'trending'].indexOf(activeKind) !== -1)) {
       var meta = _compactData.recommendationMeta;
       var missingTimetableFallback = meta && (meta.signals || []).indexOf('课程表') === -1 && (meta.mode !== 'personalized' || !(meta.items || []).length);
       activeKind = missingTimetableFallback ? 'recent' : 'recommend';
@@ -999,20 +1002,20 @@
       tab.classList.toggle('is-active', active);
       tab.setAttribute('aria-selected', active ? 'true' : 'false');
     });
-    var panels = { recommend: 'compactRecommendations', recent: 'compactRecentList', download: 'compactFeedDownloadList', favorite: 'compactFeedFavoriteList' };
+    var panels = { recommend: 'compactRecommendations', recent: 'compactRecentList', download: 'compactFeedDownloadList', favorite: 'compactFeedFavoriteList', trending: 'compactFeedTrendingList' };
     Object.keys(panels).forEach(function (key) {
       var panel = document.getElementById(panels[key]);
       if (panel) panel.hidden = key !== activeKind;
     });
-    var notes = { recommend: '结合你的在修课程与近期浏览推荐', recent: '全站已审核资料 · 按上传日期', download: '按累计下载量排序', favorite: '按累计收藏量排序' };
+    var notes = { recommend: '结合你的在修课程与近期浏览推荐', recent: '全站已审核资料 · 按上传日期', download: '按累计下载量排序', favorite: '按累计收藏量排序', trending: '按近期热度排序' };
     var note = document.getElementById('compactFeedNote');
     if (note) note.textContent = notes[activeKind];
     var more = document.getElementById('compactFeedMore');
     if (more) {
       more.dataset.feedKind = activeKind;
-      if (activeKind === 'download' || activeKind === 'favorite') more.dataset.rankingType = activeKind;
+      if (['download', 'favorite', 'trending'].indexOf(activeKind) !== -1) more.dataset.rankingType = activeKind;
       else delete more.dataset.rankingType;
-      more.setAttribute('href', activeKind === 'recent' ? '/recent' : activeKind === 'recommend' ? '/recommendations' : '/rankings');
+      more.setAttribute('href', activeKind === 'recent' ? '/recent' : activeKind === 'recommend' ? '/recommendations' : activeKind === 'trending' ? '/rankings?type=trending' : '/rankings');
     }
   }
 
@@ -1021,7 +1024,8 @@
     var recentHost = document.getElementById('compactRecentList');
     if (!hotHost || !recentHost) return;
     var rankPanels = [{ id: 'compactFeedDownloadList', key: 'top_downloaded', metric: 'download' },
-      { id: 'compactFeedFavoriteList', key: 'top_favorited', metric: 'favorite' }];
+      { id: 'compactFeedFavoriteList', key: 'top_favorited', metric: 'favorite' },
+      { id: 'compactFeedTrendingList', key: 'top_trending', metric: 'trending' }];
     if (error) {
       setHostError(hotHost, '热门资料暂时无法读取。', 'stats');
       setHostError(recentHost, '最近上传暂时无法读取。', 'stats');
@@ -1050,11 +1054,11 @@
       return;
     }
     var stats = _compactData.stats || {};
-    var key = kind === 'download' ? 'top_downloaded' : kind === 'favorite' ? 'top_favorited' : 'recent_uploads';
+    var key = kind === 'download' ? 'top_downloaded' : kind === 'favorite' ? 'top_favorited' : kind === 'trending' ? 'top_trending' : 'recent_uploads';
     var items = Array.isArray(stats[key]) ? stats[key].slice(0, 8) : [];
     _compactData.discoveryKind = kind;
     _patchHomeViewState({ homeDiscoveryKind: _compactData.discoveryKind });
-    if (note) note.textContent = kind === 'download' ? '按累计下载量排列' : kind === 'favorite' ? '按累计收藏数排列' : '按上传日期排列';
+    if (note) note.textContent = kind === 'download' ? '按累计下载量排列' : kind === 'favorite' ? '按累计收藏数排列' : kind === 'trending' ? '按近期热度排列' : '按上传日期排列';
     var activeTabId = '';
     document.querySelectorAll('.compact-discovery-tabs [data-discovery]').forEach(function (tab) {
       var active = tab.getAttribute('data-discovery') === kind;
@@ -1070,7 +1074,7 @@
     }
     if (more) {
       more.textContent = kind === 'recent' ? '查看全部上传 →' : '查看排行榜 →';
-      more.setAttribute('href', kind === 'recent' ? '/recent' : '/rankings');
+      more.setAttribute('href', kind === 'recent' ? '/recent' : kind === 'trending' ? '/rankings?type=trending' : '/rankings');
     }
     if (!items.length) {
       host.removeAttribute('aria-busy');
@@ -1078,7 +1082,7 @@
       return;
     }
     renderHtmlWithMotion(host, items.map(function (item) {
-      return materialMarkup(item, { metric: kind === 'favorite' ? 'favorite' : 'download' });
+      return materialMarkup(item, { metric: kind === 'favorite' ? 'favorite' : kind === 'trending' ? 'trending' : 'download' });
     }).join(''), animate);
   }
 
@@ -1102,7 +1106,7 @@
     var guestHost = document.getElementById('guestMaterials');
     if (guestHost) guestHost.textContent = '正在读取资料…';
     document.querySelectorAll('#homeView [data-stat]').forEach(function (element) { element.textContent = '—'; });
-    var ids = ['compactAnnouncement', 'compactCampusLinks', 'compactRecommendations', 'compactHotList', 'compactRecentList', 'compactFeedDownloadList', 'compactFeedFavoriteList', 'compactDiscoveryList'];
+    var ids = ['compactAnnouncement', 'compactCampusLinks', 'compactRecommendations', 'compactHotList', 'compactRecentList', 'compactFeedDownloadList', 'compactFeedFavoriteList', 'compactFeedTrendingList', 'compactDiscoveryList'];
     ids.forEach(function (id) {
       var host = document.getElementById(id);
       if (host) host.innerHTML = '<span class="compact-loading">正在读取…</span>';
@@ -1205,7 +1209,7 @@
     var isGuestFavorite = _guestSort === 'top_favorited';
     host.innerHTML = items.length ? items.slice(0, 8).map(function (item) {
       var courseName = item.course_name || item.course_code || '未分类';
-      var metricLabel = isGuestFavorite && item.favorite_count != null ? item.favorite_count + ' 次收藏' : (item.download_count != null ? item.download_count + ' 次下载' : '');
+      var metricLabel = _guestSort === 'top_trending' && Number(item.trend_score) > 0 ? '热度 ' + Number(item.trend_score) : isGuestFavorite && item.favorite_count != null ? item.favorite_count + ' 次收藏' : (item.download_count != null ? item.download_count + ' 次下载' : '');
       var parts = [courseName, item.uploader_name, metricLabel].filter(Boolean);
       return '<button type="button" class="guest-material" data-guest-material-title="' + htmlEscape(item.title || '课程资料') + '" onclick="showLoginModal(this.dataset.guestMaterialTitle)">' + window.bnuFileMarkHtml(item.file_extension || item.file_name || item.filename || '') + '<span><strong>' + htmlEscape(item.title || '未命名资料') + '</strong><small>' + htmlEscape(parts.join(' · ')) + '</small></span><span class="guest-material-actions" aria-hidden="true">' + homeBookmark(false) + (window.ICONS && window.ICONS.download || '↓') + '</span></button>';
     }).join('') : '<p class="compact-empty">暂无可展示的资料</p>';
@@ -1545,7 +1549,7 @@
 
   function materialById(id) {
     var stats = _compactData.stats || {};
-    return (_compactData.recommendations || []).concat(stats.recent_uploads || [], stats.top_downloaded || [], stats.top_favorited || [])
+    return (_compactData.recommendations || []).concat(stats.recent_uploads || [], stats.top_downloaded || [], stats.top_favorited || [], stats.top_trending || [])
       .find(function (item) { return String(item.id) === String(id); });
   }
 
@@ -1979,7 +1983,7 @@
       var feedMore = event.target.closest('#compactFeedMore');
       if (feedMore) {
         event.preventDefault();
-        if ((_compactData.feedKind === 'download' || _compactData.feedKind === 'favorite') && typeof showTopDownloaded === 'function') showTopDownloaded(undefined, _compactData.feedKind);
+        if ((['download', 'favorite', 'trending'].indexOf(_compactData.feedKind) !== -1) && typeof showTopDownloaded === 'function') showTopDownloaded(undefined, _compactData.feedKind);
         else if (_compactData.feedKind === 'recent' && typeof showRecentAll === 'function') showRecentAll();
         else showRecommendations();
         return;
@@ -2050,7 +2054,7 @@
           favorite.setAttribute('aria-label', data.favorited ? '取消收藏' : '收藏资料');
           // 收藏成功的一次性奖励反馈：星标过冲弹跳（reduced-motion 下自动跳过）
           if (data.favorited && typeof replayClass === 'function') replayClass(favorite, 'star-pop', 320);
-          [_compactData.recommendations].concat(['recent_uploads', 'top_downloaded', 'top_favorited'].map(function (key) { return (_compactData.stats || {})[key] || []; })).forEach(function (items) { items.forEach(function (item) { if (String(item.id) === String(id)) item.is_favorited = !!data.favorited; }); });
+          [_compactData.recommendations].concat(['recent_uploads', 'top_downloaded', 'top_favorited', 'top_trending'].map(function (key) { return (_compactData.stats || {})[key] || []; })).forEach(function (items) { items.forEach(function (item) { if (String(item.id) === String(id)) item.is_favorited = !!data.favorited; }); });
           home.querySelectorAll('[data-favorite-id="' + id + '"]').forEach(function (button) { button.innerHTML = homeBookmark(!!data.favorited); button.classList.toggle('is-favorited', !!data.favorited); button.setAttribute('aria-label', data.favorited ? '取消收藏' : '收藏资料'); });
         }).catch(function (error) { if (isCurrent(context)) setCompactNote('收藏失败：' + (error.message || '请稍后重试')); }).finally(function () { favorite.disabled = false; });
         return;

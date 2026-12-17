@@ -1708,6 +1708,9 @@
   .rankings-mode-tabs button:hover { color: var(--primary); }
   .rankings-mode-tabs button.is-active { color: var(--ink); font-weight: 600; }
   .rankings-mode-tabs button.is-active::after { position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; background: var(--primary); content: ''; }
+  .rankings-trending-bar[hidden] { display: none; }
+  .rankings-trending-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; min-width: 0; }
+  .rankings-trending-metrics, .rankings-trending-windows { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
   .about-title {
     font-family: var(--serif); font-size: clamp(1.6rem, 3vw, 1.95rem);
     font-weight: 700; font-synthesis: weight; letter-spacing: 0.02em; line-height: 1.2; color: var(--heading); margin-bottom: var(--space-xs);

@@ -65,6 +65,9 @@ class HomeRedesignBrowserTest(StaticLiveServerTestCase):
         self.assertEqual(page.locator('#compactAnnouncement').count(), 1)
         page.click('[data-guest-sort="recent_uploads"]')
         self.assertEqual(page.locator('[data-guest-sort="recent_uploads"]').get_attribute('aria-selected'), 'true')
+        page.click('[data-guest-sort="top_trending"]')
+        self.assertEqual(page.locator('[data-guest-sort="top_trending"]').get_attribute('aria-selected'), 'true')
+        self.assertGreater(page.locator('#guestMaterials .guest-material').count(), 0)
         self.assertFalse(page.locator('#loginModal').is_visible())
         page.click('#guestHotCourses [data-guest-course="0"]')
         page.wait_for_selector('#loginModal', state='visible')
@@ -191,6 +194,7 @@ class HomeRedesignBrowserTest(StaticLiveServerTestCase):
             ('recent', 'compactRecentList', '/recent', '全站已审核资料 · 按上传日期'),
             ('download', 'compactFeedDownloadList', '/rankings', '按累计下载量排序'),
             ('favorite', 'compactFeedFavoriteList', '/rankings', '按累计收藏量排序'),
+            ('trending', 'compactFeedTrendingList', '/rankings?type=trending', '按近期热度排序'),
         ):
             with self.subTest(kind=kind):
                 page.locator('#compactFeedTab-' + kind).click()
@@ -202,7 +206,7 @@ class HomeRedesignBrowserTest(StaticLiveServerTestCase):
                 self.assertIn('次收藏' if kind == 'favorite' else '次下载', subtitle)
                 self.assertEqual(page.locator('#compactFeedMore').get_attribute('href'), href)
                 self.assertEqual(page.locator('#compactFeedNote').text_content(), note)
-                if kind in ('download', 'favorite'):
+                if kind in ('download', 'favorite', 'trending'):
                     self.assertEqual(page.locator('#compactFeedMore').get_attribute('data-ranking-type'), kind)
                     self.assertGreater(page.locator('#' + panel + ' .home-material').count(), 0)
                     page.locator('#compactFeedMore').click()
@@ -213,6 +217,21 @@ class HomeRedesignBrowserTest(StaticLiveServerTestCase):
         page.set_viewport_size({'width': 1280, 'height': 840})
         self.assertEqual(page.locator('#compactFeedTab-recommend').get_attribute('aria-selected'), 'true')
         self.assertTrue(page.locator('#compactRecommendations').is_visible())
+
+    def test_desktop_trending_tab_links_to_full_ranking(self):
+        page = self.page
+        page.set_viewport_size({'width': 1280, 'height': 840})
+        page.add_init_script('sessionStorage.setItem("token", ' + repr(_make_jwt(self.user.id)) + ');')
+        page.goto(self.live_server_url + '/')
+        page.wait_for_function('window._bnusparksReady === true && currentUser')
+        page.wait_for_selector('#compactHotList .home-material')
+        page.locator('[data-hot="trending"]').click()
+        self.assertEqual(page.locator('[data-hot="trending"]').get_attribute('aria-selected'), 'true')
+        self.assertGreater(page.locator('#compactHotList .home-material').count(), 0)
+        self.assertEqual(page.locator('#compactHotMore').get_attribute('href'), '/rankings?type=trending')
+        page.locator('#compactHotMore').click()
+        page.wait_for_url('**/rankings?type=trending')
+        self.assertTrue(page.locator('#rankingsTrendingControls').is_visible())
 
     def test_desktop_course_stacks_spread_without_height_shift(self):
         page = self.page

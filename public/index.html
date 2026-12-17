@@ -61,8 +61,8 @@
   }
 </script>
 <link rel="stylesheet" href="/static/css/tokens.css?v=454">
-<link rel="stylesheet" href="/static/css/base.css?v=458">
-<link rel="stylesheet" href="/static/css/user.css?v=456">
+<link rel="stylesheet" href="/static/css/base.css?v=459">
+<link rel="stylesheet" href="/static/css/user.css?v=459">
 <link rel="stylesheet" href="/static/css/files.css?v=441">
 <link rel="stylesheet" href="/static/css/announcement.css?v=457">
 <link rel="stylesheet" href="/static/css/components.css?v=440">
@@ -234,7 +234,7 @@
         </div>
       </header>
       <section class="guest-types" aria-labelledby="guestHotCoursesTitle"><div class="h8-section-head"><h2 id="guestHotCoursesTitle">热门课程</h2><span>登录后直达课程</span></div><div id="guestHotCourses" class="kind-grid" aria-live="polite"><span class="compact-loading">正在读取热门课程…</span></div></section>
-      <div class="home-grid guest-grid"><section class="feed" aria-label="课程资料"><div class="guest-feed-head"><div class="guest-tabs bnu-tabs-line" role="tablist" aria-label="资料排序"><button type="button" role="tab" aria-selected="true" data-guest-sort="top_downloaded">热门资料预览</button><button type="button" role="tab" aria-selected="false" data-guest-sort="recent_uploads">最新上传</button></div><button type="button" class="guest-login-link" onclick="showLoginModal()">全部资料 →</button></div><div id="guestMaterials" aria-live="polite">正在读取资料…</div></section><div id="guestRailSlot" class="home-rail-slot"></div></div>
+      <div class="home-grid guest-grid"><section class="feed" aria-label="课程资料"><div class="guest-feed-head"><div class="guest-tabs bnu-tabs-line" role="tablist" aria-label="资料排序"><button type="button" role="tab" aria-selected="true" data-guest-sort="top_downloaded">热门资料预览</button><button type="button" role="tab" aria-selected="false" data-guest-sort="recent_uploads">最新上传</button><button type="button" role="tab" aria-selected="false" data-guest-sort="top_trending">近期趋势</button></div><button type="button" class="guest-login-link" onclick="showLoginModal()">全部资料 →</button></div><div id="guestMaterials" aria-live="polite">正在读取资料…</div></section><div id="guestRailSlot" class="home-rail-slot"></div></div>
     </div>
   </section>
   <!-- ── 紧凑首页：沿用 docs/personal-home-prototype/v9.html 的 h8 结构；数据由 home.js 填充 ── -->
@@ -281,6 +281,7 @@
               <button type="button" id="compactFeedTab-recent" role="tab" aria-selected="false" aria-controls="compactRecentList" data-compact-feed="recent">最新上传</button>
               <button type="button" id="compactFeedTab-download" class="h8-feed-tab--mobile" role="tab" aria-selected="false" aria-controls="compactFeedDownloadList" data-compact-feed="download">下载榜</button>
               <button type="button" id="compactFeedTab-favorite" class="h8-feed-tab--mobile" role="tab" aria-selected="false" aria-controls="compactFeedFavoriteList" data-compact-feed="favorite">收藏榜</button>
+              <button type="button" id="compactFeedTab-trending" class="h8-feed-tab--mobile" role="tab" aria-selected="false" aria-controls="compactFeedTrendingList" data-compact-feed="trending">趋势榜</button>
             </div>
             <p id="compactFeedNote">结合你的在修课程与近期浏览推荐</p>
           </div>
@@ -299,6 +300,7 @@
         </div>
         <div id="compactFeedDownloadList" class="h8-cards h8-rank-list h8-feed-panel--mobile" aria-busy="true" hidden></div>
         <div id="compactFeedFavoriteList" class="h8-cards h8-rank-list h8-feed-panel--mobile" aria-busy="true" hidden></div>
+        <div id="compactFeedTrendingList" class="h8-cards h8-rank-list h8-feed-panel--mobile" aria-busy="true" hidden></div>
       </section>
 
       <div class="h8-bottom" aria-label="热门排行榜">
@@ -309,6 +311,7 @@
               <div class="h8-rank-tabs bnu-tabs-line" role="tablist" aria-label="热门资料排序">
                 <button type="button" role="tab" aria-selected="true" class="is-active" data-hot="download">下载榜</button>
                 <button type="button" role="tab" aria-selected="false" data-hot="favorite">收藏榜</button>
+                <button type="button" role="tab" aria-selected="false" data-hot="trending">趋势榜</button>
               </div>
               <a id="compactHotMore" class="text-btn" href="/rankings" data-ranking-type="download">完整榜单 →</a>
             </div>
@@ -332,6 +335,7 @@
           <button type="button" id="compactDiscoveryTab-recent" role="tab" aria-selected="true" aria-controls="compactDiscoveryList" class="is-active" data-discovery="recent">最近上传</button>
           <button type="button" id="compactDiscoveryTab-download" role="tab" aria-selected="false" aria-controls="compactDiscoveryList" data-discovery="download">下载榜</button>
           <button type="button" id="compactDiscoveryTab-favorite" role="tab" aria-selected="false" aria-controls="compactDiscoveryList" data-discovery="favorite">收藏榜</button>
+          <button type="button" id="compactDiscoveryTab-trending" role="tab" aria-selected="false" aria-controls="compactDiscoveryList" data-discovery="trending">趋势榜</button>
         </div>
         <div id="compactDiscoveryList" class="compact-discovery-list" aria-busy="true">
           <div class="h8-skeleton-row" aria-hidden="true"><span class="sk-line"></span><span class="sk-col"><span class="sk-line sk-main"></span><span class="sk-line sk-sub"></span></span><span class="sk-line sk-metric"></span></div>
@@ -650,6 +654,19 @@
         <div class="rankings-mode-tabs" id="rankingsModeTabs" role="tablist" aria-label="资料排行榜类型">
           <button type="button" role="tab" aria-selected="true" class="is-active" data-ranking-type="download" onclick="showTopDownloaded(undefined, 'download')">下载榜</button>
           <button type="button" role="tab" aria-selected="false" data-ranking-type="favorite" onclick="showTopDownloaded(undefined, 'favorite')">收藏榜</button>
+          <button type="button" role="tab" aria-selected="false" data-ranking-type="trending" onclick="showTopDownloaded(undefined, 'trending')">趋势榜</button>
+        </div>
+      </div>
+      <div class="rankings-trending-bar" id="rankingsTrendingControls" hidden>
+        <div class="rankings-trending-metrics" role="tablist" aria-label="趋势榜单指标">
+          <button type="button" role="tab" aria-selected="true" data-trending-metric="hybrid">综合热度</button>
+          <button type="button" role="tab" aria-selected="false" data-trending-metric="downloads">下载增量</button>
+          <button type="button" role="tab" aria-selected="false" data-trending-metric="favorites">收藏增量</button>
+          <button type="button" role="tab" aria-selected="false" data-trending-metric="previews">预览热度</button>
+        </div>
+        <div class="rankings-trending-windows" role="group" aria-label="统计周期">
+          <button type="button" aria-pressed="true" data-trending-days="7">近 7 天</button>
+          <button type="button" aria-pressed="false" data-trending-days="30">近 30 天</button>
         </div>
       </div>
       <div class="rankings-content" id="rankingsContent"></div>
@@ -1800,21 +1817,21 @@
 </div>
 
 <!-- ═══ Scripts ═══ -->
-<script src="/static/js/utils.js?v=458" defer></script>
+<script src="/static/js/utils.js?v=459" defer></script>
 <script src="/static/js/monitoring-events.js?v=388" defer></script>
 <script src="/static/js/appearance.js?v=15" defer></script>
 <script src="/static/js/auth.js?v=433" defer></script>
 <script src="/static/js/profile.js?v=436" defer></script>
 <script src="/static/js/notifications.js?v=451" defer></script>
 <script src="/static/js/admin-core.js?v=429" defer></script>
-<script src="/static/js/views.js?v=458" defer></script>
+<script src="/static/js/views.js?v=459" defer></script>
 <script src="/static/js/tutorial-entry.js?v=458" defer></script>
 <script src="/static/js/explorer-core.js?v=440" defer></script>
 <script src="/static/js/explorer-file.js?v=436" defer></script>
 <script src="/static/js/explorer-preview.js?v=414" defer></script>
-<script src="/static/js/home.js?v=458" defer></script>
-<script src="/static/js/feature-loader.js?v=458" defer></script>
-<script src="/static/js/app.js?v=457" defer></script>
+<script src="/static/js/home.js?v=459" defer></script>
+<script src="/static/js/feature-loader.js?v=459" defer></script>
+<script src="/static/js/app.js?v=459" defer></script>
 
 </body>
 </html>

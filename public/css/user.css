@@ -1943,6 +1943,11 @@ html[data-bnu-theme="dark"] .reupload-info {
 #notifView .notif-full-item { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-md); box-shadow: var(--card-shadow); }
 #notifView .notif-full-item-unread { background: color-mix(in oklab, var(--sheet) 82%, var(--card-bg)); border-color: color-mix(in oklab, var(--copper) 26%, var(--card-border)); }
 #rankingsView .rankings-header { border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+#rankingsView .rankings-trending-bar { padding: 16px 0; border-bottom: 1px solid var(--line); }
+#rankingsView .rankings-trending-bar button { min-height: 36px; padding: 6px 12px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--subtle); font: inherit; font-size: .82rem; cursor: pointer; }
+#rankingsView .rankings-trending-bar button:hover { color: var(--heading); }
+#rankingsView .rankings-trending-bar button.is-active { border-color: var(--line); color: var(--copper); background: var(--sheet); }
+#rankingsView .rankings-trending-bar button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 #rankingsView .rankings-item, #leaderboardView .lb-list { background: var(--sheet); border-color: var(--line); }
 @media (max-width: 767px) {
   #profileView .profile-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }

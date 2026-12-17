@@ -566,6 +566,12 @@
       return qlist;
     }
     if (view === 'rankings' && state && state.rankingType === 'favorite') return '/rankings?type=favorite';
+    if (view === 'rankings' && state && state.rankingType === 'trending') {
+      var rp = '/rankings?type=trending';
+      if (['downloads', 'favorites', 'previews'].indexOf(state.trendingMetric) !== -1) rp += '&metric=' + state.trendingMetric;
+      if (Number(state.trendingDays) === 30) rp += '&days=30';
+      return rp;
+    }
     // 独立搜索结果页（v=350）：/search?q=&type=&筛选=&page=&sort=，缺省参数省略，
     // 序列化顺序固定；全部页只保留 q/type
     if (view === 'search') {

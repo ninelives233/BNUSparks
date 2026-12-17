@@ -29,7 +29,8 @@ from .utils import (
     UserProfile, Course, College, CourseCategory, Material,
     Notification, DownloadRecord, Favorite,
 )
-from ..models import COURSE_TREE_CACHE_KEY, get_course_tree_version, get_stats_cache_key
+from ..models import COURSE_TREE_CACHE_KEY, get_course_tree_version, get_stats_cache_key, get_stats_cache_version
+from ..services.trending_ranking import get_trending_materials, VALID_TRENDING_DAYS, VALID_TRENDING_METRICS
 from ..services.course_visibility import education_for_user, visible_category_ids
 from ..services.course_codes import adopt_course_code, is_placeholder
 
@@ -685,9 +686,34 @@ def api_stats(request):
         "featured_courses": featured_courses,
         "top_downloaded": top_downloaded,
         "top_favorited": top_favorited,
+        "top_trending": get_trending_materials(limit=limit, metric="hybrid", days=7),
         "recent_uploads": recent_uploads,
     }
     cache.set(CACHE_KEY, result, 120)
+    return _ok(result)
+
+
+def api_trending_rankings(request):
+    if request.method != "GET":
+        return _err("仅支持 GET", 405)
+    metric = request.GET.get("metric", "hybrid")
+    if metric not in VALID_TRENDING_METRICS:
+        return _err("无效的趋势榜指标", 400)
+    try:
+        days = int(request.GET.get("days", 7))
+    except (TypeError, ValueError):
+        return _err("无效的统计周期", 400)
+    if days not in VALID_TRENDING_DAYS:
+        return _err("无效的统计周期", 400)
+    try:
+        limit = max(1, min(int(request.GET.get("limit", 100)), 100))
+    except (TypeError, ValueError):
+        limit = 100
+    key = f"api_trending_{get_stats_cache_version()}_{metric}_{days}_{limit}"
+    result = cache.get(key)
+    if result is None:
+        result = {"items": get_trending_materials(limit=limit, metric=metric, days=days), "metric": metric, "days": days}
+        cache.set(key, result, 120)
     return _ok(result)
 
 

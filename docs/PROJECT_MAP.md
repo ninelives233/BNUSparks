@@ -149,6 +149,8 @@ explorer-core.js → /api/courses/tree/ → courses.py → utils_course_tree.py
 
 资料广场复用目录范围，前端路由 `/plaza`；`plaza_ranking.py` 按累计下载、有效收藏、近期去重热度和新资料/实用目录加权提供公共智能排序（`sort=smart`），不读取个人课表。非课程叶子范围内，有可定位叶子且教师非空的课件和笔记按课程、教师、类型聚合，排序和筛选后按展示单元分页；课程叶子逐文件展示。组内预览操作仍针对单份资料，进入叶子时携带教师和类型筛选。
 
+趋势榜 `/api/rankings/trending/` 由 `services/trending_ranking.py` 聚合近期去重下载、收藏和预览；首页统计复用其七日综合榜。
+
 ### 独立搜索结果页
 
 ```text

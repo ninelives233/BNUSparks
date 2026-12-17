@@ -1025,14 +1025,19 @@ def invalidate_course_tree_cache():
     cache.delete(COURSE_TREE_CACHE_KEY)
 
 
-def get_stats_cache_key(limit):
-    """返回带版本令牌的统计缓存键，支持一次失效所有 limit 变体。"""
+def get_stats_cache_version():
+    """首页统计及相关榜单共用的缓存代号。"""
     version = cache.get(STATS_CACHE_VERSION_KEY)
     if version is None:
         version = 1
         cache.add(STATS_CACHE_VERSION_KEY, version, timeout=None)
         version = cache.get(STATS_CACHE_VERSION_KEY) or version
-    return f"api_stats_data_{version}_{limit}"
+    return version
+
+
+def get_stats_cache_key(limit):
+    """返回带版本令牌的统计缓存键，支持一次失效所有 limit 变体。"""
+    return f"api_stats_data_{get_stats_cache_version()}_{limit}"
 
 
 def invalidate_stats_cache():

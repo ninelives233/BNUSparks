@@ -657,29 +657,61 @@
   }
 
   // ── Rankings & Recent All Views ──
-  function updateMaterialRankingHeader(rankingType) {
+  var rankingRequestSequence = 0;
+  function normalizeRanking(type, metric, days) {
+    return { rankingType: ['download', 'favorite', 'trending'].indexOf(type) >= 0 ? type : 'download', trendingMetric: ['hybrid', 'downloads', 'favorites', 'previews'].indexOf(metric) >= 0 ? metric : 'hybrid', trendingDays: Number(days) === 30 ? 30 : 7 };
+  }
+
+  function updateMaterialRankingHeader(rankingType, trendingMetric, trendingDays) {
     var isFavoriteRanking = rankingType === 'favorite';
+    var isTrending = rankingType === 'trending';
     var title = document.getElementById('rankingsTitle');
     var subtitle = document.getElementById('rankingsSubtitle');
     var breadcrumb = document.getElementById('rankingsBreadcrumb');
-    if (title) title.textContent = isFavoriteRanking ? '收藏排行榜' : '下载排行榜';
-    if (subtitle) subtitle.textContent = isFavoriteRanking ? '最受欢迎的收藏资料' : '最受欢迎的资料';
-    if (breadcrumb) breadcrumb.textContent = isFavoriteRanking ? '收藏排行榜' : '下载排行榜';
+    var daysLabel = Number(trendingDays) === 30 ? '近 30 天' : '近 7 天';
+    var trendingSubtitles = {
+      hybrid: daysLabel + '综合热度飙升 · 可切换具体数值',
+      downloads: '按' + daysLabel + '去重下载人数排序',
+      favorites: '按' + daysLabel + '新增收藏人数排序',
+      previews: '按' + daysLabel + '去重预览人数排序'
+    };
+    if (title) title.textContent = isTrending ? '趋势排行榜' : isFavoriteRanking ? '收藏排行榜' : '下载排行榜';
+    if (subtitle) subtitle.textContent = isTrending ? (trendingSubtitles[trendingMetric] || trendingSubtitles.hybrid) : isFavoriteRanking ? '最受欢迎的收藏资料' : '最受欢迎的资料';
+    if (breadcrumb) breadcrumb.textContent = isTrending ? '趋势排行榜' : isFavoriteRanking ? '收藏排行榜' : '下载排行榜';
     document.querySelectorAll('#rankingsModeTabs [data-ranking-type]').forEach(function (tab) {
-      var active = tab.getAttribute('data-ranking-type') === (isFavoriteRanking ? 'favorite' : 'download');
+      var active = tab.getAttribute('data-ranking-type') === rankingType;
       tab.classList.toggle('is-active', active);
       tab.setAttribute('aria-selected', active ? 'true' : 'false');
     });
   }
 
-  async function renderTopDownloaded(restoreScrollY, rankingType) {
+  async function renderTopDownloaded(restoreScrollY, rankingType, trendingMetric, trendingDays) {
+    var state = normalizeRanking(rankingType, trendingMetric, trendingDays);
+    rankingType = state.rankingType; trendingMetric = state.trendingMetric; trendingDays = state.trendingDays;
+    var sequence = ++rankingRequestSequence;
+    var controls = document.getElementById('rankingsTrendingControls');
+    if (controls) {
+      controls.hidden = rankingType !== 'trending';
+      controls.querySelectorAll('[data-trending-metric]').forEach(function (button) {
+        var active = button.dataset.trendingMetric === trendingMetric;
+        button.classList.toggle('is-active', active); button.setAttribute('aria-selected', String(active));
+        button.onclick = function () { showTopDownloaded(undefined, 'trending', button.dataset.trendingMetric, trendingDays); };
+      });
+      controls.querySelectorAll('[data-trending-days]').forEach(function (button) {
+        var active = Number(button.dataset.trendingDays) === trendingDays;
+        button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active));
+        button.onclick = function () { showTopDownloaded(undefined, 'trending', trendingMetric, Number(button.dataset.trendingDays)); };
+      });
+    }
     const container = document.getElementById('rankingsContent');
-    updateMaterialRankingHeader(rankingType);
+    updateMaterialRankingHeader(rankingType, trendingMetric, trendingDays);
     container.innerHTML = '<div class="empty-state compact">加载中...</div>';
     try {
-      const s = await api('/api/stats/?limit=100');
+      const s = await api(rankingType === 'trending' ? '/api/rankings/trending/?metric=' + encodeURIComponent(trendingMetric) + '&days=' + trendingDays + '&limit=100' : '/api/stats/?limit=100');
+      if (sequence !== rankingRequestSequence) return;
       const isFavoriteRanking = rankingType === 'favorite';
-      const allItems = isFavoriteRanking ? (s.top_favorited || []) : (s.top_downloaded || []);
+      const isTrending = rankingType === 'trending';
+      const allItems = isTrending ? (s.items || []) : isFavoriteRanking ? (s.top_favorited || []) : (s.top_downloaded || []);
 
       function renderList(filterCollege, filterType) {
         var isGeneralItem = function(m) {
@@ -717,15 +749,24 @@
           html += filtered.map(function(m, i){
             var idx = allItems.indexOf(m) + 1;
             var metaParts = [m.course_name, m.uploader_name, m.college].filter(Boolean).map(esc);
-            var secondaryMetric = isFavoriteRanking
+            var rd = Number(m.recent_downloads) || 0, rf = Number(m.recent_favorites) || 0, rp = Number(m.recent_previews) || 0;
+            var trendingExtra = {
+              hybrid: '近' + trendingDays + '天 ' + rd + ' 下载 · ' + rf + ' 收藏 · ' + rp + ' 预览',
+              downloads: '近' + trendingDays + '天 ' + rf + ' 收藏 · 累计 ' + (Number(m.download_count) || 0) + ' 下载',
+              favorites: '近' + trendingDays + '天 ' + rd + ' 下载 · 累计 ' + (Number(m.favorite_count) || 0) + ' 收藏',
+              previews: '近' + trendingDays + '天 ' + rd + ' 下载 · ' + rf + ' 收藏'
+            };
+            var secondaryMetric = isTrending ? (trendingExtra[trendingMetric] || trendingExtra.hybrid) : isFavoriteRanking
               ? ((m.download_count || 0) + ' 次下载')
               : ((m.favorite_count || 0) + ' 次收藏');
+            var stat = isTrending ? (Number(m[{hybrid: 'trend_score', downloads: 'recent_downloads', favorites: 'recent_favorites', previews: 'recent_previews'}[trendingMetric]]) || 0) : isFavoriteRanking ? (m.favorite_count || 0) : (m.download_count || 0);
+            var statLabel = isTrending ? (trendingMetric === 'hybrid' ? '热度指数' : '近' + trendingDays + '天' + {downloads: '下载', favorites: '收藏', previews: '预览'}[trendingMetric]) : isFavoriteRanking ? '次收藏' : '次下载';
             return '<a href="/file/' + Number(m.id) + '" class="rankings-item" onclick="openListedMaterial(event,' + Number(m.id) + ')">' +
               '<span class="ri-rank' + (idx <= 3 ? ' top-' + idx : '') + '">' + idx + '</span>' +
               (typeof window.bnuFileMarkHtml === 'function' ? window.bnuFileMarkHtml(m.file_extension || m.file_type || '', 'bnu-file-mark--sm') : '') +
               '<div class="ri-info"><div class="ri-name">' + esc(m.title) + '</div><div class="ri-meta">' + metaParts.join(' · ') + '</div></div>' +
               '<span class="ri-extra">' + esc(secondaryMetric) + (m.file_size ? ' · ' + formatSize(m.file_size) : '') + '</span>' +
-              '<span class="ri-stat"><b>' + (isFavoriteRanking ? (m.favorite_count || 0) : (m.download_count || 0)) + '</b><small>' + (isFavoriteRanking ? '次收藏' : '次下载') + '</small></span>' +
+              '<span class="ri-stat"><b>' + stat + '</b><small>' + statLabel + '</small></span>' +
             '</a>';
           }).join('');
           html += '</div>';
@@ -745,6 +786,7 @@
 
       renderList(null, null);
     } catch(e) {
+      if (sequence !== rankingRequestSequence) return;
       container.innerHTML = '<div class="rankings-item" style="justify-content:center;color:var(--ink-faint)">加载失败</div>';
     }
   }
@@ -814,11 +856,12 @@
     }
   }
 
-  function showTopDownloaded(restoreScrollY, rankingType) {
-    pushViewState('rankings', { rankingType: rankingType === 'favorite' ? 'favorite' : 'download' });
+  function showTopDownloaded(restoreScrollY, rankingType, trendingMetric, trendingDays) {
+    var state = normalizeRanking(rankingType, trendingMetric, trendingDays);
+    pushViewState('rankings', state);
     switchView('rankings', !!restoreScrollY);
     updateSidebar('home');
-    renderTopDownloaded(restoreScrollY, rankingType);
+    renderTopDownloaded(restoreScrollY, state.rankingType, state.trendingMetric, state.trendingDays);
   }
 
   function showRecentAll(restoreScrollY) {
@@ -920,7 +963,7 @@
   // 来源快照白名单：只复制标量/数组字段，不保存 DOM、响应全文或外部 URL
   var _SEARCH_SOURCE_FIELDS = ['view', 'scrollY', 'expPath', 'userId', 'fileId',
     'prevView', 'qaId', 'answerId', 'tagL1', 'tagL2', 'qaStatus', 'sort', 'page',
-    'rankingType', 'leaderboardType', 'announcementId', 'aboutSection',
+    'rankingType', 'trendingMetric', 'trendingDays', 'leaderboardType', 'announcementId', 'aboutSection',
     'myUploadTab', 'myFavoriteTab'];
 
   function _searchSourceSnapshot() {
@@ -1674,8 +1717,10 @@
     const sv = returnState.scrollY;
     const view = returnState.view;
     const rankingType = returnState.rankingType;
+    const trendingMetric = returnState.trendingMetric;
+    const trendingDays = returnState.trendingDays;
     returnState = null;
-    if (view === 'rankings') showTopDownloaded(sv, rankingType);
+    if (view === 'rankings') showTopDownloaded(sv, rankingType, trendingMetric, trendingDays);
     else if (view === 'recentAll') showRecentAll(sv);
     else showHome(sv);
   }

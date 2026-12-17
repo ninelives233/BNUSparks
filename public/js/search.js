@@ -1461,7 +1461,7 @@
           if (st.fileId && typeof showFileDetail === 'function') showFileDetail({ id: st.fileId, title: '' });
           else showHome();
           break;
-        case 'rankings': showTopDownloaded(undefined, st.rankingType); break;
+        case 'rankings': showTopDownloaded(undefined, st.rankingType, st.trendingMetric, st.trendingDays); break;
         case 'recentAll': showRecentAll(); break;
         case 'recommendations': if (typeof showRecommendations === 'function') showRecommendations(); else showHome(); break;
         case 'leaderboard': showLeaderboard(st.leaderboardType); break;

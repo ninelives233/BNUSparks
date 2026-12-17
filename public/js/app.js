@@ -329,7 +329,7 @@ window.addEventListener('popstate', async function(e) {
         if (typeof updateSidebar === 'function') updateSidebar('home');
       }
     }
-    if (state.view === 'rankings' && typeof renderTopDownloaded === 'function') renderTopDownloaded(state.scrollY, state.rankingType);
+    if (state.view === 'rankings' && typeof renderTopDownloaded === 'function') renderTopDownloaded(state.scrollY, state.rankingType, state.trendingMetric, state.trendingDays);
     if (state.view === 'recentAll' && typeof renderRecentAll === 'function') renderRecentAll(state.scrollY);
     if (state.view === 'recommendations' && typeof loadRecommendationsPage === 'function') loadRecommendationsPage();
     // 课程浏览器：恢复导航路径
@@ -507,7 +507,14 @@ document.addEventListener('DOMContentLoaded', () => {
   var stored = null;
   try { stored = JSON.parse(sessionStorage.getItem('bnusparks_view')); } catch(e) {}
   var route = parseRoute(location.pathname);
-  if (route && route.view === 'rankings' && new URLSearchParams(location.search).get('type') === 'favorite') route.rankingType = 'favorite';
+  if (route && route.view === 'rankings') {
+    var rankingParams = new URLSearchParams(location.search);
+    var routeType = rankingParams.get('type');
+    var routeMetric = rankingParams.get('metric');
+    route.rankingType = ['favorite', 'trending'].indexOf(routeType) >= 0 ? routeType : 'download';
+    route.trendingMetric = ['downloads', 'favorites', 'previews'].indexOf(routeMetric) >= 0 ? routeMetric : 'hybrid';
+    route.trendingDays = rankingParams.get('days') === '30' ? 30 : 7;
+  }
   if (route) {
     // URL 决定视图层级；同一路由下的 session 状态补充内部 Tab/筛选器。
     // 动态路由的参数不能被旧 session 覆盖（尤其 qaCompose 的 type/action/qid/aid
@@ -692,7 +699,7 @@ document.addEventListener('DOMContentLoaded', () => {
           break;
         // rankings/recentAll 不恢复 scrollY：刷新时停在顶部，
         // 避免恢复成首页点击「更多」时的滚动位置导致自动下滑
-        case 'rankings': showTopDownloaded(undefined, saved.rankingType); break;
+        case 'rankings': showTopDownloaded(undefined, saved.rankingType, saved.trendingMetric, saved.trendingDays); break;
         // F02：初始恢复携带筛选/页码状态（/qa?scope=&topic=&sort=&page= 深链）
         case 'qa': showQa(saved.qaId, saved); break;
         case 'qaCompose': if (typeof showQaCompose === 'function') showQaCompose(saved); else showQa(); break;

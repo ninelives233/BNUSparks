@@ -2,11 +2,13 @@
 import importlib.util
 import os
 import unittest
+from datetime import timedelta
 
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.core.cache import cache
+from django.utils import timezone
 
-from materials.models import Favorite, Material
+from materials.models import DownloadRecord, Favorite, Material
 
 from .helpers import _make_jwt, create_category, create_college, create_course, create_user
 
@@ -67,6 +69,13 @@ class RankingsNavigationBrowserTest(StaticLiveServerTestCase):
             file_name='another.pdf', file_path='another.pdf', file_size=1024,
             review_status='approved', is_approved=True, download_count=20))
         Favorite.objects.create(user=self.undergrad_user, material=self.files[1])
+        if self._testMethodName == 'test_trending_controls_urls_and_mobile_geometry':
+            other = create_user('trending_browser_other')
+            for user in (self.undergrad_user, other):
+                DownloadRecord.objects.create(user=user, material=self.files[0], activity_type='download')
+                DownloadRecord.objects.create(user=user, material=self.files[1], activity_type='preview')
+            old = DownloadRecord.objects.create(user=other, material=self.files[1], activity_type='download')
+            DownloadRecord.objects.filter(id=old.id).update(created_at=timezone.now() - timedelta(days=12))
         token = _make_jwt(self.user.id)
         self.pw = sync_playwright().start()
         self.addCleanup(self.pw.stop)
@@ -95,6 +104,43 @@ class RankingsNavigationBrowserTest(StaticLiveServerTestCase):
         self.page.locator('#recentAllContent .rankings-item', has_text=self.files[0].title).click()
         self.page.wait_for_url('**/file/' + str(self.files[0].id))
         self.page.wait_for_function('(title) => document.querySelector("#fdTitle").textContent.includes(title)', arg=self.files[0].title)
+
+    def test_trending_controls_urls_and_mobile_geometry(self):
+        page = self.page
+        page.set_viewport_size({'width': 390, 'height': 844})
+        page.emulate_media(reduced_motion='reduce', color_scheme='dark')
+        page.goto(self.live_server_url + '/rankings?type=trending')
+        page.wait_for_selector('#rankingsContent .rankings-item')
+        page.evaluate("document.documentElement.dataset.bnuTheme = 'dark'")
+        self.assertEqual(page.locator('#rankingsContent .ri-stat small').first.inner_text(), '热度指数')
+        for metric, material, value, label in (
+            ('downloads', self.files[0], '2', '近7天下载'),
+            ('favorites', self.files[1], '1', '近7天收藏'),
+            ('previews', self.files[1], '2', '近7天预览'),
+        ):
+            page.locator('[data-trending-metric="' + metric + '"]').click()
+            page.wait_for_function('(metric) => location.search.includes("metric=" + metric)', arg=metric)
+            page.wait_for_function('(label) => document.querySelector("#rankingsContent .ri-stat small")?.textContent === label', arg=label)
+            first = page.locator('#rankingsContent .rankings-item').first
+            self.assertIn(material.title, first.inner_text())
+            self.assertEqual(first.locator('.ri-stat b').inner_text(), value)
+        page.locator('[data-trending-days="30"]').click()
+        page.wait_for_function('() => location.search.includes("days=30") && document.querySelector("#rankingsContent .ri-stat small")?.textContent === "近30天预览"')
+        url = page.url
+        page.reload()
+        page.wait_for_function('() => document.querySelector("#rankingsContent .ri-stat small")?.textContent === "近30天预览"')
+        self.assertEqual(page.url, url)
+        page.locator('[data-trending-metric="downloads"]').click()
+        page.wait_for_function('() => document.querySelector("#rankingsContent .ri-stat small")?.textContent === "近30天下载"')
+        second = page.locator('#rankingsContent .rankings-item', has_text=self.files[1].title)
+        self.assertEqual(second.locator('.ri-stat b').inner_text(), '1')
+        geometry = page.evaluate('''() => ({width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth,
+          metas: [...document.querySelectorAll('#rankingsContent .ri-meta')].map(e => ({height:e.getBoundingClientRect().height, line:parseFloat(getComputedStyle(e).lineHeight), white:getComputedStyle(e).whiteSpace}))})''')
+        self.assertLessEqual(geometry['scroll'], geometry['width'])
+        for meta in geometry['metas']:
+            self.assertEqual(meta['white'], 'nowrap')
+            if meta['line'] == meta['line']:
+                self.assertLessEqual(meta['height'], meta['line'] + 1)
 
     def test_visible_course_opens_exact_material_for_undergraduate(self):
         context = self.browser.new_context(viewport={'width': 390, 'height': 844}, reduced_motion='reduce')

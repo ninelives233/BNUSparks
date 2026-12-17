@@ -3,12 +3,111 @@
 from datetime import timedelta
 
 from django.utils import timezone
+from django.core.cache import cache
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 
 from .helpers import (
     BnuTestCase, create_category, create_college, create_course,
     create_material, create_user,
 )
 from ..models import CampusLink, DownloadRecord, Favorite, Material, UserProfile, UserTimetable
+
+
+class TrendingRankingTest(BnuTestCase):
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.course = create_course(code="TREND101", name="原课程名")
+        root = create_category(name="根")
+        create_category(name="导航课程名", parent=root, course=self.course)
+        self.users = [create_user("trend_user_" + str(i)) for i in range(6)]
+        self.hot = create_material(self.course, self.user, review_status="approved")
+        self.stale = create_material(self.course, self.user, review_status="approved")
+        self.download = create_material(self.course, self.user, review_status="approved")
+        self.preview = create_material(self.course, self.user, review_status="approved")
+        Material.objects.filter(id=self.stale.id).update(download_count=1000, created_at=timezone.now() - timedelta(days=200))
+
+    def activity(self, material, user, kind, age=0):
+        record = DownloadRecord.objects.create(material=material, user=user, activity_type=kind)
+        if age:
+            DownloadRecord.objects.filter(id=record.id).update(created_at=timezone.now() - timedelta(days=age))
+
+    def favorite(self, material, user, age=0):
+        record = Favorite.objects.create(material=material, user=user)
+        if age:
+            Favorite.objects.filter(id=record.id).update(created_at=timezone.now() - timedelta(days=age))
+
+    def test_stats_prioritizes_multi_signal_over_stale_totals(self):
+        self.activity(self.hot, self.users[0], "download")
+        self.activity(self.hot, self.users[0], "preview")
+        self.favorite(self.hot, self.users[1])
+        self.favorite(self.hot, self.users[2])
+        rows = self.client.get_json('/api/stats/').json()['data']['top_trending']
+        self.assertEqual(rows[0]['id'], self.hot.id)
+        self.assertEqual(rows[0]['course_name'], '导航课程名')
+        self.assertGreater(rows[0]['trend_score'], 0)
+        self.assertEqual(next(row for row in rows if row['id'] == self.stale.id)['trend_score'], 0)
+
+    def test_metric_windows_exclusions_deduplication_and_cache(self):
+        for u in self.users[:3]:
+            self.activity(self.download, u, 'download')
+            self.activity(self.preview, u, 'preview')
+        self.activity(self.download, self.users[0], 'legacy')
+        self.favorite(self.hot, self.users[0])
+        self.favorite(self.hot, self.users[1])
+        self.favorite(self.hot, self.users[2])
+        self.activity(self.hot, self.users[0], 'preview')
+        self.activity(self.hot, self.users[1], 'preview')
+        self.activity(self.hot, self.users[2], 'download', age=10)
+        self.activity(self.hot, self.user, 'download')
+        self.favorite(self.hot, self.user)
+        excluded_user = create_user('trend_test_account')
+        excluded_user.email = 'demo@TEST.COM'
+        excluded_user.save()
+        self.activity(self.hot, excluded_user, 'preview')
+        self.favorite(self.hot, excluded_user)
+        orphan = Material.objects.create(course=self.course, title='孤儿资料', review_status='approved', uploader=None)
+        self.activity(orphan, self.users[0], 'download')
+        self.favorite(orphan, self.users[1])
+        self.activity(orphan, excluded_user, 'preview')
+        for metric, expected in [('downloads', self.download), ('favorites', self.hot), ('previews', self.preview), ('hybrid', self.hot)]:
+            data = self.client.get_json('/api/rankings/trending/', {'metric': metric, 'days': 7}).json()['data']
+            self.assertEqual(data['items'][0]['id'], expected.id, metric)
+        data = self.client.get_json('/api/rankings/trending/', {'days': 7}).json()['data']
+        rows = {row['id']: row for row in data['items']}
+        self.assertEqual(rows[self.download.id]['recent_downloads'], 3)
+        self.assertEqual((rows[self.hot.id]['recent_downloads'], rows[self.hot.id]['recent_favorites'], rows[self.hot.id]['recent_previews']), (0, 3, 2))
+        self.assertEqual((rows[orphan.id]['recent_downloads'], rows[orphan.id]['recent_favorites'], rows[orphan.id]['recent_previews']), (1, 1, 0))
+        self.assertEqual(rows[self.hot.id]['favorite_count'], 5)
+        month = self.client.get_json('/api/rankings/trending/', {'days': 30}).json()['data']
+        self.assertEqual(next(row for row in month['items'] if row['id'] == self.hot.id)['recent_downloads'], 1)
+        for params in ({'metric': 'invalid'}, {'days': '8'}, {'days': 'abc'}):
+            self.assertEqual(self.client.get_json('/api/rankings/trending/', params).status_code, 400)
+        from ..models import invalidate_stats_cache
+        self.activity(orphan, self.users[2], 'download')
+        invalidate_stats_cache()
+        fresh = self.client.get_json('/api/rankings/trending/', {'days': 7}).json()['data']['items']
+        self.assertEqual(next(row for row in fresh if row['id'] == orphan.id)['recent_downloads'], 2)
+
+    def test_query_count_is_independent_of_active_material_count(self):
+        from ..services.trending_ranking import get_trending_materials
+        self.activity(self.hot, self.users[0], 'download')
+        with CaptureQueriesContext(connection) as one:
+            get_trending_materials(limit=100)
+        for material in (self.download, self.preview):
+            self.activity(material, self.users[0], 'download')
+        with CaptureQueriesContext(connection) as several:
+            get_trending_materials(limit=100)
+        self.assertEqual(len(one), len(several))
+        self.assertLessEqual(len(several), 5)
+
+    def test_burst_breaks_equal_download_counts_and_limit_is_clamped(self):
+        self.activity(self.hot, self.users[0], 'download', age=4)
+        self.activity(self.download, self.users[0], 'download')
+        data = self.client.get_json('/api/rankings/trending/', {'metric': 'downloads', 'limit': 0}).json()['data']
+        self.assertEqual(len(data['items']), 1)
+        self.assertEqual(data['items'][0]['id'], self.download.id)
 
 
 class PersonalHomeApiTest(BnuTestCase):

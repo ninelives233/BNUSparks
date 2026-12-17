@@ -116,6 +116,7 @@ urlpatterns = [
     # 搜索 & 统计
     path("search/", views.api_search, name="api_search"),
     path("stats/", views.api_stats, name="api_stats"),
+    path("rankings/trending/", views.api_trending_rankings, name="api_trending_rankings"),
     path("colleges/", views.api_colleges, name="api_colleges"),
     path("monitoring/events/", views.api_monitoring_events, name="api_monitoring_events"),
 
