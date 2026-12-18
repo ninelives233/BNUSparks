@@ -416,7 +416,7 @@
     var paneFile = el('div', 'upload-mode-pane');
     if (opts.mode === 'text') paneFile.classList.add('is-hidden');
     paneFile.appendChild(group('文件', inputEl('mf-input', { value: '期末复习提纲.pdf' }),
-      '支持多选文件 · 单个文件大小不超过 50MB'));
+      '支持多选文件 · 单个文件大小不超过 100MB'));
     card.appendChild(paneFile);
     var paneText = el('div', 'upload-mode-pane');
     if (opts.mode !== 'text') paneText.classList.add('is-hidden');

@@ -2,7 +2,7 @@
    BNU Sparks · upload-workspace.js —— 独立上传工作区（/upload）
    ═══════════════════════════════════════════════════════════ */
 (function () {
-  var MAX_FILE_BYTES = 50 * 1024 * 1024;
+  var MAX_FILE_BYTES = 100 * 1024 * 1024;
   var SIZE_ERR_MSG = '文件大小超出限制，建议使用文件瘦身、压缩、拆分等方式处理后上传';
   var PLACEHOLDER_RE = /^BNUX[0-9A-F]{32}$/i;
 
@@ -269,7 +269,7 @@
               '<div class="up-dropzone" id="upDropzone" role="button" tabindex="0" aria-controls="upFileInput">' +
                 '<span class="up-drop-icon" aria-hidden="true">' + iconSvg('upload') + '</span>' +
                 '<div class="up-file-summary" id="upFileSummary">点击或拖拽文件到这里上传</div>' +
-                '<div class="up-drop-formats">支持 pdf、doc(x)、ppt(x)、xls(x)、zip、txt、md、png、jpg 等 · 可多选 · 单文件 ≤ 50MB</div>' +
+                '<div class="up-drop-formats">支持 pdf、doc(x)、ppt(x)、xls(x)、zip、txt、md、png、jpg 等 · 可多选 · 单文件 ≤ 100MB</div>' +
                 '<input type="file" id="upFileInput" multiple style="display:none">' +
               '</div>' +
               '<ul class="up-file-list" id="upFileList" style="display:none"></ul>' +
@@ -1430,7 +1430,7 @@
       return '<li class="up-file-item' + (over ? ' is-oversize' : '') + '">' +
         '<span class="up-file-item-name" title="' + esc(f.name) + '">' + esc(f.name) + '</span>' +
         '<span class="up-file-item-meta">' +
-          '<span>' + esc(_formatBytes(f.size)) + (over ? ' · 超过 50MB' : '') + '</span>' +
+          '<span>' + esc(_formatBytes(f.size)) + (over ? ' · 超过 100MB' : '') + '</span>' +
           '<button type="button" class="up-file-remove" data-rm-file="' + idx + '" aria-label="移除文件 ' + esc(f.name) + '">✕</button>' +
         '</span>' +
       '</li>';

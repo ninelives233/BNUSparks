@@ -340,7 +340,7 @@
 **share-file · revision 2 · 4 步**
 - 一句话：在课程资料页点「+ 上传资料」，选对类型和老师。
 - 真实入口：`.file-area-header` 的 `.fa-upload-btn「+ 上传资料」`（`explorer-render.js:264`）→ 上传弹窗 `.modal-card.modal-card-wide`（`.upload-mode-tabs`、`.mf-group` 字段「课程/文件/资料标题/类型*/任课教师/描述（选填）」、`.mf-btn「开始上传」`，`index.html:1514` + `explorer-upload.js`）。
-- 保留：弹窗真实结构、必填星标、真实 hint（「支持多选文件 · 单个文件大小不超过 50MB」）。
+- 保留：弹窗真实结构、必填星标、真实 hint（「支持多选文件 · 单个文件大小不超过 100MB」）。
 - 省略：标题字段（hint 写明留空自动取文件名）；描述字段弱化。
 - 过程：课程页 → 点「+ 上传资料」→ 弹窗（文件已选）→ 类型 + 任课教师填入 → 停在「开始上传」，不演示提交。
 - 切页：无。

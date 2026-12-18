@@ -92,6 +92,21 @@ class UploadHardLimitTest(TemporaryMediaMixin, BnuTestCase):
         self.assertEqual(response.status_code, 500)
         self.assertEqual([p for p in Path(settings.MEDIA_ROOT).rglob("*") if p.is_file()], [])
 
+    def test_default_upload_limit_is_100mb(self):
+        from types import SimpleNamespace
+        from ..views.utils_upload import UploadTooLarge, _check_declared_upload_size, _max_upload_size
+
+        expected_limit = 100 * 1024 * 1024
+        self.assertEqual(settings.DATA_UPLOAD_MAX_MEMORY_SIZE, expected_limit)
+        self.assertEqual(settings.MAX_UPLOAD_FILE_SIZE, expected_limit)
+        self.assertEqual(_max_upload_size(), expected_limit)
+
+        _check_declared_upload_size(SimpleNamespace(size=60 * 1024 * 1024))
+        _check_declared_upload_size(SimpleNamespace(size=expected_limit))
+        with self.assertRaises(UploadTooLarge) as ctx:
+            _check_declared_upload_size(SimpleNamespace(size=expected_limit + 1))
+        self.assertIn("100MB", str(ctx.exception))
+
 
 class AuthRateLimitTest(BnuTestCase):
     def setUp(self):

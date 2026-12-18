@@ -57,7 +57,7 @@
   }
 
   // ── 上传大小限制（与后端 DATA_UPLOAD_MAX_MEMORY_SIZE 对齐）──
-  const MAX_UPLOAD_SIZE = 50 * 1024 * 1024;
+  const MAX_UPLOAD_SIZE = 100 * 1024 * 1024;
   const SIZE_LIMIT_MSG = '文件大小超出限制，建议使用文件瘦身、压缩、拆分等方式处理后上传';
 
   function _hasOversizeFile(files) {
@@ -186,7 +186,7 @@
     const files = document.getElementById('uploadFile').files;
     if (!files || !files.length) { el.textContent = '请选择文件'; el.style.display = 'block'; return false; }
 
-    // 超限阻断：任一文件 >50MB → 下方高亮提示，不发请求
+    // 超限阻断：任一文件 >100MB → 下方高亮提示，不发请求
     if (_hasOversizeFile(files)) {
       _showSizeLimitError();
       progress.style.display = 'none';
@@ -199,9 +199,9 @@
 
     for (var i = 0; i < files.length; i++) {
       var file = files[i];
-      if (file.size > 50 * 1024 * 1024) {
+      if (file.size > MAX_UPLOAD_SIZE) {
         failCount++;
-        text.textContent = (i + 1) + '/' + files.length + ' ' + file.name + ' 超过 50MB，跳过';
+        text.textContent = (i + 1) + '/' + files.length + ' ' + file.name + ' 超过 100MB，跳过';
         continue;
       }
 

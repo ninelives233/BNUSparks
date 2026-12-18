@@ -12,14 +12,14 @@ class UploadTooLarge(ValueError):
 
 
 def _max_upload_size():
-    return int(getattr(settings, "MAX_UPLOAD_FILE_SIZE", 50 * 1024 * 1024))
+    return int(getattr(settings, "MAX_UPLOAD_FILE_SIZE", 100 * 1024 * 1024))
 
 
 def _check_declared_upload_size(uploaded_file):
     """先检查客户端声明的大小；流式写入时仍会再次累计，不能只信该值。"""
     size = getattr(uploaded_file, "size", None)
     if size is not None and size > _max_upload_size():
-        raise UploadTooLarge("文件大小超过 50MB 限制")
+        raise UploadTooLarge("文件大小超过 100MB 限制")
 
 
 def _atomic_write_chunks(uploaded_file, destination):
@@ -36,7 +36,7 @@ def _atomic_write_chunks(uploaded_file, destination):
             for chunk in uploaded_file.chunks():
                 total += len(chunk)
                 if total > _max_upload_size():
-                    raise UploadTooLarge("文件大小超过 50MB 限制")
+                    raise UploadTooLarge("文件大小超过 100MB 限制")
                 handle.write(chunk)
         os.replace(temp_path, destination)
         return total
@@ -49,7 +49,7 @@ def _atomic_write_text(content, destination):
     """UTF-8 文字录入按字节执行同一硬限制，并用临时文件原子落盘。"""
     payload = (content or "").encode("utf-8")
     if len(payload) > _max_upload_size():
-        raise UploadTooLarge("文字内容生成的文件超过 50MB 限制")
+        raise UploadTooLarge("文字内容生成的文件超过 100MB 限制")
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     temp_path = destination.with_name(

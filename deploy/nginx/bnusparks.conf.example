@@ -44,7 +44,7 @@ server {
     ssl_session_cache shared:SSL:10m;
     ssl_session_timeout 10m;
 
-    client_max_body_size 60M;
+    client_max_body_size 120M;
 
     # ── 安全响应头（server 级；location 内部无 add_header 时全部继承）──
     add_header X-Content-Type-Options nosniff always;

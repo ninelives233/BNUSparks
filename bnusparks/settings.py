@@ -157,11 +157,11 @@ CORS_ALLOWED_ORIGINS = [
     "https://www.bnusparks.cn",
 ]
 
-# ── 文件上传限制（50MB） ──
-DATA_UPLOAD_MAX_MEMORY_SIZE = 50 * 1024 * 1024
+# ── 文件上传限制（100MB） ──
+DATA_UPLOAD_MAX_MEMORY_SIZE = 100 * 1024 * 1024
 # DATA_UPLOAD_MAX_MEMORY_SIZE 只约束非文件表单体；真正的文件流仍须在业务层
 # 按 chunks() 累计校验。允许部署环境下调，但不建议高于 Nginx client_max_body_size。
-MAX_UPLOAD_FILE_SIZE = int(os.environ.get('MAX_UPLOAD_FILE_SIZE', 50 * 1024 * 1024))
+MAX_UPLOAD_FILE_SIZE = int(os.environ.get('MAX_UPLOAD_FILE_SIZE', 100 * 1024 * 1024))
 
 # ── 校内文件加速站（可选；为空时保持单机行为） ──
 # 公网通过该 URL 生成校内下载票据；校内 Nginx 反向校验 /f/<ticket>。
