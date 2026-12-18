@@ -138,21 +138,9 @@
       ? '<img src="' + esc(currentUser.avatar_url) + '" class="dm-avatar-img" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover">'
       : '<div class="dm-avatar">' + esc(initial) + '</div>';
     var roleLabel = currentUser.role === 'super_admin' ? '总管理' : currentUser.role === 'moderator' ? '版主' : currentUser.role === 'sub_moderator' ? '小版主' : '用户';
-    var readSet = _getReadNotifSet();
-    // 从未读计数（减掉本地已读缓存）
-    var unreadCount = 0;
-    var notifItems = document.querySelectorAll('.notif-item[data-nid]');
-    if (notifItems.length) {
-      notifItems.forEach(function(el) {
-        var nid = parseInt(el.getAttribute('data-nid'));
-        if (nid && !readSet.has(nid)) unreadCount++;
-      });
-    } else {
-      var badgeEl = document.getElementById('notifBadge');
-      if (badgeEl && badgeEl.style.display !== 'none' && badgeEl.textContent) {
-        unreadCount = parseInt(badgeEl.textContent) || 0;
-      }
-    }
+    // 徽章由服务器提供全局计数，抽屉列表只包含最近的一页。
+    var badgeEl = document.getElementById('notifBadge');
+    var unreadCount = badgeEl && badgeEl.style.display !== 'none' ? (parseInt(badgeEl.textContent, 10) || 0) : 0;
     var notifBadgeHtml = unreadCount > 0 ? '<span class="dm-badge">' + (unreadCount > 99 ? '99+' : unreadCount) + '</span>' : '';
     var showAdmin = currentUser.role !== 'user';
     var mgmtToggle = '<label class="dm-toggle-row"><span class="dm-toggle-label"><span class="dm-ico dm-ico-mgmt">' + DM_ICONS.mgmt + '</span>管理模式</span><span class="ios-toggle' + (_mgmtMode ? ' ios-toggle-on' : '') + '" onclick="toggleMgmtMode()"><span class="ios-toggle-knob"></span></span></label>';
@@ -271,7 +259,7 @@
       const data = await api('/api/auth/notifications/');
       // 合并本地已读缓存与服务器数据
       // v=164.1：分页后列表只含第 1 页，未读数以 unread_count 为权威
-      var readSet = _getReadNotifSet();
+      var readSet = _unconfirmedReadIds;
       var realUnread = data.unread_count || 0;
       if (data.list) {
         data.list.forEach(function(n) {
@@ -286,8 +274,17 @@
         badge.style.display = 'none';
       }
 
-      // v=164：抽屉只渲染最近 15 条；v=164.1：总数取后端 total（分页后权威）
+      // 抽屉只渲染最近 15 条；总条数同步至顶栏右上角「查看全部」入口
       var total = (data.total != null) ? data.total : (data.list ? data.list.length : 0);
+      var viewAllBtn = document.getElementById('notifDrawerViewAll');
+      if (viewAllBtn) {
+        var viewAllLabel = total > 0 ? '查看全部 · ' + total : '查看全部';
+        var viewAllTitle = total > 0 ? '查看全部 ' + total + ' 条通知' : '进入通知中心';
+        var textSpan = viewAllBtn.querySelector('.notif-view-all-text');
+        if (textSpan) textSpan.textContent = viewAllLabel;
+        viewAllBtn.setAttribute('title', viewAllTitle);
+        viewAllBtn.setAttribute('aria-label', viewAllTitle);
+      }
       var items = (data.list || []).slice(0, 15);
       var html = '';
       if (!items.length) {
@@ -334,10 +331,6 @@
           '</div>';
         }).join('');
       }
-      // v=164：底部单一跳转按钮——有通知「查看全部N条通知」，无通知「进入通知中心」
-      html += '<div class="notif-footer">' +
-        '<button class="notif-view-all" onclick="closeNotifDrawerAndGo();showNotifFull()"><span class="dm-ico notif-btn-ico">' + DM_ICONS.list + '</span>' + (total > 0 ? '查看全部' + total + '条通知' : '进入通知中心') + '</button>' +
-        '</div>';
       list.innerHTML = html;
     } catch (err) {
       list.innerHTML = '<p class="notif-empty">加载失败</p>';
@@ -364,11 +357,9 @@
       body.style.display = 'block';
       headerEl.querySelector('.notif-expand-icon').classList.add('expanded');
       // 未读通知展开时自动标为已读
-      if (!isRead) {
+      if (item.classList.contains('notif-item-unread')) {
         _addReadNotif(nid);
-        api('/api/auth/notifications/' + nid + '/read/', { method: 'POST' }).catch(function(err) {
-          console.warn('标记已读 API 失败:', err);
-        });
+        api('/api/auth/notifications/' + nid + '/read/', { method: 'POST' }).then(function() { _confirmReadNotif(nid); loadNotifCount(); }).catch(function(err) { _confirmReadNotif(nid); console.warn('标记已读 API 失败:', err); loadNotifications(); });
         item.classList.remove('notif-item-unread');
         item.classList.add('notif-item-read');
         var badge = document.getElementById('notifBadge');
@@ -478,7 +469,7 @@
   }
 
   function clearAllNotifsFull() {
-    clearAllNotifs().then(function(ok) { if (ok) renderNotifFull(); });
+    clearAllNotifs().then(function(ok) { if (ok) renderNotifFull(1, _notifFullTab); });
   }
 
   function navToReviewDispute(materialId) {
@@ -503,153 +494,147 @@
     renderNotifFull();
   }
 
-  function renderNotifFull(page) {
-    page = page || 1;
+  var _notifFullTab = 'all';
+  var _notifFullPage = 1;
+  var _notifFullUnread = 0;
+  var _notifFullTotal = 0;
+  var _notifRequest = 0;
+  var _notifTabs = {all: '全部', unread: '未读', qa: '问答互动', review: '资料审核', system: '系统'};
+
+  function _notifMeta(n) {
+    if (/问答|回答|提问|采纳|论坛/.test(n.title || '') || /问答|回答|提问|论坛/.test(n.message || '')) {
+      return {category: 'qa', tag: '问答互动', tone: 'sky', iconKey: 'feedback'};
+    }
+    var types = {
+      approved: ['review', '审核通过', 'sage'], rejected: ['review', '审核驳回', 'rose'],
+      disagree: ['review', '审核异议', 'ochre'], new_pending: ['review', '待审核提醒', 'ochre'],
+      file_deleted: ['review', '资料清理', 'rose'], operation: ['system', '系统通知', 'sky'],
+      announcement: ['system', '系统公告', 'sky'], feedback: ['system', '意见反馈', 'sky'],
+      merge_alert: ['system', '课程整理', 'ochre'], report: ['system', '举报处理', 'ochre'],
+      report_alert: ['system', '举报处理', 'ochre'], report_result: ['system', '举报处理', 'sage'],
+      report_escalated: ['system', '举报处理', 'ochre'], report_malicious: ['system', '举报处理', 'rose']
+    };
+    var entry = types[n.type] || ['system', '系统通知', 'sky'];
+    return {category: entry[0], tag: entry[1], tone: entry[2], iconKey: n.type in types ? n.type : 'operation'};
+  }
+
+  function _syncNotifFullCounts() {
+    var count = document.getElementById('notifFullCount');
+    if (count) count.textContent = '共 ' + _notifFullTotal + ' 条通知 · ' + _notifFullUnread + ' 条未读';
+    var actions = document.getElementById('notifFullActions');
+    if (actions) actions.innerHTML = '<button type="button" class="nf-btn nf-btn-outline" onclick="markAllNotifFullRead()"' + (_notifFullUnread ? '' : ' disabled') + '><span class="dm-ico notif-btn-ico" aria-hidden="true">' + DM_ICONS.check + '</span>全部标为已读</button>' +
+      '<button type="button" class="nf-btn nf-btn-quiet nf-btn-danger" onclick="clearAllNotifsFull()"' + (_notifFullTotal ? '' : ' disabled') + '><span class="dm-ico notif-btn-ico" aria-hidden="true">' + DM_ICONS.trash + '</span>清空通知</button>';
+    var badge = document.getElementById('notifBadge');
+    if (badge) { badge.textContent = _notifFullUnread > 99 ? '99+' : String(_notifFullUnread); badge.style.display = _notifFullUnread ? '' : 'none'; }
+  }
+
+  function _notifLink(n) {
+    var id = Number(n.material_id);
+    var code = escJs(n.course_code || ''), name = escJs(n.course_name || '');
+    if (n.type === 'disagree' && id) return '<a href="#" onclick="event.preventDefault();navToReviewDispute(' + id + ')">管理后台查看异议 →</a>';
+    if (n.type === 'rejected' && (id || n.course_code)) return '<a href="#" onclick="event.preventDefault();navToReUpload(\'' + code + '\',\'' + name + '\')">重新上传 →</a>';
+    if (id) return '<a href="#" onclick="event.preventDefault();navToMaterial(' + id + ',\'' + code + '\',\'' + name + '\')">查看相关资料 →</a>';
+    if (n.type === 'announcement') return '<a href="#announcementsView" onclick="event.preventDefault();showAnnouncements()">查看公告 →</a>';
+    return '<span></span>';
+  }
+
+  function renderNotifFull(page, tab) {
+    _notifFullTab = Object.prototype.hasOwnProperty.call(_notifTabs, tab) ? tab : _notifFullTab;
+    _notifFullPage = Math.max(1, Number(page) || 1);
+    var request = ++_notifRequest, activeTab = _notifFullTab;
     var el = document.getElementById('notifFullContent');
     if (!el) return;
     el.innerHTML = '<div class="admin-loading">加载中…</div>';
-    api('/api/auth/notifications/?page=' + page).then(function(data) {
-      var readSet = _getReadNotifSet();
-      // v=164.1：未读数以 unread_count 为权威（分页后列表只含当前页）
-      var realUnread = data.unread_count || 0;
-      if (data.list) {
-        data.list.forEach(function(n) { if (!n.is_read && readSet.has(n.id)) realUnread--; });
-      }
-      if (realUnread < 0) realUnread = 0;
-      var total = (data.total != null) ? data.total : (data.list ? data.list.length : 0);
-      // v=164：标题副标（#notifFullCount）+ 工具栏
-      var countEl = document.getElementById('notifFullCount');
-      if (countEl) countEl.textContent = '共 ' + total + ' 条' + (realUnread > 0 ? ' · ' + realUnread + ' 条未读' : '');
-      var html = '<div class="notif-full-toolbar">' +
-        '<div class="notif-full-actions">' +
-          (realUnread > 0 ? '<button class="nf-btn" onclick="markAllNotifFullRead()"><span class="dm-ico notif-btn-ico">' + DM_ICONS.check + '</span>全部标为已读</button>' : '') +
-          '<button class="nf-btn nf-btn-danger" onclick="clearAllNotifsFull()"><span class="dm-ico notif-btn-ico">' + DM_ICONS.trash + '</span>清空通知</button>' +
-        '</div>' +
-        '</div>';
-      if (!total) {
-        html += '<div class="nf-empty"><span class="nf-empty-ico">' + _NOTIF_ICONS.operation + '</span><div class="nf-empty-title">暂无通知</div><div class="nf-empty-sub">有新的审核、下载或互动消息时会出现在这里</div></div>';
-        el.innerHTML = html;
-        return;
-      }
-      // v=164.1：按已读/未读分组（未读前置，已读组可折叠）
-      var unreadItems = [], readItems = [];
-      (data.list || []).forEach(function(n) {
-        var isRead = n.is_read || readSet.has(n.id);
-        (isRead ? readItems : unreadItems).push(n);
+    api('/api/auth/notifications/?page=' + _notifFullPage + '&tab=' + activeTab).then(function(data) {
+      if (request !== _notifRequest) return;
+      _notifFullPage = data.page || 1;
+      _notifFullTotal = data.global_total == null ? data.total : data.global_total;
+      _notifFullUnread = Math.max(0, (data.unread_count || 0) - _getUnconfirmedReadCount());
+      _syncNotifFullCounts();
+      var html = '<div class="notif-tabs" aria-label="通知分类">';
+      Object.keys(_notifTabs).forEach(function(key) {
+        var selected = key === activeTab;
+        html += '<button type="button" class="notif-tab' + (selected ? ' is-active' : '') + '" aria-pressed="' + selected + '" onclick="renderNotifFull(1,\'' + key + '\')">' + _notifTabs[key] + '</button>';
       });
-      var chevSvg = typeof iconSvg === 'function' ? iconSvg('chevron-right') : '›';
-      function itemHtml(n) {
-        var isRead = n.is_read || readSet.has(n.id);
-        return '<div class="notif-full-item' + (isRead ? '' : ' notif-full-item-unread') + '" data-nid="' + n.id + '">' +
-          '<div class="notif-full-header" onclick="toggleFullNotif(' + n.id + ', this)">' +
-            '<span class="notif-full-ico notif-ico-' + esc(n.type || 'operation') + '">' + _notifTypeIcon(n.type) + '</span>' +
-            '<div class="notif-full-info">' +
-              '<div class="notif-full-title">' + (!isRead ? '<span class="notif-unread-dot" aria-hidden="true"></span>' : '') + '<span>' + esc(n.title) + '</span></div>' +
-              '<div class="notif-full-meta">' + esc(n.created_at) + ' · ' + esc(n.type || '通知') + '</div>' +
-            '</div>' +
-            '<span class="notif-expand-icon" aria-hidden="true">' + chevSvg + '</span>' +
-          '</div>' +
-          '<div class="notif-full-body" style="display:none">' +
-            '<div class="notif-full-msg">' + (n.message ? esc(n.message) : '') + '</div>' +
-            (n.material_id ? '<div class="notif-full-link">' + (n.type === 'disagree' ? '<a href="javascript:void(0)" onclick="closeNotifDrawerAndGo();navToReviewDispute(' + n.material_id + ')">管理后台查看异议 →</a>' : '<a href="javascript:void(0)" onclick="navToMaterial(' + n.material_id + ',\'' + escJs(n.course_code || '') + '\',\'' + escJs(n.course_name || '') + '\')">查看相关资料 →</a>') + '</div>' : '') +
-          '</div>' +
-        '</div>';
-      }
-      html += '<div class="notif-full-list">';
-      if (unreadItems.length) {
-        html += '<div class="notif-full-group">' +
-          '<div class="notif-full-group-head" onclick="toggleFullGroup(this)"><span class="ng-dot"></span>未读 <em>' + unreadItems.length + '</em><span class="ng-chevron" aria-hidden="true">' + chevSvg + '</span></div>' +
-          '<div class="notif-full-group-list">' + unreadItems.map(itemHtml).join('') + '</div>' +
-        '</div>';
-      }
-      if (readItems.length) {
-        // 已读组默认折叠（未读优先）；无未读时展开
-        var readCollapsed = unreadItems.length > 0;
-        html += '<div class="notif-full-group">' +
-          '<div class="notif-full-group-head' + (readCollapsed ? ' collapsed' : '') + '" onclick="toggleFullGroup(this)"><span class="ng-dot ng-dot--dim"></span>已读 <em>' + readItems.length + '</em><span class="ng-chevron" aria-hidden="true">' + chevSvg + '</span></div>' +
-          '<div class="notif-full-group-list"' + (readCollapsed ? ' style="display:none"' : '') + '>' + readItems.map(itemHtml).join('') + '</div>' +
-        '</div>';
-      }
       html += '</div>';
-      // v=164.1：翻页条（复用排行榜样式，窗口化页码）
-      var totalPages = data.total_pages || 1;
-      if (totalPages > 1) {
-        html += _notifPager(page, totalPages);
+      var items = data.list || [];
+      if (!items.length) {
+        html += '<div class="notif-empty-state"><span aria-hidden="true">' + DM_ICONS.bell + '</span><p>' + (activeTab === 'unread' ? '未读通知已全部处理' : '这里暂时没有通知') + '</p></div>';
+      } else {
+        html += '<div class="notif-msg-list">' + items.map(function(n) {
+          var id = Number(n.id), isRead = n.is_read || _unconfirmedReadIds.has(id), meta = _notifMeta(n);
+          return '<article class="notif-msg' + (isRead ? '' : ' is-unread') + '" data-nid="' + id + '">' +
+            '<button type="button" class="notif-msg-head" aria-expanded="false" aria-controls="notif-body-' + id + '" onclick="toggleFullNotif(' + id + ', this)">' +
+            '<span class="notif-stamp" data-tone="' + meta.tone + '" aria-hidden="true">' + _notifTypeIcon(meta.iconKey) + '</span>' +
+            '<span class="notif-msg-copy"><strong class="notif-msg-title">' + esc(n.title) + (isRead ? '' : '<span class="notif-dot" role="img" aria-label="未读"></span>') + '</strong>' +
+            (n.message ? '<span class="notif-msg-summary">' + esc(n.message) + '</span>' : '') +
+            '<span class="notif-msg-meta">' + esc(meta.tag) + ' · ' + esc(n.created_at) + '</span></span>' +
+            '<span class="notif-msg-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></button>' +
+            '<div id="notif-body-' + id + '" class="notif-msg-body" hidden>' + (n.message ? '<p class="notif-msg-full">' + esc(n.message) + '</p>' : '') +
+            '<div class="notif-msg-apart">' + _notifLink(n) + '<button type="button" onclick="deleteFullNotif(' + id + ')">删除该通知</button></div></div></article>';
+        }).join('') + '</div>';
       }
+      if (data.total_pages > 1) html += _notifPager(_notifFullPage, data.total_pages);
       el.innerHTML = html;
-    }).catch(function(err) {
-      el.innerHTML = '<div class="admin-empty">加载失败</div>';
-    });
+    }).catch(function() { if (request === _notifRequest) el.innerHTML = '<div class="admin-empty">加载失败，请重试</div>'; });
   }
 
   function _notifPager(page, totalPages) {
-    var html = '<div class="leaderboard-pagination notif-pager">';
-    html += '<button onclick="renderNotifFull(' + Math.max(1, page - 1) + ')" ' + (page <= 1 ? 'disabled' : '') + '>‹</button>';
-    var lo = Math.max(1, page - 2), hi = Math.min(totalPages, page + 2);
-    var pages = [];
+    var html = '<div class="notif-pager leaderboard-pagination">';
+    html += '<button type="button" aria-label="上一页" onclick="renderNotifFull(' + Math.max(1, page - 1) + ', _notifFullTab)"' + (page <= 1 ? ' disabled' : '') + '>‹</button>';
+    var lo = Math.max(1, page - 2), hi = Math.min(totalPages, page + 2), pages = [];
     for (var i = lo; i <= hi; i++) pages.push(i);
-    if (lo > 2) pages.unshift('…');
-    if (lo > 1) pages.unshift(1);
-    if (hi < totalPages - 1) pages.push('…');
-    if (hi < totalPages) pages.push(totalPages);
-    pages.forEach(function(p) {
-      if (p === '…') { html += '<button disabled class="notif-pager-ellipsis">…</button>'; }
-      else { html += '<button class="' + (p === page ? 'active' : '') + '" onclick="renderNotifFull(' + p + ')">' + p + '</button>'; }
+    if (lo > 2) pages.unshift('…'); if (lo > 1) pages.unshift(1);
+    if (hi < totalPages - 1) pages.push('…'); if (hi < totalPages) pages.push(totalPages);
+    pages.forEach(function(p) { html += p === '…' ? '<button type="button" disabled class="notif-pager-ellipsis">…</button>' : '<button type="button" class="' + (p === page ? 'active' : '') + '" onclick="renderNotifFull(' + p + ', _notifFullTab)">' + p + '</button>'; });
+    return html + '<button type="button" aria-label="下一页" onclick="renderNotifFull(' + Math.min(totalPages, page + 1) + ', _notifFullTab)"' + (page >= totalPages ? ' disabled' : '') + '>›</button></div>';
+  }
+
+  async function toggleFullNotif(nid, headerEl) {
+    var item = headerEl.closest('.notif-msg'), body = document.getElementById('notif-body-' + nid);
+    if (!item || !body) return;
+    var opening = body.hidden;
+    document.querySelectorAll('#notifFullContent .notif-msg-head[aria-expanded="true"]').forEach(function(other) {
+      other.setAttribute('aria-expanded', 'false'); document.getElementById(other.getAttribute('aria-controls')).hidden = true;
     });
-    html += '<button onclick="renderNotifFull(' + Math.min(totalPages, page + 1) + ')" ' + (page >= totalPages ? 'disabled' : '') + '>›</button>';
-    html += '</div>';
-    return html;
-  }
-
-  function toggleFullGroup(headEl) {
-    var group = headEl.closest('.notif-full-group');
-    if (!group) return;
-    var list = group.querySelector('.notif-full-group-list');
-    if (!list) return;
-    var collapsed = list.style.display === 'none';
-    list.style.display = collapsed ? '' : 'none';
-    headEl.classList.toggle('collapsed', !collapsed);
-  }
-
-  function toggleFullNotif(nid, headerEl) {
-    var item = headerEl.closest('.notif-full-item');
-    var body = item ? item.querySelector('.notif-full-body') : null;
-    if (!body) return;
-    var isOpen = body.style.display === 'block';
-    // 自动折叠其他打开的项
-    if (!isOpen) {
-      document.querySelectorAll('.notif-full-body').forEach(function(b) {
-        if (b !== body && b.style.display === 'block') {
-          b.style.display = 'none';
-          var h = b.closest('.notif-full-item');
-          if (h) { var icon = h.querySelector('.notif-expand-icon'); if (icon) icon.classList.remove('expanded'); }
-        }
-      });
-    }
-    body.style.display = isOpen ? 'none' : 'block';
-    headerEl.querySelector('.notif-expand-icon').classList.toggle('expanded', !isOpen);
-    // 未读自动标记已读
-    if (!isOpen && item && item.classList.contains('notif-full-item-unread')) {
-      _addReadNotif(nid);
-      api('/api/auth/notifications/' + nid + '/read/', { method: 'POST' }).catch(function(){});
-      item.classList.remove('notif-full-item-unread');
-      // 通知抽屉同步更新
+    body.hidden = !opening; headerEl.setAttribute('aria-expanded', String(opening));
+    if (!opening || !item.classList.contains('is-unread')) return;
+    _addReadNotif(nid);
+    item.classList.remove('is-unread');
+    var dot = item.querySelector('.notif-dot'); if (dot) dot.remove();
+    _notifFullUnread = Math.max(0, _notifFullUnread - 1); _syncNotifFullCounts();
+    try {
+      await api('/api/auth/notifications/' + nid + '/read/', {method: 'POST'});
+      _confirmReadNotif(nid);
       var drawerItem = document.querySelector('.notif-item[data-nid="' + nid + '"]');
       if (drawerItem) { drawerItem.classList.remove('notif-item-unread'); drawerItem.classList.add('notif-item-read'); }
+      _notifLoaded = false;
+      await loadNotifCount();
+    } catch (err) {
+      _confirmReadNotif(nid);
+      var set = _getReadNotifSet(); set.delete(nid); localStorage.setItem('readNotifs', JSON.stringify(Array.from(set)));
+      item.classList.add('is-unread'); item.querySelector('.notif-msg-title').insertAdjacentHTML('beforeend', '<span class="notif-dot" role="img" aria-label="未读"></span>');
+      _notifFullUnread++; _syncNotifFullCounts(); console.warn('标记已读失败:', err);
     }
   }
 
-  function markAllNotifFullRead() {
-    var ids = [];
-    document.querySelectorAll('.notif-full-item').forEach(function(el) {
-      var nid = parseInt(el.getAttribute('data-nid'));
-      if (nid) ids.push(nid);
-    });
-    _addAllReadNotifs(ids);
-    api('/api/auth/notifications/', { method: 'POST' }).catch(function(){});
-    document.querySelectorAll('.notif-full-item').forEach(function(el) { el.classList.remove('notif-full-item-unread'); });
-    document.querySelectorAll('.notif-item').forEach(function(el) { el.classList.remove('notif-item-unread'); el.classList.add('notif-item-read'); });
-    renderNotifFull();
-    var badge = document.getElementById('notifBadge');
-    if (badge) badge.style.display = 'none';
+  async function markAllNotifFullRead() {
+    try {
+      await api('/api/auth/notifications/', {method: 'POST'});
+      _confirmAllReadNotifs(); _notifLoaded = false;
+      document.querySelectorAll('#notifFullContent .notif-msg').forEach(function(item) { item.classList.remove('is-unread'); var dot = item.querySelector('.notif-dot'); if (dot) dot.remove(); });
+      document.querySelectorAll('.notif-item').forEach(function(item) { item.classList.remove('notif-item-unread'); item.classList.add('notif-item-read'); });
+      _notifFullUnread = 0; _syncNotifFullCounts(); await loadNotifCount();
+    } catch (err) { console.warn('全部标为已读失败:', err); alert('操作失败，请重试'); }
+  }
+
+  async function deleteFullNotif(nid) {
+    if (!confirm('确认删除此通知？')) return;
+    try {
+      await api('/api/auth/notifications/' + nid + '/read/', {method: 'DELETE'});
+      _confirmReadNotif(nid); _notifLoaded = false;
+      var items = document.querySelectorAll('#notifFullContent .notif-msg');
+      var page = items.length === 1 && _notifFullPage > 1 ? _notifFullPage - 1 : _notifFullPage;
+      await loadNotifCount(); renderNotifFull(page, _notifFullTab);
+    } catch (err) { console.warn('删除通知失败:', err); alert('删除失败，请重试'); }
   }

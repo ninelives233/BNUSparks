@@ -50,14 +50,31 @@ def _appearance_payload(profile):
 # 个人资料
 # ═══════════════════════════════════════════════════════════════
 
+def _approved_materials_for_user(user):
+    """返回用户已通过审核且排除幽灵 DeletionRecord 的资料查询集。"""
+    ghost_ids = DeletionRecord.objects.values_list("material_id", flat=True)
+    return Material.objects.filter(
+        uploader=user,
+        review_status="approved",
+    ).exclude(id__in=ghost_ids), ghost_ids
+
+
+def _user_approved_material_stats(user):
+    """统计用户已通过审核、非幽灵资料的上传数 / 被下载次数 / 被收藏次数。"""
+    approved_qs, ghost_ids = _approved_materials_for_user(user)
+    upload_count = approved_qs.count()
+    download_count = approved_qs.aggregate(total=Sum("download_count"))["total"] or 0
+    collection_count = Favorite.objects.filter(
+        material__uploader=user,
+        material__review_status="approved",
+    ).exclude(material_id__in=ghost_ids).count()
+    return upload_count, download_count, collection_count, approved_qs
+
+
 def _profile_payload(request, profile):
     """序列化当前用户完整资料（GET/PATCH 共用，保证字段一致）"""
     today = date.today()
-    ghost_ids = DeletionRecord.objects.values_list("material_id", flat=True)
-    received_download_count = Material.objects.filter(
-        uploader=request.user,
-        review_status="approved",
-    ).exclude(id__in=ghost_ids).aggregate(total=Sum("download_count"))["total"] or 0
+    upload_count, received_download_count, collection_count, _ = _user_approved_material_stats(request.user)
     # 限额只对普通用户生效：其余角色限量为 -1（前端显示「不限」）
     if profile.role == UserProfile.Role.USER:
         if profile.last_download_date == today:
@@ -113,10 +130,10 @@ def _profile_payload(request, profile):
         "identity_can_edit": _identity_can_edit(profile),
         **_appearance_payload(profile),
         "sections_display": sections_display,
-        "upload_count": Material.objects.filter(uploader=request.user).count(),
+        "upload_count": upload_count,
         # 个人中心展示的是「被下载次数」，不是该用户主动下载资料的次数。
         "download_count": received_download_count,
-        "collection_count": Favorite.objects.filter(material__uploader=request.user).count(),
+        "collection_count": collection_count,
     }
 
 
@@ -442,27 +459,13 @@ def api_user_public(request, uid):
 
     user = get_object_or_404(User, id=uid, is_active=True)
     profile = _get_or_create_profile(user)
-    # v=182：幽灵排除——存在 DeletionRecord 但 Material 行残留（删除中途失败的残留行），
-    # 不再计入公开页列表与各项计数。
-    ghost_ids = DeletionRecord.objects.values_list("material_id", flat=True)
-    upload_count = Material.objects.filter(
-        uploader=user, review_status="approved"
-    ).exclude(id__in=ghost_ids).count()
-    # 被下载次数 = 该用户已通过资料被下载的总次数（此前误统计为用户自己的下载记录）
-    download_count = Material.objects.filter(
-        uploader=user, review_status="approved"
-    ).exclude(id__in=ghost_ids).aggregate(total=Sum("download_count"))["total"] or 0
-    collection_count = Favorite.objects.filter(
-        material__uploader=user,
-        material__review_status="approved",
-    ).exclude(material_id__in=ghost_ids).count()
+    # v=182：幽灵排除——存在 DeletionRecord 但 Material 行残留，与个人中心共享同一统计口径。
+    upload_count, download_count, collection_count, approved_qs = _user_approved_material_stats(user)
     contact_email = profile.contact_email if profile.contact_email and profile.role != UserProfile.Role.USER else ""
 
     # 分页查询该用户上传的文件
     per_page = 20
-    materials_qs = Material.objects.filter(
-        uploader=user, review_status="approved"
-    ).exclude(id__in=ghost_ids).select_related("course").order_by("-created_at")
+    materials_qs = approved_qs.select_related("course").order_by("-created_at")
     total = materials_qs.count()
     total_pages = max(1, (total + per_page - 1) // per_page)
     page = max(1, min(page, total_pages))

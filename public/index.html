@@ -62,7 +62,7 @@
 </script>
 <link rel="stylesheet" href="/static/css/tokens.css?v=461">
 <link rel="stylesheet" href="/static/css/base.css?v=461">
-<link rel="stylesheet" href="/static/css/user.css?v=461">
+<link rel="stylesheet" href="/static/css/user.css?v=463">
 <link rel="stylesheet" href="/static/css/files.css?v=461">
 <link rel="stylesheet" href="/static/css/announcement.css?v=461">
 <link rel="stylesheet" href="/static/css/components.css?v=440">
@@ -859,8 +859,11 @@
         <button class="notif-drawer-close" onclick="closeNotifDrawer()">✕</button>
       </div>
       <div class="notif-drawer-actions">
-        <button class="notif-mark-all-btn" onclick="markAllNotifRead()">全部标为已读</button>
-        <button class="notif-clear-btn" onclick="clearAllNotifs()"><span class="dm-ico notif-btn-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg></span>清空通知</button>
+        <div class="notif-drawer-action-group">
+          <button type="button" class="notif-mark-all-btn" onclick="markAllNotifRead()">全部标为已读</button>
+          <button type="button" class="notif-clear-btn" onclick="clearAllNotifs()"><span class="dm-ico notif-btn-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg></span>清空通知</button>
+        </div>
+        <button type="button" class="notif-view-all" id="notifDrawerViewAll" onclick="closeNotifDrawerAndGo();showNotifFull()" title="进入通知中心"><span class="dm-ico notif-btn-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1" fill="currentColor" stroke="none"/></svg></span><span class="notif-view-all-text">查看全部</span></button>
       </div>
       <div class="notif-drawer-body" id="notifList">
         <p class="notif-empty">暂无通知</p>
@@ -1065,10 +1068,13 @@
     </div>
   </nav>
   <div class="container">
-    <div class="notif-full-head">
-      <h1 class="notif-page-title">通知中心</h1>
-      <span class="notif-full-count" id="notifFullCount"></span>
-    </div>
+    <header class="notif-full-head">
+      <div class="notif-head-copy">
+        <h1 class="notif-page-title">通知中心</h1>
+        <p class="notif-full-count" id="notifFullCount"></p>
+      </div>
+      <div class="notif-full-actions" id="notifFullActions"></div>
+    </header>
     <div id="notifFullContent"></div>
   </div>
 </div>
@@ -1822,7 +1828,7 @@
 <script src="/static/js/appearance.js?v=15" defer></script>
 <script src="/static/js/auth.js?v=433" defer></script>
 <script src="/static/js/profile.js?v=436" defer></script>
-<script src="/static/js/notifications.js?v=451" defer></script>
+<script src="/static/js/notifications.js?v=463" defer></script>
 <script src="/static/js/admin-core.js?v=429" defer></script>
 <script src="/static/js/views.js?v=462" defer></script>
 <script src="/static/js/tutorial-entry.js?v=458" defer></script>
@@ -1830,7 +1836,7 @@
 <script src="/static/js/explorer-file.js?v=436" defer></script>
 <script src="/static/js/explorer-preview.js?v=414" defer></script>
 <script src="/static/js/home.js?v=459" defer></script>
-<script src="/static/js/feature-loader.js?v=462" defer></script>
+<script src="/static/js/feature-loader.js?v=463" defer></script>
 <script src="/static/js/app.js?v=459" defer></script>
 
 </body>
