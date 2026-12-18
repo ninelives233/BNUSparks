@@ -321,7 +321,7 @@ html[data-bnu-theme="dark"] .filter-dd-item.filter-dd-active {
 .announcement-popup-header { display: flex; align-items: center; gap: 12px; color: var(--ink-soft); font-size: .82rem; }
 .announcement-popup-pill { padding: 5px 11px; border-radius: 999px; background: var(--surface); color: var(--primary); border: 1px solid var(--border-light); font-weight: 600; }
 .announcement-popup-close { margin-left: auto; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-size: 1.4rem; cursor: pointer; }
-.announcement-popup h2 { font-family: var(--serif); font-size: 1.6rem; line-height: 1.35; margin: 24px 0 14px; overflow-wrap: anywhere; }
+.announcement-popup h2 { font-family: var(--serif-text); font-size: 1.6rem; line-height: 1.35; margin: 24px 0 14px; overflow-wrap: anywhere; }
 .announcement-popup-body { overflow-y: auto; min-height: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-soft); line-height: 1.75; }
 .announcement-popup-body a { color: var(--primary); }
 .announcement-popup-actions { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 24px; }

@@ -83,7 +83,8 @@
     --pill-hover: oklch(0.972 0.005 75);
     --file-row-bg: oklch(0.995 0.002 75);
 
-    --serif: "BNU Serif", "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, "Times New Roman", serif;
+    --serif: "BNU Serif", "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", Georgia, "Times New Roman", serif;
+    --serif-text: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", Georgia, "Times New Roman", serif;
     --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
 
     /* 圆角：--radius-xs 新增；--radius 兼容别名（历史 8 处误引用，已改 --radius-md） */

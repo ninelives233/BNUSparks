@@ -535,7 +535,7 @@
   font-weight: 700;
   margin: 0;
   line-height: 1.4;
-  font-family: var(--serif); color: var(--heading);
+  font-family: var(--serif-text); color: var(--heading);
   word-break: break-word;
 }
 
@@ -1540,7 +1540,7 @@
   #explorerView .file-area-main { border:0; box-shadow:none; background:transparent; }
   #explorerView .course-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:6px 0 8px; margin-bottom:0; border:0; background:transparent; box-shadow:none; }
   #explorerView .course-heading { min-width:0; }
-  #explorerView .course-head .section-accent { margin:0; border-left:4px solid var(--copper); padding:0 0 0 12px; font:400 clamp(1.35rem,2vw,1.7rem)/1.25 var(--serif); color:var(--heading); }
+  #explorerView .course-head .section-accent { margin:0; border-left:4px solid var(--copper); padding:0 0 0 12px; font:400 clamp(1.35rem,2vw,1.7rem)/1.25 var(--serif-text); color:var(--heading); }
   #explorerView .course-head .section-accent::before { content:none; }
   #explorerView .byline { margin:4px 0 0 16px; color:var(--subtle); font-size:var(--fs-xs); }
   #explorerView .fa-upload-header-btn { display:flex; flex-wrap:wrap; gap:8px; }

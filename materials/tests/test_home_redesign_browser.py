@@ -175,6 +175,8 @@ class HomeRedesignBrowserTest(StaticLiveServerTestCase):
         self.assertTrue(page.locator('#compactRecommendations [data-favorite-id]').first.is_visible())
         self.assertTrue(page.locator('#compactRecommendations [data-download-id]').first.is_visible())
         self.assertIn('bnu-tone-amber', page.locator('#homeCourseGrid [data-home-course]').first.get_attribute('class'))
+        course_font = page.locator('#homeCourseGrid .hc-index-body strong').first.evaluate('el => getComputedStyle(el).fontFamily')
+        self.assertNotIn('BNU Serif', course_font)
         counter = page.locator('#compactAnnouncement .h8-carousel-counter')
         before = counter.inner_text()
         page.locator('#compactAnnouncement [data-carousel-step="1"]').click()

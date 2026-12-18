@@ -685,6 +685,59 @@
     });
   }
 
+  function renderScopeMaterialList(container, allItems, buildRowHtml, restoreScrollY) {
+    function renderList(filterCollege, filterType) {
+      var isGeneralItem = function(m) {
+        return m.course_type ? m.course_type === 'general' : (m.course_code || '').startsWith('GEN');
+      };
+      var filtered = allItems;
+      if (filterType === 'general') {
+        filtered = filtered.filter(isGeneralItem);
+      }
+      if (filterCollege) {
+        filtered = filtered.filter(function(m){ return m.college === filterCollege; });
+      }
+      if (!filterType && !filterCollege) {
+        filtered = allItems;
+      }
+
+      var colleges = [];
+      allItems.forEach(function(m){
+        if (m.college && colleges.indexOf(m.college) === -1) colleges.push(m.college);
+      });
+      colleges.sort();
+
+      var html = '<div class="filter-bar" role="group" aria-label="课程范围筛选">';
+      html += '<button class="fb-pill' + (!filterCollege && !filterType ? ' fb-active' : '') + '" data-filter-college="" data-filter-type="">全部</button>';
+      html += '<button class="fb-pill' + (filterType === 'general' ? ' fb-active' : '') + '" data-filter-college="" data-filter-type="general">通识课</button>';
+      colleges.forEach(function(c){
+        html += '<button class="fb-pill' + (c === filterCollege && !filterType ? ' fb-active' : '') + '" data-filter-college="' + esc(c) + '" data-filter-type="">' + esc(c) + '</button>';
+      });
+      html += '</div>';
+
+      if (!filtered.length) {
+        html += '<div class="rankings-item" style="justify-content:center;color:var(--ink-faint);border:none;background:none">暂无该学院的资料</div>';
+      } else {
+        html += '<div class="ranking-paper">';
+        html += filtered.map(function(m, i){ return buildRowHtml(m, allItems.indexOf(m) + 1, i); }).join('');
+        html += '</div>';
+      }
+
+      container.innerHTML = html;
+      container.querySelectorAll('.fb-pill').forEach(function(btn){
+        btn.setAttribute('aria-pressed', String(btn.classList.contains('fb-active')));
+        btn.addEventListener('click', function(){
+          renderList(this.dataset.filterCollege, this.dataset.filterType);
+          var selected = container.querySelector('.fb-pill.fb-active');
+          if (selected) selected.focus({ preventScroll: true });
+        });
+      });
+      if (restoreScrollY) requestAnimationFrame(function(){ window.scrollTo({top:restoreScrollY}); });
+    }
+
+    renderList(null, null);
+  }
+
   async function renderTopDownloaded(restoreScrollY, rankingType, trendingMetric, trendingDays) {
     var state = normalizeRanking(rankingType, trendingMetric, trendingDays);
     rankingType = state.rankingType; trendingMetric = state.trendingMetric; trendingDays = state.trendingDays;
@@ -713,78 +766,28 @@
       const isTrending = rankingType === 'trending';
       const allItems = isTrending ? (s.items || []) : isFavoriteRanking ? (s.top_favorited || []) : (s.top_downloaded || []);
 
-      function renderList(filterCollege, filterType) {
-        var isGeneralItem = function(m) {
-          return m.course_type ? m.course_type === 'general' : (m.course_code || '').startsWith('GEN');
+      renderScopeMaterialList(container, allItems, function(m, idx){
+        var metaParts = [m.course_name, m.uploader_name, m.college].filter(Boolean).map(esc);
+        var rd = Number(m.recent_downloads) || 0, rf = Number(m.recent_favorites) || 0, rp = Number(m.recent_previews) || 0;
+        var trendingExtra = {
+          hybrid: '近' + trendingDays + '天 ' + rd + ' 下载 · ' + rf + ' 收藏 · ' + rp + ' 预览',
+          downloads: '近' + trendingDays + '天 ' + rf + ' 收藏 · 累计 ' + (Number(m.download_count) || 0) + ' 下载',
+          favorites: '近' + trendingDays + '天 ' + rd + ' 下载 · 累计 ' + (Number(m.favorite_count) || 0) + ' 收藏',
+          previews: '近' + trendingDays + '天 ' + rd + ' 下载 · ' + rf + ' 收藏'
         };
-        var filtered = allItems;
-        if (filterType === 'general') {
-          filtered = filtered.filter(isGeneralItem);
-        }
-        if (filterCollege) {
-          filtered = filtered.filter(function(m){ return m.college === filterCollege; });
-        }
-        if (!filterType && !filterCollege) {
-          filtered = allItems;
-        }
-
-        var colleges = [];
-        allItems.forEach(function(m){
-          if (m.college && colleges.indexOf(m.college) === -1) colleges.push(m.college);
-        });
-        colleges.sort();
-
-        var html = '<div class="filter-bar" role="group" aria-label="课程范围筛选">';
-        html += '<button class="fb-pill' + (!filterCollege && !filterType ? ' fb-active' : '') + '" data-filter-college="" data-filter-type="">全部</button>';
-        html += '<button class="fb-pill' + (filterType === 'general' ? ' fb-active' : '') + '" data-filter-college="" data-filter-type="general">通识课</button>';
-        colleges.forEach(function(c){
-          html += '<button class="fb-pill' + (c === filterCollege && !filterType ? ' fb-active' : '') + '" data-filter-college="' + esc(c) + '" data-filter-type="">' + esc(c) + '</button>';
-        });
-        html += '</div>';
-
-        if (!filtered.length) {
-          html += '<div class="rankings-item" style="justify-content:center;color:var(--ink-faint);border:none;background:none">暂无该学院的资料</div>';
-        } else {
-          html += '<div class="ranking-paper">';
-          html += filtered.map(function(m, i){
-            var idx = allItems.indexOf(m) + 1;
-            var metaParts = [m.course_name, m.uploader_name, m.college].filter(Boolean).map(esc);
-            var rd = Number(m.recent_downloads) || 0, rf = Number(m.recent_favorites) || 0, rp = Number(m.recent_previews) || 0;
-            var trendingExtra = {
-              hybrid: '近' + trendingDays + '天 ' + rd + ' 下载 · ' + rf + ' 收藏 · ' + rp + ' 预览',
-              downloads: '近' + trendingDays + '天 ' + rf + ' 收藏 · 累计 ' + (Number(m.download_count) || 0) + ' 下载',
-              favorites: '近' + trendingDays + '天 ' + rd + ' 下载 · 累计 ' + (Number(m.favorite_count) || 0) + ' 收藏',
-              previews: '近' + trendingDays + '天 ' + rd + ' 下载 · ' + rf + ' 收藏'
-            };
-            var secondaryMetric = isTrending ? (trendingExtra[trendingMetric] || trendingExtra.hybrid) : isFavoriteRanking
-              ? ((m.download_count || 0) + ' 次下载')
-              : ((m.favorite_count || 0) + ' 次收藏');
-            var stat = isTrending ? (Number(m[{hybrid: 'trend_score', downloads: 'recent_downloads', favorites: 'recent_favorites', previews: 'recent_previews'}[trendingMetric]]) || 0) : isFavoriteRanking ? (m.favorite_count || 0) : (m.download_count || 0);
-            var statLabel = isTrending ? (trendingMetric === 'hybrid' ? '热度指数' : '近' + trendingDays + '天' + {downloads: '下载', favorites: '收藏', previews: '预览'}[trendingMetric]) : isFavoriteRanking ? '次收藏' : '次下载';
-            return '<a href="/file/' + Number(m.id) + '" class="rankings-item" onclick="openListedMaterial(event,' + Number(m.id) + ')">' +
-              '<span class="ri-rank' + (idx <= 3 ? ' top-' + idx : '') + '">' + idx + '</span>' +
-              (typeof window.bnuFileMarkHtml === 'function' ? window.bnuFileMarkHtml(m.file_extension || m.file_type || '', 'bnu-file-mark--sm') : '') +
-              '<div class="ri-info"><div class="ri-name">' + esc(m.title) + '</div><div class="ri-meta">' + metaParts.join(' · ') + '</div></div>' +
-              '<span class="ri-extra">' + esc(secondaryMetric) + (m.file_size ? ' · ' + formatSize(m.file_size) : '') + '</span>' +
-              '<span class="ri-stat"><b>' + stat + '</b><small>' + statLabel + '</small></span>' +
-            '</a>';
-          }).join('');
-          html += '</div>';
-        }
-
-        container.innerHTML = html;
-        container.querySelectorAll('.fb-pill').forEach(function(btn){
-          btn.setAttribute('aria-pressed', String(btn.classList.contains('fb-active')));
-          btn.addEventListener('click', function(){
-            renderList(this.dataset.filterCollege, this.dataset.filterType);
-            var selected = container.querySelector('.fb-pill.fb-active');
-            if (selected) selected.focus({ preventScroll: true });
-          });
-        });
-        if (restoreScrollY) requestAnimationFrame(function(){ window.scrollTo({top:restoreScrollY}); });
-      }
-
-      renderList(null, null);
+        var secondaryMetric = isTrending ? (trendingExtra[trendingMetric] || trendingExtra.hybrid) : isFavoriteRanking
+          ? ((m.download_count || 0) + ' 次下载')
+          : ((m.favorite_count || 0) + ' 次收藏');
+        var stat = isTrending ? (Number(m[{hybrid: 'trend_score', downloads: 'recent_downloads', favorites: 'recent_favorites', previews: 'recent_previews'}[trendingMetric]]) || 0) : isFavoriteRanking ? (m.favorite_count || 0) : (m.download_count || 0);
+        var statLabel = isTrending ? (trendingMetric === 'hybrid' ? '热度指数' : '近' + trendingDays + '天' + {downloads: '下载', favorites: '收藏', previews: '预览'}[trendingMetric]) : isFavoriteRanking ? '次收藏' : '次下载';
+        return '<a href="/file/' + Number(m.id) + '" class="rankings-item" onclick="openListedMaterial(event,' + Number(m.id) + ')">' +
+          '<span class="ri-rank' + (idx <= 3 ? ' top-' + idx : '') + '">' + idx + '</span>' +
+          (typeof window.bnuFileMarkHtml === 'function' ? window.bnuFileMarkHtml(m.file_extension || m.file_type || '', 'bnu-file-mark--sm') : '') +
+          '<div class="ri-info"><div class="ri-name">' + esc(m.title) + '</div><div class="ri-meta">' + metaParts.join(' · ') + '</div></div>' +
+          '<span class="ri-extra">' + esc(secondaryMetric) + (m.file_size ? ' · ' + formatSize(m.file_size) : '') + '</span>' +
+          '<span class="ri-stat"><b>' + stat + '</b><small>' + statLabel + '</small></span>' +
+        '</a>';
+      }, restoreScrollY);
     } catch(e) {
       if (sequence !== rankingRequestSequence) return;
       container.innerHTML = '<div class="rankings-item" style="justify-content:center;color:var(--ink-faint)">加载失败</div>';
@@ -798,59 +801,18 @@
       const s = await api('/api/stats/?limit=100');
       const allItems = s.recent_uploads || [];
 
-      function renderList(filterCollege, filterType) {
-        var isGeneralItem = function(m) {
-          return m.course_type ? m.course_type === 'general' : (m.course_code || '').startsWith('GEN');
-        };
-        var filtered = allItems;
-        if (filterType === 'general') {
-          filtered = filtered.filter(isGeneralItem);
-        }
-        if (filterCollege) {
-          filtered = filtered.filter(function(m){ return m.college === filterCollege; });
-        }
-        if (!filterType && !filterCollege) {
-          filtered = allItems;
-        }
-
-        var colleges = [];
-        allItems.forEach(function(m){
-          if (m.college && colleges.indexOf(m.college) === -1) colleges.push(m.college);
-        });
-        colleges.sort();
-
-        var html = '<div class="filter-bar" role="group" aria-label="课程范围筛选">';
-        html += '<button class="fb-pill' + (!filterCollege && !filterType ? ' fb-active' : '') + '" data-filter-college="" data-filter-type="">全部</button>';
-        html += '<button class="fb-pill' + (filterType === 'general' ? ' fb-active' : '') + '" data-filter-college="" data-filter-type="general">通识课</button>';
-        colleges.forEach(function(c){
-          html += '<button class="fb-pill' + (c === filterCollege && !filterType ? ' fb-active' : '') + '" data-filter-college="' + esc(c) + '" data-filter-type="">' + esc(c) + '</button>';
-        });
-        html += '</div>';
-
-        if (!filtered.length) {
-          html += '<div class="rankings-item" style="justify-content:center;color:var(--ink-faint);border:none;background:none">暂无该学院的资料</div>';
-        } else {
-          html += filtered.map(function(m){
-            return '<a href="/file/' + Number(m.id) + '" class="rankings-item" onclick="openListedMaterial(event,' + Number(m.id) + ')">' +
-              '<div class="ri-info"><div class="ri-name">' + esc(m.title) + '</div><div class="ri-meta">' + m.created_at + ' · ' + esc(m.course_name) + '</div></div>' +
-              '<span class="ri-stat">' + esc(m.uploader_name) + '</span>' +
-            '</a>';
-          }).join('');
-        }
-
-        container.innerHTML = html;
-        container.querySelectorAll('.fb-pill').forEach(function(btn){
-          btn.setAttribute('aria-pressed', String(btn.classList.contains('fb-active')));
-          btn.addEventListener('click', function(){
-            renderList(this.dataset.filterCollege, this.dataset.filterType);
-            var selected = container.querySelector('.fb-pill.fb-active');
-            if (selected) selected.focus({ preventScroll: true });
-          });
-        });
-        if (restoreScrollY) requestAnimationFrame(function(){ window.scrollTo({top:restoreScrollY}); });
-      }
-
-      renderList(null, null);
+      renderScopeMaterialList(container, allItems, function(m){
+        var metaParts = [m.course_name, m.uploader_name, m.college].filter(Boolean).map(esc);
+        var extraParts = [];
+        if (m.created_at) extraParts.push(esc(m.created_at));
+        if (m.file_size) extraParts.push(formatSize(m.file_size));
+        return '<a href="/file/' + Number(m.id) + '" class="rankings-item" onclick="openListedMaterial(event,' + Number(m.id) + ')">' +
+          (typeof window.bnuFileMarkHtml === 'function' ? window.bnuFileMarkHtml(m.file_extension || m.file_type || '', 'bnu-file-mark--sm') : '') +
+          '<div class="ri-info"><div class="ri-name">' + esc(m.title) + '</div><div class="ri-meta">' + metaParts.join(' · ') + '</div></div>' +
+          '<span class="ri-extra">' + extraParts.join(' · ') + '</span>' +
+          '<span class="ri-stat"><b>' + (Number(m.download_count) || 0) + '</b><small>次下载</small></span>' +
+        '</a>';
+      }, restoreScrollY);
     } catch(e) {
       container.innerHTML = '<div class="rankings-item" style="justify-content:center;color:var(--ink-faint)">加载失败</div>';
     }
