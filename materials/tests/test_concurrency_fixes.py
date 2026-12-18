@@ -226,3 +226,55 @@ class NotificationCountOnlyTest(BnuTestCase):
         self.Notification.objects.create(recipient=self.user, type="operation", title="t", message="m")
         resp = self.client.get("/api/auth/me/")
         assert resp.json()["data"]["unread_count"] == 1
+
+
+class NotificationTabsTest(BnuTestCase):
+    def setUp(self):
+        from .helpers import AuthClient
+        from ..models import Notification
+        self.Notification = Notification
+        self.user = create_user('209911900302')
+        self.client = AuthClient()
+        self.client.set_token(self.user)
+        self.rows = [
+            Notification.objects.create(recipient=self.user, type='operation', title='问答回复'),
+            Notification.objects.create(recipient=self.user, type='approved', title='资料已通过', is_read=True),
+            Notification.objects.create(recipient=self.user, type='rejected', title='审核结果', message='论坛内容'),
+            Notification.objects.create(recipient=self.user, type='announcement', title='系统公告'),
+            Notification.objects.create(recipient=self.user, type='operation', title='系统消息', is_read=True),
+        ]
+        other = create_user('209911900303')
+        Notification.objects.create(recipient=other, type='operation', title='其他用户')
+
+    def test_tabs_and_global_counts(self):
+        for tab, indexes in {'all': [0, 1, 2, 3, 4], 'unread': [0, 2, 3],
+                             'qa': [0, 2], 'review': [1], 'system': [3, 4]}.items():
+            with self.subTest(tab=tab):
+                data = self.client.get('/api/auth/notifications/?tab=' + tab).json()['data']
+                self.assertEqual({row['id'] for row in data['list']}, {self.rows[i].id for i in indexes})
+                self.assertEqual(data['total'], len(indexes))
+                self.assertEqual(data['total_pages'], 1)
+                self.assertEqual(data['global_total'], 5)
+                self.assertEqual(data['unread_count'], 3)
+        legacy = self.client.get('/api/auth/notifications/').json()['data']
+        self.assertEqual(legacy['total'], 5)
+        self.assertEqual(legacy['unread_count'], 3)
+
+    def test_filtered_pagination_and_legacy_unread_only(self):
+        for i in range(21):
+            self.Notification.objects.create(recipient=self.user, type='new_pending', title='待审 %d' % i)
+        page = self.client.get('/api/auth/notifications/?tab=review&page=2').json()['data']
+        self.assertEqual((page['total'], page['total_pages'], page['page'], len(page['list'])), (22, 2, 2, 2))
+        self.assertEqual((page['global_total'], page['unread_count']), (26, 24))
+        legacy = self.client.get('/api/auth/notifications/?unread_only=1').json()['data']
+        self.assertEqual((legacy['total'], legacy['unread_count']), (24, 24))
+
+    def test_qa_keywords_in_title_and_message_and_review_exclusion(self):
+        for word in ('问答', '回答', '提问', '论坛'):
+            self.Notification.objects.create(recipient=self.user, type='approved', title=word)
+            self.Notification.objects.create(recipient=self.user, type='file_deleted', title='审核', message=word)
+        qa = self.client.get('/api/auth/notifications/?tab=qa').json()['data']
+        review = self.client.get('/api/auth/notifications/?tab=review').json()['data']
+        self.assertEqual(qa['total'], 10)
+        self.assertEqual(review['total'], 1)
+        self.assertEqual(qa['global_total'], 13)

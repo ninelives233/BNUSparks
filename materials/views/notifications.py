@@ -1,6 +1,7 @@
 """BNU Sparks · 木铎星火 — 通知 API"""
 
 from django.views.decorators.csrf import csrf_exempt
+from django.db.models import Q
 
 from django.shortcuts import get_object_or_404
 
@@ -26,11 +27,26 @@ def api_notifications(request):
                 "total_pages": 1,
                 "list": [],
             })
-        notifs = Notification.objects.filter(recipient=request.user).order_by("-created_at")
+        all_notifs = Notification.objects.filter(recipient=request.user)
+        global_total = all_notifs.count()
+        unread = all_notifs.filter(is_read=False).count()
+        notifs = all_notifs.order_by("-created_at")
+        qa = Q()
+        for word in ("问答", "回答", "提问", "论坛"):
+            qa |= Q(title__contains=word) | Q(message__contains=word)
+        tab = request.GET.get("tab", "all")
+        if tab == "unread":
+            notifs = notifs.filter(is_read=False)
+        elif tab == "qa":
+            notifs = notifs.filter(qa)
+        elif tab == "review":
+            notifs = notifs.filter(type__in=["approved", "rejected", "disagree", "new_pending", "file_deleted"]).exclude(qa)
+        elif tab == "system":
+            notifs = notifs.filter(type__in=["announcement", "feedback", "merge_alert", "report", "report_alert", "report_result", "report_escalated", "report_malicious", "operation"]).exclude(qa)
+
         # 徽标轮询只取未读，减少负载（?unread_only=1）
         if request.GET.get("unread_only") == "1":
             notifs = notifs.filter(is_read=False)
-        unread = notifs.filter(is_read=False).count()
         # v=164.1：分页（每页 20）。抽屉仍取第 1 页，但用 total/unread_count 保证总数正确
         try:
             page = int(request.GET.get("page", "1"))
@@ -43,6 +59,7 @@ def api_notifications(request):
         start = (page - 1) * per_page
         return _ok({
             "unread_count": unread,
+            "global_total": global_total,
             "total": total,
             "page": page,
             "total_pages": total_pages,

@@ -171,6 +171,32 @@ class GhostMaterialTest(TestCase):
         self.assertIsNotNone(row, "上传者应进入上传量排行榜")
         self.assertEqual(row["count"], 1)  # 只算 1 条 approved 非幽灵，pending 与幽灵不计
 
+    def test_private_profile_excludes_unapproved_and_ghost_materials(self):
+        """个人中心 /api/auth/profile/ 统计口径应与公开主页完全一致：仅计 approved 非幽灵资料"""
+        course = create_course(code="GEN0029", name="数字逻辑")
+        approved = create_material(course, self.uploader, review_status="approved")
+        rejected = create_material(course, self.uploader, review_status="rejected")
+        pending = create_material(course, self.uploader, review_status="pending")
+        ghost = create_material(course, self.uploader, review_status="approved")
+        self._make_ghost(ghost)
+        Material.objects.filter(id=approved.id).update(download_count=3)
+        Material.objects.filter(id=rejected.id).update(download_count=9)
+        other = User.objects.create_user(
+            username="fav_checker", email="fav_checker@mail.bnu.edu.cn", password="password123",
+        )
+        Favorite.objects.create(user=other, material=approved)
+        Favorite.objects.create(user=other, material=rejected)
+        Favorite.objects.create(user=other, material=pending)
+        Favorite.objects.create(user=other, material=ghost)
+
+        self.c.set_token(self.uploader)
+        res = self.c.get_json("/api/auth/profile/")
+        self.assertEqual(res.status_code, 200)
+        data = res.json()["data"]
+        self.assertEqual(data["upload_count"], 1)
+        self.assertEqual(data["download_count"], 3)
+        self.assertEqual(data["collection_count"], 1)
+
     def test_clean_ghost_materials_command(self):
         """清理命令：删除幽灵行、保留正常行"""
         from django.core.management import call_command
