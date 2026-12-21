@@ -261,7 +261,7 @@ def _get_moderated_material_qs(user, include_assigned=True):
     """获取用户权限范围内的 Material QuerySet"""
     profile = _get_or_create_profile(user)
     if profile.role == UserProfile.Role.SUPER_ADMIN:
-        qs = Material.objects.select_related("course", "uploader", "material_type", "reviewed_by")
+        qs = Material.objects.select_related("course__college", "uploader", "material_type", "reviewed_by", "assigned_moderator")
         return qs if include_assigned else qs
 
     _get_category_preload()  # 预热 preload，后续 _get_courses_in_category 走内存
@@ -274,7 +274,7 @@ def _get_moderated_material_qs(user, include_assigned=True):
         q |= Q(uploader=user)
         if include_assigned:
             q |= Q(assigned_moderator=user)
-        return Material.objects.filter(q).select_related("course", "uploader", "material_type", "reviewed_by")
+        return Material.objects.filter(q).select_related("course__college", "uploader", "material_type", "reviewed_by", "assigned_moderator")
 
     all_courses = set()
     for college in profile.managed_majors.all():
@@ -287,7 +287,7 @@ def _get_moderated_material_qs(user, include_assigned=True):
     q |= Q(uploader=user)
     if include_assigned:
         q |= Q(assigned_moderator=user)
-    return Material.objects.filter(q).select_related("course", "uploader", "material_type", "reviewed_by")
+    return Material.objects.filter(q).select_related("course__college", "uploader", "material_type", "reviewed_by", "assigned_moderator")
 
 
 def _user_can_edit_material(user, material):

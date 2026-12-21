@@ -25,6 +25,73 @@
     return '<span class="cr-user-pill"' + click + '>' + av + '<span class="cr-pill-name">' + esc(name || '匿名') + '</span></span>';
   }
 
+  function _isDirectlyPreviewable(fileName) {
+    return typeof _isPreviewableExt === 'function' &&
+      ['pdf', 'image', 'text', 'zip'].indexOf(_isPreviewableExt(fileName)) !== -1;
+  }
+
+  function previewPendingFile(id) {
+    var item = _pendingItems[id];
+    window._fileLookup = window._fileLookup || {};
+    if (item) {
+      var cached = Object.assign({}, window._fileLookup[id] || {}, item);
+      window._fileLookup[id] = cached;
+      // 无扩展名的原始文件仍可使用服务端返回的 file_type 识别预览器。
+      if (item.file_extension && !(item.file_name || '').includes('.')) {
+        window._fileLookup[id] = Object.assign({}, cached, {
+          file_name: (item.file_name ? item.file_name + '.' : '') + item.file_extension
+        });
+        try { showPreview(id); } finally { window._fileLookup[id] = cached; }
+        return;
+      }
+    }
+    showPreview(id);
+  }
+
+  function _pendingFileCardHtml(m, isMod, isPeerApproved) {
+    var fileHint = m.file_name && m.file_name.indexOf('.') !== -1 ? m.file_name : (m.file_extension || m.file_name || m.file_type || '');
+    var ext = (m.file_extension || fileHint.split('.').pop()).toLowerCase();
+    var badges = '<span class="pc-badge pc-badge-type">' + esc(m.material_type || m.file_type || '未分类') + '</span>';
+    if (m.course_id) {
+      badges += '<span class="pc-badge ' + (m.course_material_count === 0 ? 'pc-badge-first' : 'pc-badge-count') + '">' +
+        (m.course_material_count === 0 ? '课程首份' : '已有 ' + Number(m.course_material_count || 0) + ' 份') + '</span>';
+    }
+    if (m.assigned_moderator_name) badges += '<span class="pc-badge pc-badge-assigned">' + esc(m.is_assigned_to_me ? '指派给我' : '指派 · ' + m.assigned_moderator_name) + '</span>';
+    if (m.file_sync_status && m.file_sync_status !== 'synced') {
+      var syncLabels = { pending: '待同步', transferring: '正在同步', verifying: '同步校验中', error: '同步失败' };
+      badges += '<span class="pc-badge ' + (m.file_sync_status === 'error' ? 'pc-badge-error' : 'pc-badge-assigned') + '">' + esc(syncLabels[m.file_sync_status] || m.file_sync_status) + '</span>';
+    }
+    if (isPeerApproved) badges += '<span class="pc-badge pc-badge-first">已被 ' + esc(m.approved_by_name || '') + ' 于 ' + esc(m.approved_at || '') + ' 审核通过</span>';
+    var course = [m.course_section, m.course_name].filter(Boolean).map(esc).join(' › ');
+    if (m.course_code) course += ' (' + esc(m.course_code) + ')';
+    var teacher = (m.teacher || '').trim();
+    var missing = !teacher || ['略', '无', '-', '暂无'].indexOf(teacher) !== -1;
+    var teacherText = !teacher ? '未填' : (missing ? teacher + '（待核对）' : teacher);
+    var facts = '<dl class="pc-facts">' +
+      '<div class="pc-fact"><dt>所属课程</dt><dd class="pc-fact-val">' + (course || '未关联课程') + '</dd></div>' +
+      '<div class="pc-fact"><dt>原始文件名</dt><dd class="pc-fact-val" title="' + esc(m.file_name || '') + '">' + esc(m.file_name || '未提供') + ' <span class="pc-file-size">' + esc(formatFileSize(m.file_size)) + '</span></dd></div>' +
+      '<div class="pc-fact"><dt>任课教师</dt><dd class="pc-fact-val' + (missing ? ' is-missing' : '') + '">' + esc(teacherText) + '</dd></div>' +
+      '<div class="pc-fact"><dt>上传信息</dt><dd class="pc-fact-val pc-upload">' + _userPill(m.uploader_name, m.uploader_avatar, m.uploader_id) + '<span>' + esc(m.created_at || '') + '</span></dd></div></dl>';
+    var desc = m.description ? '<div class="pc-desc" title="' + esc(m.description) + '">' + esc(m.description) + '</div>' : '<div class="pc-desc is-empty">未填写简介 / 适用范围说明</div>';
+    var actions = '<div class="pc-actions">';
+    if (_isDirectlyPreviewable(fileHint)) actions += '<button class="admin-btn admin-btn-secondary" onclick="previewPendingFile(' + m.id + ')">' + (ext === 'zip' ? '看目录' : '预览') + '</button>';
+    actions += '<button class="admin-btn admin-btn-secondary pc-btn-detail" onclick="showPendingFileDetail(' + m.id + ')">详情</button>' +
+      '<button class="admin-btn admin-btn-secondary" onclick="doDirectDownload(' + m.id + ')">' + iconSvg('arrow-down') + (isPeerApproved ? ' 下载查看' : ' 下载') + '</button>';
+    if (isPeerApproved) {
+      actions += '<button class="admin-btn admin-btn-sm" onclick="showObjectionDialog(' + m.id + ', \'' + escJs(m.title) + '\')">' + iconSvg('comment') + ' 提出异议</button>';
+    } else if (m.is_own) {
+      actions += '<span class="pc-own">你的上传，等待其他审核员处理</span>';
+    } else {
+      actions += '<button class="admin-btn admin-btn-approve" onclick="quickApprove(' + m.id + ', this)">✓ 通过</button>' +
+        '<button class="admin-btn admin-btn-reject" onclick="showRejectDialog(' + m.id + ')">✗ 驳回</button>' +
+        (isMod ? '<button class="admin-btn admin-btn-secondary" onclick="showReassignDialog(' + m.id + ')">' + iconSvg('user') + ' 指派</button>' : '');
+    }
+    actions += '</div>';
+    return '<div class="admin-pending-card pc-file-card' + (isPeerApproved ? ' pc-peer-approved' : '') + (m.is_subordinate_handled ? ' pc-sub-handled' : '') + '" id="pc-' + m.id + '">' +
+      '<div class="pc-file-main"><div class="pc-file-mark">' + (typeof window.bnuFileMarkHtml === 'function' ? window.bnuFileMarkHtml(fileHint) : '') + '</div>' +
+      '<div class="pc-file-content"><div class="pc-head"><div class="pc-title">' + esc(m.title || '未命名资料') + '</div><div class="pc-badges">' + badges + '</div></div>' + facts + desc + '</div></div>' + actions + '</div>';
+  }
+
   // 待审核分页控件（复用 .file-pagination 样式）
   function _pendingPagination(totalPages, current, type) {
     if (totalPages <= 1) return '';
@@ -118,7 +185,11 @@
       var forumDelReqs = forumData.delete_requests || [];
       var reportGroups = (reportData.material_groups || []).concat(reportData.user_groups || []).concat(reportData.qa_groups || []);
       _pendingItems = {};
-      (list || []).forEach(function(m) { _pendingItems[m.id] = m; });
+      window._fileLookup = window._fileLookup || {};
+      (list || []).forEach(function(m) {
+        _pendingItems[m.id] = m;
+        window._fileLookup[m.id] = Object.assign({}, window._fileLookup[m.id] || {}, m);
+      });
 
       var html = '';
 
@@ -256,28 +327,7 @@
         if (hasPeerApproved) html += '<div class="pc-section-label">' + iconSvg('clock') + ' 待审核</div>';
         pageList.forEach(function(m) {
           if (m.is_peer_approved) return;
-          var isSuperAdmin = currentUser && currentUser.role === 'super_admin';
-          // v=153：去掉「下级版主」标签（无实际用途，且下级版主可能不止一个）
-          html += '<div class="admin-pending-card' + (m.is_subordinate_handled ? ' pc-sub-handled' : '') + '" id="pc-' + m.id + '">' +
-            '<div class="pc-title">' + escapeHtml(m.title) + '</div>' +
-            '<div class="pc-meta">' +
-              _userPill(m.uploader_name, m.uploader_avatar, m.uploader_id) +
-              '<span>' + iconSvg('book') + ' ' + escapeHtml(m.course_name) + ' (' + escapeHtml(m.course_code) + ')</span>' +
-              '<span>' + iconSvg('calendar') + ' ' + m.created_at + '</span>' +
-              '<span>' + iconSvg('document') + ' ' + formatFileSize(m.file_size) + '</span>' +
-            '</div>';
-          if (m.is_own) {
-            html += '<div class="pc-own">你的上传，等待其他审核员处理</div>';
-          } else {
-            html += '<div class="pc-actions">' +
-              '<button class="admin-btn admin-btn-secondary pc-btn-detail" onclick="showPendingFileDetail(' + m.id + ')" title="查看文件详情">' + (window.ICONS ? ICONS.file : '') + '<span>详情</span></button>' +
-              '<button class="admin-btn admin-btn-secondary" onclick="doDirectDownload(' + m.id + ')" title="下载文件进行审核">' + iconSvg('arrow-down') + ' 下载</button>' +
-              '<button class="admin-btn admin-btn-approve" onclick="quickApprove(' + m.id + ', this)">✓ 通过</button>' +
-              '<button class="admin-btn admin-btn-reject" onclick="showRejectDialog(' + m.id + ')">✗ 驳回</button>' +
-              (isMod ? '<button class="admin-btn admin-btn-secondary" onclick="showReassignDialog(' + m.id + ')" title="手动指派审核人">' + iconSvg('user') + ' 指派</button>' : '') +
-            '</div>';
-          }
-          html += '</div>';
+          html += _pendingFileCardHtml(m, isMod, false);
         });
       }
 
@@ -287,21 +337,7 @@
         html += '<div class="pc-section-label">' + iconSvg('check-circle') + ' 同僚已通过（24h 内可提出异议）</div>';
         pageList.forEach(function(m) {
           if (!m.is_peer_approved) return;
-          html += '<div class="admin-pending-card pc-peer-approved" id="pc-' + m.id + '">' +
-            '<div class="pc-title">' + escapeHtml(m.title) + '</div>' +
-            '<div class="pc-meta">' +
-              _userPill(m.uploader_name, m.uploader_avatar, m.uploader_id) +
-              '<span>' + iconSvg('book') + ' ' + escapeHtml(m.course_name) + ' (' + escapeHtml(m.course_code) + ')</span>' +
-              '<span>' + iconSvg('calendar') + ' ' + m.created_at + '</span>' +
-              '<span>' + iconSvg('document') + ' ' + formatFileSize(m.file_size) + '</span>' +
-            '</div>' +
-            '<div class="pc-peer-approved-badge">' + iconSvg('check-circle') + ' 已被 ' + escapeHtml(m.approved_by_name) + ' 于 ' + m.approved_at + ' 审核通过</div>' +
-            '<div class="pc-actions pc-actions--spaced">' +
-              '<button class="admin-btn admin-btn-secondary" onclick="showPendingFileDetail(' + m.id + ')" title="查看文件详情">' + (window.ICONS ? ICONS.file : '') + '<span>详情</span></button>' +
-              '<button class="admin-btn admin-btn-secondary" onclick="doDirectDownload(' + m.id + ')" title="下载文件查看">' + iconSvg('arrow-down') + ' 下载查看</button>' +
-              '<button class="admin-btn admin-btn-sm" onclick="showObjectionDialog(' + m.id + ', \'' + escJs(m.title) + '\')">' + iconSvg('comment') + ' 提出异议</button>' +
-            '</div>' +
-          '</div>';
+          html += _pendingFileCardHtml(m, isMod, true);
         });
       }
 
@@ -706,8 +742,8 @@
         file_size: item.file_size,
         file_type: item.file_type || '未知',
         uploader: item.uploader_name || '匿名',
-        teacher: '',
-        description: '',
+        teacher: item.teacher || '',
+        description: item.description || '',
         download_count: 0,
         created_at: item.created_at || '',
         is_uploader: false,

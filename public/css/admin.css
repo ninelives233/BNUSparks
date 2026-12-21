@@ -2182,3 +2182,43 @@ button.behavior-table-row:hover, .behavior-table-row.is-active { background: var
   #adminContent .monitor-stats-grid .monitor-stat-card:nth-child(odd) { padding-left:0; border-inline-start:0; }
   #adminContent .admin-pending-card { padding:12px 14px; }
 }
+
+/* 文件审核：开放账册中的事实与操作 */
+#adminContent .pc-file-card { gap: 14px; padding: 20px 22px; }
+.pc-file-card .pc-file-main { display: flex; align-items: flex-start; gap: 16px; min-width: 0; }
+.pc-file-card .pc-file-mark { flex: none; padding-top: 2px; }
+.pc-file-card .pc-file-content { flex: 1; min-width: 0; }
+.pc-file-card .pc-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+#adminContent .pc-file-card .pc-title { color: var(--heading); font-size: 1.04rem; line-height: 1.45; overflow-wrap: anywhere; }
+.pc-file-card .pc-badges { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.pc-file-card .pc-badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 3px; background: var(--muted); color: var(--subtle); font-size: .73rem; line-height: 1.5; }
+.pc-file-card .pc-badge-type { background: var(--sky); color: var(--sky-ink); }
+.pc-file-card .pc-badge-first { background: var(--sage); color: var(--sage-ink); }
+.pc-file-card .pc-badge-assigned { background: var(--ochre); color: var(--ochre-ink); }
+.pc-file-card .pc-badge-error { background: var(--rose); color: var(--rose-ink); }
+.pc-file-card .pc-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 28px; margin: 16px 0 0; }
+.pc-file-card .pc-fact { min-width: 0; }
+.pc-file-card .pc-fact dt { margin-bottom: 3px; color: var(--subtle); font-size: .73rem; }
+.pc-file-card .pc-fact dd { margin: 0; color: var(--body); font-size: .88rem; line-height: 1.55; overflow-wrap: anywhere; }
+.pc-file-card .pc-fact-val.is-missing { color: var(--ochre-ink); font-weight: 500; }
+.pc-file-card .pc-file-size { color: var(--subtle); }
+.pc-file-card .pc-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.pc-file-card .pc-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; margin-top: 14px; padding-left: 11px; border-left: 2px solid var(--line); color: var(--body); font-size: .84rem; line-height: 1.6; }
+.pc-file-card .pc-desc.is-empty { display: block; color: var(--subtle); }
+#adminContent .pc-file-card .pc-actions { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 7px; margin: 0 0 0 52px; }
+#adminContent .pc-file-card .pc-actions .admin-btn { flex: 0 0 auto; width: auto; white-space: nowrap; }
+#adminContent .pc-file-card button:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+[data-bnu-theme="dark"] #adminContent .pc-file-card .pc-badge { border: 1px solid var(--line); }
+@media (max-width: 760px) {
+  #adminContent .pc-file-card { padding: 16px; }
+  .pc-file-card .pc-facts { gap: 11px 18px; }
+}
+@media (max-width: 540px) {
+  #adminContent .pc-file-card { padding: 14px; }
+  .pc-file-card .pc-file-main { gap: 10px; }
+  .pc-file-card .pc-facts { grid-template-columns: minmax(0, 1fr); }
+  #adminContent .pc-file-card .pc-actions { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #adminContent .pc-file-card { transition: none; }
+}
