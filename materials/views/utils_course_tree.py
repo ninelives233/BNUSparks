@@ -372,8 +372,8 @@ def _find_nodes_containing_course(root, course):
     return found
 
 
-def course_display_names(course_ids, education=None):
-    """course_id → 导航树叶子节点名的映射。
+def course_display_meta(course_ids, education=None):
+    """course_id → 导航树叶子名及其祖先分类路径。
 
     管理员重命名目录只改 CourseCategory.name，不同步 Course.name；
     展示端（首页、访问记录等）统一以树节点名为准，与面包屑一致。
@@ -383,7 +383,7 @@ def course_display_names(course_ids, education=None):
     wanted = {cid for cid in course_ids if cid}
     if not wanted:
         return {}
-    names = {}
+    meta = {}
     categories = list(CourseCategory.objects.only(
         "id", "parent_id", "order", "name", "course_id", "is_divider", "education_level"
     ).order_by("order", "id"))
@@ -399,19 +399,26 @@ def course_display_names(course_ids, education=None):
     for category in categories:
         children_by_parent.setdefault(category.parent_id, []).append(category)
 
-    def collect(nodes):
+    def collect(nodes, ancestors):
         for category in nodes:
             children = children_by_parent.get(category.id, [])
             if (not category.is_divider and not children
                     and category.course_id in wanted and category.name):
-                names.setdefault(category.course_id, category.name)
+                meta.setdefault(category.course_id, {
+                    "name": category.name, "section_path": " / ".join(ancestors),
+                })
             if children:
-                collect(children)
+                collect(children, ancestors + ([category.name] if category.name else []))
 
     for root in children_by_parent.get(None, []):
-        # 对外暴露的树从根节点的 children 开始，根本身不参与命名。
-        collect(children_by_parent.get(root.id, []))
-    return names
+        # 根板块不作为课程叶子，但属于叶子的祖先路径。
+        collect(children_by_parent.get(root.id, []), [root.name] if root.name else [])
+    return meta
+
+
+def course_display_names(course_ids, education=None):
+    """沿用树序和培养层次规则，仅返回课程显示名称。"""
+    return {cid: item["name"] for cid, item in course_display_meta(course_ids, education).items()}
 
 
 # ═══════════════════════════════════════════════════════════════

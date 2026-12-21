@@ -20,7 +20,7 @@ from .utils import (
     _get_moderated_material_qs, _get_subordinate_covered_course_ids,
     _get_courses_in_category, _check_moderator_access, _user_covers_course,
     _get_visible_deletion_records, require_login, require_role, _safe_int,
-    _get_category_preload, _purge_expired_trash, course_display_names,
+    _get_category_preload, _purge_expired_trash, course_display_names, course_display_meta,
     UserProfile, Material, CourseCategory, Notification,
     ReviewComment, DeletionRecord, Course, _bump_user_public_gen,
 )
@@ -92,7 +92,7 @@ def api_moderation_pending(request):
         # 新建课程申请随附文件 course 可为 NULL/悬空，回退到申请信息
         # 课程名与导航树一致（重命名目录只改 CourseCategory.name，不同步 Course.name）
         _cname = (
-            pending_tree_names.get(m.course_id) or _course.name
+            pending_tree_meta.get(m.course_id, {}).get("name") or _course.name
         ) if _course else (
             _creq.course_name if _creq else "新建课程申请"
         )
@@ -100,9 +100,16 @@ def api_moderation_pending(request):
             _creq.course_code if _creq else ""
         )
         _mtype = m.material_type
+        section_path = pending_tree_meta.get(m.course_id, {}).get("section_path", "")
+        if m.course_id not in pending_tree_meta and _course:
+            if _course.college:
+                section_path = _course.college.short_name or _course.college.name
+            else:
+                section_path = {"general": "通识课", "major": "专业课"}.get(_course.course_type, "")
         return {
             "id": m.id,
             "title": m.title or "",
+            "course_id": m.course_id,
             "course_name": _cname,
             "course_code": _ccode,
             "uploader_name": m.uploader_name or (m.uploader.first_name if m.uploader else "匿名"),
@@ -110,7 +117,18 @@ def api_moderation_pending(request):
             "uploader_avatar": _avatar_of(m.uploader),
             "file_size": m.file_size,
             "file_type": _mtype.name if _mtype else (m.file_type or "其他"),
-            "file_extension": (m.file_name or "").rsplit(".", 1)[-1] if "." in (m.file_name or "") else "",
+            "file_name": m.file_name or "",
+            "teacher": (m.teacher or "").strip(),
+            "description": (m.description or "").strip(),
+            "material_type": _mtype.name if _mtype else "",
+            "file_extension": ((m.file_name or "").rsplit(".", 1)[-1].lower() if "." in (m.file_name or "") else (m.file_type or "").lower()),
+            "course_section": section_path,
+            "course_material_count": approved_counts.get(m.course_id, 0),
+            "assigned_moderator_id": m.assigned_moderator_id,
+            "assigned_moderator_name": (m.assigned_moderator.first_name or m.assigned_moderator.username) if m.assigned_moderator else "",
+            "is_assigned_to_me": m.assigned_moderator_id == request.user.id,
+            "file_sync_direction": m.file_sync_direction,
+            "file_sync_status": m.file_sync_status,
             "created_at": m.created_at.strftime("%Y-%m-%d %H:%M") if m.created_at else "",
             "is_own": m.uploader_id == request.user.id,
             "is_peer_approved": is_peer_approved,
@@ -124,9 +142,11 @@ def api_moderation_pending(request):
     try:
         pending_items = list(qs)
         # 课程名与导航树一致（重命名目录只改 CourseCategory.name，不同步 Course.name）
-        pending_tree_names = course_display_names({
-            m.course_id for m in pending_items if m.course_id
-        })
+        course_ids = {m.course_id for m in pending_items if m.course_id}
+        pending_tree_meta = course_display_meta(course_ids)
+        approved_counts = dict(Material.objects.filter(
+            course_id__in=course_ids, review_status="approved",
+        ).values_list("course_id").annotate(c=Count("id"))) if pending_items else {}
         return _ok([_serialize(m) for m in pending_items])
     except Exception:
         # 安全网：任一条目序列化异常不返回 500 HTML（前端会报 Unexpected token '<'），

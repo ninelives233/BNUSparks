@@ -27,8 +27,89 @@ from .helpers import (
     create_category, create_material,
 )
 from ..models import (
-    UserProfile, CourseType, Notification, DeletionRecord, Material,
+    UserProfile, CourseType, Notification, DeletionRecord, Material, MaterialType,
 )
+from ..views.utils import course_display_meta, course_display_names
+
+
+class PendingMetadataTest(BnuTestCase):
+    def test_tree_order_and_root_path_preserve_name_contract(self):
+        course = create_course('TREE01', '课程原名')
+        direct = create_course('TREE02', '根下课程')
+        root = create_category('通识课')
+        branch = create_category('语言类', root)
+        create_category('优先目录名', branch, course)
+        create_category('次选目录名', branch, course)
+        create_category('直接课程名', root, direct)
+        meta = course_display_meta([course.id, direct.id])
+        self.assertEqual(meta[course.id], {'name': '优先目录名', 'section_path': '通识课 / 语言类'})
+        self.assertEqual(meta[direct.id], {'name': '直接课程名', 'section_path': '通识课'})
+        self.assertEqual(course_display_names([course.id, direct.id]), {
+            course.id: '优先目录名', direct.id: '直接课程名',
+        })
+
+    def test_tree_metadata_counts_assignment_and_sync(self):
+        college = create_college("地理科学学部", "geo")
+        course = create_course("GEO101", "旧课程名", college, "major")
+        root = create_category("专业课")
+        department = create_category("地理科学学部", root)
+        create_category("地质学基础", department, course)
+        kind = MaterialType.objects.create(name="笔记", slug="notes")
+        material = create_material(course, self.user, assigned_moderator=self.mod)
+        Material.objects.filter(pk=material.pk).update(
+            title="资料标题", file_name="（已压缩）地质学基础.PDF", file_type="pdf",
+            teacher=" 谭利华、鲁瑞洁 ", description=" 复习说明\n适用范围 ", material_type=kind,
+            file_sync_direction="public_to_campus", file_sync_status="error",
+        )
+        create_material(course, self.user, review_status="approved")
+        create_material(course, self.user, review_status="approved")
+        self.mod.profile.managed_majors.add(college)
+        self.client.set_token(self.mod)
+        response = self.client.get_json('/api/moderation/pending/?hide_peer_approved=1')
+        self.assertEqual(response.status_code, 200)
+        item = next(x for x in response.json()['data'] if x['id'] == material.id)
+        expected = {
+            'course_id': course.id, 'course_name': '地质学基础', 'course_code': 'GEO101',
+            'course_section': '专业课 / 地理科学学部', 'course_material_count': 2,
+            'file_name': '（已压缩）地质学基础.PDF', 'file_extension': 'pdf',
+            'teacher': '谭利华、鲁瑞洁', 'description': '复习说明\n适用范围',
+            'material_type': '笔记', 'file_type': '笔记',
+            'assigned_moderator_id': self.mod.id, 'assigned_moderator_name': '版主甲',
+            'is_assigned_to_me': True, 'file_sync_direction': 'public_to_campus',
+            'file_sync_status': 'error',
+        }
+        for key, value in expected.items():
+            self.assertEqual(item[key], value, key)
+
+    def test_missing_tree_course_and_optional_fields_fallbacks(self):
+        college = create_college('完整学院名', 'fallback')
+        college.short_name = ''
+        college.save()
+        courses = [create_course('F1', '学院课程', college, 'major'),
+                   create_course('F2', '通识课程', None, 'general'),
+                   create_course('F3', '专业课程', None, 'major')]
+        items = [create_material(course, self.user) for course in courses]
+        Material.objects.filter(pk=items[0].pk).update(file_name='无后缀', file_type='DOCX', teacher='', description='')
+        Material.objects.filter(pk=items[1].pk).update(course=None, file_name='', file_type='')
+        self.client.set_token(self.admin)
+        response = self.client.get_json('/api/moderation/pending/?hide_peer_approved=1')
+        self.assertEqual(response.status_code, 200)
+        result = {item['id']: item for item in response.json()['data']}
+        self.assertEqual(result[items[0].id]['course_section'], '完整学院名')
+        self.assertEqual(result[items[0].id]['file_extension'], 'docx')
+        self.assertEqual(result[items[0].id]['course_material_count'], 0)
+        self.assertEqual(result[items[0].id]['teacher'], '')
+        self.assertEqual(result[items[0].id]['description'], '')
+        self.assertEqual(result[items[0].id]['material_type'], '')
+        self.assertEqual(result[items[1].id]['course_section'], '')
+        self.assertIsNone(result[items[1].id]['course_id'])
+        self.assertEqual(result[items[1].id]['course_name'], '新建课程申请')
+        self.assertEqual(result[items[1].id]['assigned_moderator_name'], '')
+        self.assertFalse(result[items[1].id]['is_assigned_to_me'])
+        self.assertEqual(result[items[2].id]['course_section'], '专业课')
+        general = create_material(courses[1], self.user)
+        result = self.client.get_json('/api/moderation/pending/?hide_peer_approved=1').json()['data']
+        self.assertEqual(next(x for x in result if x['id'] == general.id)['course_section'], '通识课')
 
 
 class PendingAssignmentCleanupTest(BnuTestCase):
