@@ -545,3 +545,21 @@ class SearchPageBrowserTest(StaticLiveServerTestCase):
         self.page.wait_for_timeout(100)
         self.assertFalse(self.page.evaluate(
             "document.documentElement.scrollWidth > window.innerWidth"), '窄屏暗色上传页不应水平溢出')
+
+    def test_search_back_to_plaza_preserves_context(self):
+        """从资料广场（带目录筛选）进入 /search 后，点击「← 返回」应回到 #plazaView 并保留 categoryId。"""
+        self._login()
+        self.page.goto(f'{self.live_server_url}/plaza?category_id={self.college_cat.id}')
+        self.page.wait_for_selector('#plazaView.active')
+        self.page.wait_for_function('history.state && history.state.view === "plaza" && Number(history.state.categoryId) > 0')
+        before_cat_id = int(self.page.evaluate('history.state.categoryId'))
+        self._search_from_top('搜索学')
+        self.page.wait_for_selector('#searchView.active')
+        self.page.wait_for_selector('#searchSourceBtn')
+        # 验证来源快照携带了 plaza 关键字段
+        source = self.page.evaluate('history.state && history.state.searchSource')
+        self.assertEqual(source.get('view'), 'plaza')
+        self.assertEqual(int(source.get('categoryId') or 0), before_cat_id)
+        self.page.click('#searchSourceBtn')
+        self.page.wait_for_selector('#plazaView.active')
+        self.page.wait_for_function(f'history.state && history.state.view === "plaza" && Number(history.state.categoryId) === {before_cat_id}')

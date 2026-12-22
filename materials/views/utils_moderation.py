@@ -171,16 +171,36 @@ def _review_candidates(material, context_category=None):
     def _dedup(users):
         return list(dict.fromkeys(users))
 
-    # 通识课 / 无学院：不走专业路由，版主 → 超管
+    sub_mods = UserProfile.objects.filter(
+        role=UserProfile.Role.SUB_MODERATOR,
+    ).select_related("user").prefetch_related("moderated_sections")
+
+    # 通识课 / 无学院 / 研究生公共课：若小版主管辖子树包含该课程，优先纳入候选；
+    # 否则回退版主 → 超管。
     if course.course_type != CourseType.MAJOR or not course.college_id:
+        _get_category_preload()
+        if context_category is not None:
+            l1 = [sm.user for sm in sub_mods
+                  if context_category in sm.moderated_sections.all()]
+            if l1:
+                return _dedup(l1)
+            root_node = _college_node_of(context_category)
+            if root_node is not None:
+                nodes = _find_nodes_containing_course(root_node, course)
+                l2 = [sm.user for sm in sub_mods
+                      if any(n in sm.moderated_sections.all() for n in nodes)]
+                if l2:
+                    return _dedup(l2)
+        sub_hits = [
+            sm.user for sm in sub_mods
+            if any(course in _get_courses_in_category(cat) for cat in sm.moderated_sections.all())
+        ]
+        if sub_hits:
+            return _dedup(sub_hits)
         mods = _find_moderators_for_course(course)
         if mods:
             return [m.user for m in mods]
         return _all_super_admins()
-
-    sub_mods = UserProfile.objects.filter(
-        role=UserProfile.Role.SUB_MODERATOR,
-    ).select_related("user").prefetch_related("moderated_sections")
 
     college_node = _college_node_of(context_category) if context_category is not None else None
 

@@ -587,6 +587,26 @@
       }
       var courseLink = meta1.querySelector('.fd-course-link');
       if (courseLink) courseLink.addEventListener('click', function() {
+        var plazaCatId = (file._returnPlaza && file._returnPlaza.categoryId) || file.category_id;
+        var preferPlaza = !!(file._returnPlaza && file._returnPlaza.categoryId) ||
+          ((typeof getMaterialBrowseMode === 'function' && getMaterialBrowseMode() === 'plaza') && !!file.category_id);
+        if (preferPlaza && plazaCatId) {
+          var fallbackToDir = function() {
+            _fdBreadcrumbPath = _resolveFileCoursePath(file);
+            navToFdBreadcrumbDepth(_fdBreadcrumbPath.length);
+          };
+          var enterPlaza = function() {
+            if (window.BnuPlaza && typeof window.BnuPlaza.show === 'function') {
+              window.BnuPlaza.show({ categoryId: plazaCatId, keepFilters: false, page: 1 });
+            } else {
+              fallbackToDir();
+            }
+          };
+          if (window.BnuPlaza) enterPlaza();
+          else if (typeof ensureFeature === 'function') ensureFeature('plaza').then(enterPlaza).catch(fallbackToDir);
+          else fallbackToDir();
+          return;
+        }
         _fdBreadcrumbPath = _resolveFileCoursePath(file);
         navToFdBreadcrumbDepth(_fdBreadcrumbPath.length);
       });

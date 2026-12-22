@@ -4,9 +4,11 @@ import re
 import unicodedata
 
 from django.db import OperationalError, transaction
-from django.db.models import F
+from django.db.models import F, Value
+from django.db.models.functions import Replace, Upper
 
 from ..models import Course
+from .course_visibility import normalized_course_code
 
 PREFIX = "BNUX"
 
@@ -30,17 +32,32 @@ def is_placeholder(code):
     return bool(re.fullmatch(r"BNUX[0-9A-F]{32}", str(code or "").upper()))
 
 
+def validate_teaching_code(supplied):
+    """校验教务课程代码格式，非法时抛出 ValueError。"""
+    supplied = str(supplied or "").strip().upper()
+    if not supplied:
+        return ""
+    cleaned = supplied.replace("-", "")
+    if (
+        not cleaned
+        or len(cleaned) > 50
+        or len(supplied) > 50
+        or not re.fullmatch(r"[A-Z0-9-]+", supplied)
+        or cleaned.startswith(PREFIX)
+    ):
+        raise ValueError("请输入教务系统中的完整课程代码")
+    return supplied
+
+
 def adopt_course_code(course, supplied):
     """Replace an internal code without moving files or invalidating old links.
 
     The old code becomes an alias pointing at the same course. Existing material
     file_path values remain authoritative; future uploads use the new code.
     """
-    supplied = str(supplied or "").strip().upper()
+    supplied = validate_teaching_code(supplied)
     if not supplied:
         return course
-    if not re.fullmatch(r"[A-Z0-9]{1,50}", supplied) or supplied.startswith(PREFIX):
-        raise ValueError("请输入教务系统中的完整课程代码")
     try:
         with transaction.atomic():
             # Acquire SQLite's write lock before the conflict check. Other writers
@@ -51,7 +68,19 @@ def adopt_course_code(course, supplied):
                 return current
             if not is_placeholder(current.code):
                 raise ValueError("课程代码已更新，请刷新后重试")
-            if Course.objects.filter(code__iexact=supplied).exclude(pk=current.pk).exists():
+            if (
+                Course.objects.annotate(
+                    _norm_code=Upper(
+                        Replace(
+                            Replace(F("code"), Value("*"), Value("")),
+                            Value("-"), Value(""),
+                        )
+                    )
+                )
+                .filter(_norm_code=normalized_course_code(supplied))
+                .exclude(pk=current.pk)
+                .exists()
+            ):
                 raise ValueError("该课程代码已有课程，请联系管理员核对后关联")
             old_code = current.code
             current.code = supplied

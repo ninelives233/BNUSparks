@@ -2,6 +2,7 @@
   // ── 用户管理（全体管理员可看汇总，其余功能仅 super_admin） ──
   var _userPage = 1;
   var _userRoleFilter = ''; // '' | 'admin' | 'user'
+  var _userEducationFilter = ''; // '' | '本科' | '硕士' | '博士' | '其他'
   var _adminUserSections = ['trend', 'identity', 'timetable', 'downloads', 'health', 'users'];
   var _adminUserSection = 'trend';
   (function() {
@@ -619,6 +620,7 @@
     var params = [];
     if (search) params.push('search=' + encodeURIComponent(search));
     if (_userRoleFilter) params.push('role=' + encodeURIComponent(_userRoleFilter));
+    if (_userEducationFilter) params.push('education=' + encodeURIComponent(_userEducationFilter));
     params.push('page=' + _userPage);
     var url = '/api/admin/users/?' + params.join('&');
     api(url).then(function(resp) {
@@ -631,6 +633,13 @@
           '<option value=""' + (!_userRoleFilter ? ' selected' : '') + '>全部角色</option>' +
           '<option value="admin"' + (_userRoleFilter === 'admin' ? ' selected' : '') + '>管理员（版主/小版主）</option>' +
           '<option value="user"' + (_userRoleFilter === 'user' ? ' selected' : '') + '>普通用户</option>' +
+        '</select>' +
+        '<select class="admin-role-filter" aria-label="按培养层次筛选" onchange="adminFilterUsersEducation(this.value)">' +
+          '<option value=""' + (!_userEducationFilter ? ' selected' : '') + '>全部层次</option>' +
+          '<option value="本科"' + (_userEducationFilter === '本科' ? ' selected' : '') + '>本科</option>' +
+          '<option value="硕士"' + (_userEducationFilter === '硕士' ? ' selected' : '') + '>硕士</option>' +
+          '<option value="博士"' + (_userEducationFilter === '博士' ? ' selected' : '') + '>博士</option>' +
+          '<option value="其他"' + (_userEducationFilter === '其他' ? ' selected' : '') + '>其他</option>' +
         '</select>' +
         '<button onclick="adminSearchUsers()">搜索</button>' +
         '</div>';
@@ -737,6 +746,12 @@
     renderAdminUserList(document.getElementById('adminUserSectionContent'), q ? q.value.trim() : '', 1);
   }
 
+  function adminFilterUsersEducation(value) {
+    _userEducationFilter = value;
+    var q = document.getElementById('adminUserSearch');
+    renderAdminUserList(document.getElementById('adminUserSectionContent'), q ? q.value.trim() : '', 1);
+  }
+
   function onRoleChange(uid, newRole, nickname) {
     // 统一取消回调：取消时还原 select
     function cancelWithRevert() {
@@ -823,12 +838,17 @@
         html += '<label class="college-check-item is-parent"><input type="checkbox" id="subQaCheck_' + uid + '" value="qa"> 问答区（全部）</label>';
         html += '</div>';
         html += '<div class="section-check-list" style="max-height:min(60vh,350px);overflow-y:auto">';
+        function _sectionEduBadge(level) {
+          if (!level) return '';
+          return '<span style="margin-left:6px;padding:0 5px;font-size:0.7rem;line-height:1.4;border-radius:4px;border:1px solid var(--border);background:var(--bg);color:var(--subtle);vertical-align:middle">' + esc(level) + '</span>';
+        }
         // 递归渲染可展开树（v=144 视觉重构：结构不变，.section-tree-node 后紧跟 .tree-children 兄弟节点）
         function renderSectionTree(nodes, indent) {
           nodes.forEach(function(s) {
             if (s.is_divider) return;
             var hasChildren = !!(s.children && s.children.length);
             var selectable = indent >= 1;  // 具体专业级及以上可选
+            var eduBadge = _sectionEduBadge(s.education_level);
             html += '<div class="section-tree-node' + (selectable ? '' : ' is-guide') + '">';
             if (hasChildren) {
               html += '<span class="tree-expand-btn" onclick="sectionTreeToggle(this)">▸</span>';
@@ -838,9 +858,9 @@
             html += '<span class="tree-node-icon">' + iconSvg(hasChildren ? 'folder' : 'document') + '</span>';
             if (selectable) {
               html += '<input type="checkbox" value="' + s.id + '" onchange="treeCheckPropagate(this)"> ';
-              html += '<label>' + esc(s.name) + '</label>';
+              html += '<label>' + esc(s.name) + eduBadge + '</label>';
             } else {
-              html += '<span class="tree-node-guide">' + esc(s.name) + '</span>';
+              html += '<span class="tree-node-guide">' + esc(s.name) + eduBadge + '</span>';
             }
             html += '</div>';
             if (hasChildren) {
@@ -853,7 +873,7 @@
         // 根节点渲染
         sections.forEach(function(root) {
           var rootId = 'secroot_' + uid + '_' + root.id;
-          html += '<div class="section-tree-root"><span>' + esc(root.name) + '</span>';
+          html += '<div class="section-tree-root"><span>' + esc(root.name) + _sectionEduBadge(root.education_level) + '</span>';
           if (root.children) {
             html += '<a href="javascript:void(0)" class="tree-toggle-link" onclick="sectionRootToggle(this)">展开分类 ▾</a>';
           }

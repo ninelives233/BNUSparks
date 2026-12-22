@@ -151,3 +151,42 @@ class UserTimetableSyncTest(BnuTestCase):
         )
         assert resp.status_code == 200, resp.content[:200]
         assert resp.json()["ok"] is True
+
+    def test_oversized_raw_body_rejected_before_json_loads(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        oversized = json.dumps({"owner_id": self.user.id, "data": {"courses": [], "pad": "x" * (210 * 1024)}})
+        fake_json = SimpleNamespace(
+            loads=lambda *a, **kw: (_ for _ in ()).throw(AssertionError("should not parse")),
+            dumps=json.dumps,
+        )
+        with patch("materials.views.user_timetable.json", fake_json):
+            resp = self.client.put(
+                "/api/user/timetable/", data=oversized, content_type="application/json", **self.client.defaults,
+            )
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("过大", resp.json()["error"])
+
+    def test_import_record_retries_operational_error(self):
+        from unittest.mock import patch
+        from django.db import OperationalError
+
+        real_get_or_create = TimetableImportRecord.objects.get_or_create
+        calls = {"n": 0}
+
+        def flaky_get_or_create(*args, **kwargs):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise OperationalError("database is locked")
+            return real_get_or_create(*args, **kwargs)
+
+        with patch.object(TimetableImportRecord.objects, "get_or_create", side_effect=flaky_get_or_create), \
+             patch("materials.views.user_timetable.time.sleep"):
+            resp = self.client.put_json("/api/user/timetable/", {
+                "owner_id": self.user.id, "data": DATA,
+                "event": {"type": "import", "id": "tti-retry-1"},
+            })
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(calls["n"], 2)
+        self.assertTrue(TimetableImportRecord.objects.filter(user=self.user, event_id="tti-retry-1").exists())

@@ -232,7 +232,8 @@
   // ── 通识课：课程类型下拉（10 类 + 数学类）──
   function _populateGeneralCategories() {
     var sel = _ncEl('ncGeneralCategory');
-    if (!sel || sel.options.length > 1) return;
+    if (!sel) return;
+    var prevVal = sel.value;
     var cats = [];
     var root = courseTree && courseTree['通识课'];
     if (root && root.children) {
@@ -249,6 +250,9 @@
       opt.setAttribute('data-math', c.math ? '1' : '');
       sel.appendChild(opt);
     });
+    if (prevVal && Array.from(sel.options).some(function(o) { return o.value === prevVal; })) {
+      sel.value = prevVal;
+    }
   }
 
   function onGeneralCategoryChange() {
@@ -324,6 +328,7 @@
   }
 
   function _isGraduateIdentity() {
+    if (typeof isPeekingUndergrad === 'function' && isPeekingUndergrad()) return false;
     var level = currentUser && (currentUser.course_navigation_education || currentUser.identity_education);
     return level === '硕士' || level === '博士';
   }
@@ -362,16 +367,22 @@
     if (!opt || !opt.getAttribute('data-id')) {
       _ncState.majorNode = null;
       levelBtn.disabled = true;
+      levelBtn.textContent = '选择层级…';
+      levelBtn.classList.remove('is-set');
       return;
     }
     var mid = parseInt(opt.getAttribute('data-id'));
     var colNode = _findCollegeNode();
     _ncState.majorNode = _collegeMajorNodes(colNode).find(function(c) { return c.id === mid; }) || null;
     levelBtn.disabled = !_ncState.majorNode;
+    levelBtn.textContent = '选择层级…';
+    levelBtn.classList.remove('is-set');
     if (_ncState.majorNode && _isGraduateIdentity() &&
         (!(_ncState.majorNode.children || []).length || _hasDirectCourses(_ncState.majorNode))) {
       _ncState.targetCatId = _ncState.majorNode.id;
       _ncState.targetPath = _ncState.majorNode.name;
+      levelBtn.textContent = '✓ 已选层级';
+      levelBtn.classList.add('is-set');
       _ncEl('ncMTargetPath').textContent = _ncState.targetPath;
     }
   }
@@ -396,6 +407,12 @@
     if (!major) { alert('请先选择专业'); return; }
     if (_isGraduateIdentity() && (!(major.children || []).length || _hasDirectCourses(major))) {
       _ncState.targetCatId = major.id;
+      _ncState.targetPath = major.name;
+      var autoBtn = _ncEl('ncMLevelBtn');
+      if (autoBtn) {
+        autoBtn.textContent = '✓ 已选层级';
+        autoBtn.classList.add('is-set');
+      }
       _ncEl('ncMTargetPath').textContent = major.name;
       return;
     }
@@ -409,7 +426,7 @@
           '<div class="so-title">选择课程层级</div>' +
           '<div class="so-sub">' + esc(major.name) + ' 目录下，选择该课程应归属的文件夹</div>' +
         '</div>' +
-        '<div class="lp-hint">树只展示到「直接含课程的文件夹」一层；点击文件夹即选为课程归属层级</div>' +
+        '<div class="lp-hint">点击不含子目录的文件夹（含新建的空分组）即可选为课程归属层级</div>' +
         '<div class="lp-tree" id="ncLevelTree"></div>' +
         '<div class="lp-actions">' +
           '<button class="admin-btn admin-btn-secondary" onclick="_closeLevelPicker()">取消</button>' +
@@ -417,6 +434,7 @@
       '</div>';
     document.body.appendChild(overlay);
     lockScroll();
+    if (typeof _pushModalHistory === 'function') _pushModalHistory(overlay);
     var treeEl = _ncEl('ncLevelTree');
     _renderLevelTree(treeEl, major.children || [], 0, [major.name]);
     if (treeEl && !treeEl.querySelector('.lp-node.is-select')) {
@@ -424,9 +442,16 @@
     }
   }
 
-  function _closeLevelPicker() {
+  function _closeLevelPicker(fromHistory) {
     var ov = _ncEl('ncLevelPicker');
-    if (ov) { ov.remove(); unlockScroll(); }
+    if (!ov) return;
+    ov.remove();
+    unlockScroll();
+    if (fromHistory) {
+      if (typeof deactivateDialog === 'function') deactivateDialog(ov);
+    } else if (typeof _popModalHistory === 'function') {
+      _popModalHistory(ov);
+    }
   }
 
   function _selectLevel(node, pathNames) {
@@ -442,29 +467,32 @@
 
   function _renderLevelTree(container, nodes, depth, pathNames) {
     (nodes || []).forEach(function(n) {
-      if (n.divider) return;
+      if (n.divider || _isCourseLeaf(n)) return;
       var hasCourses = _hasDirectCourses(n);
       var hasSubs = _hasSubFolders(n);
-      var usable = hasCourses || hasSubs;
+      var selectable = !hasSubs || hasCourses;
+      var usable = selectable || hasSubs;
 
       var group = document.createElement('div');
       group.className = 'lp-group';
 
       var row = document.createElement('div');
       row.className = 'lp-node' +
-        (hasCourses ? ' is-select' : '') +
+        (selectable ? ' is-select' : '') +
         (hasSubs ? ' is-parent' : '') +
         (!usable ? ' is-disabled' : '');
       var caretHtml = hasSubs
         ? '<span class="lp-caret is-caret">▸</span>'
         : '<span class="lp-caret lp-caret-none"></span>';
-      var iconHtml = '<span class="lp-node-icon">' + iconSvg(hasCourses ? 'layers' : (hasSubs ? 'folder-open' : 'document')) + '</span>';
+      var iconHtml = '<span class="lp-node-icon">' + iconSvg(hasCourses ? 'layers' : (hasSubs ? 'folder-open' : 'folder')) + '</span>';
       var nameHtml = '<span class="lp-node-name">' + esc(n.name) + '</span>';
-      var countHtml = hasCourses ? '<span class="lp-count">' + _countDirectCourses(n) + ' 门课</span>' : '';
+      var countHtml = hasCourses
+        ? '<span class="lp-count">' + _countDirectCourses(n) + ' 门课</span>'
+        : (selectable ? '<span class="lp-count">空分组</span>' : '');
       row.innerHTML = caretHtml + iconHtml + nameHtml + countHtml;
 
       var rowPath = pathNames.concat([n.name || ('#' + n.id)]);
-      if (hasCourses) {
+      if (selectable) {
         row.onclick = function() { _selectLevel(n, rowPath); };
       }
       group.appendChild(row);
@@ -539,6 +567,7 @@
     try {
       var q = '/api/courses/request/check/?course_code=' + encodeURIComponent(code);
       if (targetId) q += '&target_category_id=' + encodeURIComponent(targetId);
+      if (typeof appendPeekEduParam === 'function') q = appendPeekEduParam(q);
       var d = await api(q);
       if (d && d.exists) {
         hint.style.display = '';
@@ -593,7 +622,8 @@
     if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
     var reqId = null;
     try {
-      var req = await api('/api/courses/request/', { method: 'POST', body: body });
+      var reqUrl = typeof appendPeekEduParam === 'function' ? appendPeekEduParam('/api/courses/request/') : '/api/courses/request/';
+      var req = await api(reqUrl, { method: 'POST', body: body });
       reqId = req && req.id;
       await _uploadAttached(isGeneral, req.id);
       // 成功后复位按钮 + 清空表单（v=147：修复重进视图一直「提交中…」）

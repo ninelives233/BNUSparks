@@ -131,7 +131,7 @@ class SeedMajorsTest(TestCase):
         self.assertEqual(
             Major.objects.filter(level="博士", track="academic", college__campus="珠海").count(), 22)
         self.assertEqual(
-            Major.objects.filter(level="博士", track="professional", college__campus="珠海").count(), 1)
+            Major.objects.filter(level="博士", track="professional", college__campus="珠海").count(), 2)
         # 抽查：文理学院学硕含核科学与技术（珠海招生归口）、湾区国商学博公共管理学
         self.assertTrue(Major.objects.filter(
             college__name="文理学院", name="核科学与技术", level="硕士").exists())
@@ -139,6 +139,8 @@ class SeedMajorsTest(TestCase):
             college__name="湾区国际商学院", name="公共管理学", level="博士").exists())
         self.assertTrue(Major.objects.filter(
             college__name="未来教育学院", name="教育", level="博士", track="professional").exists())
+        self.assertTrue(Major.objects.filter(
+            college__name="未来技术学院", name="资源与环境", level="博士", track="professional").exists())
 
     def test_zhuhai_units_without_identity_majors_not_created(self):
         """核科学院（招生归口文理/物天）、一带一路、乡长、未来海洋等不设身份标签学院行。"""

@@ -130,11 +130,11 @@ def _visible_tree_response(request, payload, education, cache_key):
 def api_courses(request):
     """GET /api/courses/ — 课程列表（支持 ?type=general|major&search=&college=）"""
     qs = Course.objects.select_related('college').annotate(
-        _material_count=Count('materials', filter=Q(materials__review_status='approved'))
+        _material_count=Count('materials', filter=Q(materials__review_status='approved'), distinct=True)
     )
     # v=147：只返回仍挂在课程树（有 CourseCategory 引用）的课程，
-    # 文件夹被删除后残留的孤儿 Course 不再出现在列表里。
-    qs = qs.filter(coursecategory__isnull=False)
+    # 文件夹被删除后残留的孤儿 Course 不再出现在列表里；同时排除合并别名行。
+    qs = qs.filter(coursecategory__isnull=False, merged_into__isnull=True)
     from .plaza import _visible_course_ids
     user = _get_user(request)
     education = education_for_user(user, request)
@@ -152,8 +152,9 @@ def api_courses(request):
     if s:
         qs = qs.filter(
             Q(code__icontains=s) | Q(name__icontains=s)
+            | Q(merged_courses__code__icontains=s)
         )
-    qs = qs.order_by("code")[:100]
+    qs = qs.distinct().order_by("code")[:100]
     course_list = list(qs)
     # 课程名与导航树一致：重命名目录只改 CourseCategory.name，不同步 Course.name
     tree_names = course_display_names({c.id for c in course_list}, education=education)
@@ -175,14 +176,26 @@ def api_course_files(request, course_code):
     try:
         course = Course.objects.get(code=course_code)
     except Course.DoesNotExist:
-        cleaned = course_code.replace("*", "").replace("-", "")
-        matched = Course.objects.filter(code__startswith=cleaned)
-        if matched.count() == 1:
-            course = matched.first()
-        elif matched.count() > 1:
-            return _err("课程代码不明确")
+        ci_exact = Course.objects.filter(code__iexact=course_code).order_by("id")
+        if ci_exact.count() == 1:
+            course = ci_exact.first()
+        elif ci_exact.count() > 1:
+            with_files = ci_exact.filter(materials__is_approved=True).distinct()
+            if with_files.count() == 1:
+                course = with_files.first()
+            elif with_files.count() > 1:
+                return _err("课程代码不明确")
+            else:
+                course = ci_exact.first()
         else:
-            return _err("课程不存在", 404)
+            cleaned = course_code.replace("*", "").replace("-", "")
+            matched = Course.objects.filter(code__startswith=cleaned)
+            if matched.count() == 1:
+                course = matched.first()
+            elif matched.count() > 1:
+                return _err("课程代码不明确")
+            else:
+                return _err("课程不存在", 404)
     except Course.MultipleObjectsReturned:
         courses = Course.objects.filter(code=course_code).order_by("id")
         with_files = courses.filter(materials__is_approved=True).distinct()
@@ -195,10 +208,12 @@ def api_course_files(request, course_code):
     # 同名合并别名课程：资料目录跟随主课程
     course = _follow_merge(course)
 
-    # 列表内全部资料同属此课程；课程名与导航树一致（重命名目录不同步 Course.name）
-    tree_course_name = course_display_names([course.id]).get(course.id) or course.name
-
     user = _get_user(request)
+
+    # 列表内全部资料同属此课程；课程名与导航树一致（重命名目录不同步 Course.name）
+    tree_course_name = course_display_names(
+        [course.id], education=education_for_user(user, request)
+    ).get(course.id) or course.name
 
     q_filter = Q(course=course, is_approved=True)
     if user is not None:
@@ -338,6 +353,7 @@ def api_course_tree(request):
     preload = {
         'child_map': child_map,
         'course_by_code': course_by_code,
+        'course_by_id': {c.id: c for c in all_courses},
         'material_counts': material_counts,
         'merged_codes': _merged_codes_map(all_courses),
     }
@@ -388,20 +404,64 @@ def api_course_timetable_summary(request):
         if normalized:
             raw_by_normalized.setdefault(normalized, []).append(raw_code)
 
-    courses = Course.objects.annotate(
-        _normalized_code=_normalized_course_code_expression(),
-        _material_count=Count(
-            "materials", filter=Q(materials__is_approved=True)
-        )
-    ).filter(_normalized_code__in=set(raw_by_normalized)).values(
-        "_normalized_code", "course_type", "_material_count"
+    from .plaza import _visible_course_ids
+    user = _get_user(request)
+    visible_ids = _visible_course_ids(user, request=request)
+
+    matched = list(
+        Course.objects.select_related("merged_into").annotate(
+            _normalized_code=_normalized_course_code_expression(),
+        ).filter(_normalized_code__in=set(raw_by_normalized))
     )
-    for row in courses:
-        for raw_code in raw_by_normalized.get(row["_normalized_code"], []):
-            item = summary[raw_code]
-            item["exists"] = True
-            item["course_type"] = row["course_type"]
-            item["file_count"] = max(item["file_count"], row["_material_count"] or 0)
+    if not matched:
+        return _ok(summary)
+
+    primary_by_normalized = {}
+    primary_map = {}
+    for course in matched:
+        primary = _follow_merge(course)
+        if primary is None:
+            continue
+        primary_map[primary.id] = primary
+        primary_by_normalized.setdefault(course._normalized_code, []).append(primary)
+
+    primary_ids = set(primary_map)
+    if visible_ids is not None:
+        linked_ids = primary_ids & visible_ids
+    else:
+        linked_ids = set(
+            CourseCategory.objects.filter(course_id__in=primary_ids).values_list("course_id", flat=True)
+        )
+        remaining = primary_ids - linked_ids
+        if remaining:
+            patterns = [
+                _normalize_course_code(text)
+                for text in CourseCategory.objects.filter(
+                    course_id__isnull=True,
+                ).exclude(course_text="").values_list("course_text", flat=True)
+            ]
+            patterns = [p for p in patterns if p]
+            for pid in remaining:
+                code_norm = _normalize_course_code(primary_map[pid].code)
+                if code_norm and any(code_norm.startswith(p) for p in patterns):
+                    linked_ids.add(pid)
+
+    approved_counts = dict(
+        Material.objects.filter(course_id__in=linked_ids, is_approved=True)
+        .values("course_id")
+        .annotate(count=Count("id"))
+        .values_list("course_id", "count")
+    )
+    for normalized, primaries in primary_by_normalized.items():
+        for primary in primaries:
+            if primary.id not in linked_ids:
+                continue
+            count = approved_counts.get(primary.id, 0)
+            for raw_code in raw_by_normalized.get(normalized, []):
+                item = summary[raw_code]
+                item["exists"] = True
+                item["course_type"] = primary.course_type
+                item["file_count"] = max(item["file_count"], count)
 
     return _ok(summary)
 

@@ -114,6 +114,7 @@ ZHUHAI_MAJORS = {
         ],
         "professional": [
             ("未来教育学院", [("教育", "0451")]),
+            ("未来技术学院", [("资源与环境", "0857")]),
         ],
     },
 }
@@ -274,10 +275,14 @@ GRAD_MAJOR_ALIASES = {
 
 
 def grad_major_names(level, college_name):
-    """返回某学院某层次的专业名集合（学硕+专硕合并，用于迁移匹配）。"""
+    """返回某学院某层次的专业名集合（京珠两校区学硕+专硕/学博+专博合并，用于迁移匹配）。"""
     names = set()
-    for track in GRAD_MAJORS.get(level, {}).values():
-        for col, majors in track:
-            if col == college_name:
-                names.update(name for name, _code in majors)
+    for catalog in (GRAD_MAJORS, ZHUHAI_MAJORS):
+        level_data = catalog.get(level)
+        if not isinstance(level_data, dict):
+            continue
+        for track in level_data.values():
+            for col, majors in track:
+                if col == college_name:
+                    names.update(name for name, _code in majors)
     return names

@@ -436,3 +436,24 @@ class NavFixBrowserTest(StaticLiveServerTestCase):
         self.page.goto(self.live_server_url + '/qa')
         self.page.wait_for_function('window._bnusparksReady === true')
         self.page.wait_for_selector('#loginModal', state='visible')
+
+    def test_mobile_bottom_nav_returns_from_child_views(self):
+        """移动端底栏从「其他」子页点「其他」可回到 #otherView，从深层课程页点「全部课程」可回到根目录。"""
+        self._login(self.reader)
+        for view_fn, view_id in (
+            ('showProfile()', '#profileView'),
+            ("showAbout('introduction')", '#aboutView'),
+            ('showLeaderboard()', '#leaderboardView'),
+        ):
+            self.page.evaluate(view_fn)
+            self.page.wait_for_selector(view_id + '.active')
+            self.page.locator('#mobileBottomNav [data-mobile-view="other"]').click()
+            self.page.wait_for_selector('#otherView.active')
+
+        # 深层课程页点底栏「全部课程」应回到课程根目录
+        self.page.goto(self.live_server_url + '/explorer/专业课/回归测试学院/数学/第一学年')
+        self.page.wait_for_function('window._bnusparksReady === true')
+        self.page.wait_for_selector('#explorerView.active')
+        self.page.wait_for_function('Array.isArray(expPath) && expPath.length > 1')
+        self.page.locator('#mobileBottomNav [data-mobile-view="allCourses"]').click()
+        self.page.wait_for_function('Array.isArray(expPath) && expPath.length === 1')

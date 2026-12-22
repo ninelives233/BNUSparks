@@ -15,7 +15,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
 from ..models import (
-    Material, Course, CourseCategory, FolderOperation, UserProfile,
+    Material, Course, CourseCategory, CourseFavorite, FolderOperation, UserProfile,
 )
 from .utils import (
     _err, _ok, _get_or_create_profile, _check_moderator_access,
@@ -23,6 +23,7 @@ from .utils import (
 )
 from .operations_helpers import _check_category_scope
 from ..services.accelerator import queue_public_to_campus
+from ..services.course_codes import is_placeholder
 
 
 def _unique_merge_destination(directory, filename):
@@ -333,9 +334,15 @@ def api_folder_set_course(request, folder_id):
             })
 
         # 当前课程只被此叶子引用，保留原有的课程改码和文件迁移行为。
-        # 迁移物理文件
+        # 迁移物理文件（含历史 BNUX.../ 及别名目录下的实际存在文件）
+        root = Path(settings.MEDIA_ROOT).resolve()
         old_dir = Path(settings.MEDIA_ROOT) / old_code
         new_dir = Path(settings.MEDIA_ROOT) / course_code
+        alias_prefixes = tuple(
+            _safe_dir_name(c) + "/"
+            for c in old_course.merged_courses.values_list("code", flat=True)
+            if c
+        )
         if old_dir.exists() and old_dir != new_dir:
             new_dir.mkdir(parents=True, exist_ok=True)
             for f in old_dir.iterdir():
@@ -346,12 +353,25 @@ def api_folder_set_course(request, folder_id):
             except OSError:
                 pass  # 非空时静默失败
 
-        # 更新 file_path 前缀：{旧code}/ → {新code}/
+        # 更新 file_path 前缀：{旧code}/ → {新code}/，并迁移仍在历史 BNUX/别名目录中的实体文件
         # v=158：去掉残留的 `Material.objects.update(file_path=transaction.atomic().on_commit(...))`
         # 垃圾代码——on_commit 返回 None 会把全部 file_path 写成 NULL 且随后循环崩溃
         for m in Material.objects.filter(course=old_course):
+            updated_path = False
             if m.file_path and m.file_path.startswith(old_code + "/"):
                 m.file_path = course_code + m.file_path[len(old_code):]
+                updated_path = True
+            elif m.file_path and "/" in m.file_path:
+                prefix_dir = m.file_path.split("/", 1)[0]
+                if (alias_prefixes and m.file_path.startswith(alias_prefixes)) or is_placeholder(prefix_dir):
+                    source = Path(settings.MEDIA_ROOT) / m.file_path
+                    if not source.is_symlink() and root in source.resolve().parents and source.is_file():
+                        new_dir.mkdir(parents=True, exist_ok=True)
+                        destination = _unique_merge_destination(new_dir, source.name)
+                        shutil.move(str(source), str(destination))
+                        m.file_path = f"{course_code}/{destination.name}"
+                        updated_path = True
+            if updated_path:
                 m.save(update_fields=["file_path"])
                 try:
                     queue_public_to_campus(m)
@@ -406,10 +426,16 @@ def api_folder_set_course(request, folder_id):
 
         old_code = old_course.code
         old_name = old_course.name
+        root = Path(settings.MEDIA_ROOT).resolve()
         old_dir = Path(settings.MEDIA_ROOT) / _safe_dir_name(old_code)
         new_dir = Path(settings.MEDIA_ROOT) / _safe_dir_name(target.code)
         old_prefix = _safe_dir_name(old_code) + "/"
         target_prefix = _safe_dir_name(target.code) + "/"
+        alias_prefixes = tuple(
+            _safe_dir_name(c) + "/"
+            for c in old_course.merged_courses.values_list("code", flat=True)
+            if c
+        )
         moved_files = []
         created_new_dir = not new_dir.exists()
 
@@ -422,7 +448,7 @@ def api_folder_set_course(request, folder_id):
                     new_dir.mkdir(parents=True, exist_ok=True)
 
                 # 每条 Material 单独决定目标路径；同名时生成新文件名，防止两条记录
-                # 最终指向目标课程中同一个物理文件。
+                # 最终指向目标课程中同一个物理文件。同时迁移历史 BNUX.../ 与旧别名目录中的实体文件。
                 for material in materials:
                     if old_dir != new_dir and material.file_path.startswith(old_prefix):
                         source = Path(settings.MEDIA_ROOT) / material.file_path
@@ -431,6 +457,16 @@ def api_folder_set_course(request, folder_id):
                             shutil.move(str(source), str(destination))
                             moved_files.append((destination, source))
                         material.file_path = target_prefix + destination.name
+                    elif material.file_path and "/" in material.file_path:
+                        prefix_dir = material.file_path.split("/", 1)[0]
+                        if (alias_prefixes and material.file_path.startswith(alias_prefixes)) or is_placeholder(prefix_dir):
+                            source = Path(settings.MEDIA_ROOT) / material.file_path
+                            if not source.is_symlink() and root in source.resolve().parents and source.is_file():
+                                new_dir.mkdir(parents=True, exist_ok=True)
+                                destination = _unique_merge_destination(new_dir, source.name)
+                                shutil.move(str(source), str(destination))
+                                moved_files.append((destination, source))
+                                material.file_path = target_prefix + destination.name
                     material.course = target
                     material.save(update_fields=["course", "file_path"])
                     try:
@@ -450,10 +486,19 @@ def api_folder_set_course(request, folder_id):
                     except OSError:
                         pass
 
+                for fav in CourseFavorite.objects.filter(course=old_course):
+                    if CourseFavorite.objects.filter(user_id=fav.user_id, course=target).exists():
+                        fav.delete()
+                    else:
+                        fav.course = target
+                        fav.save(update_fields=["course"])
+
                 CourseCategory.objects.filter(course=old_course).exclude(id=cat.id).update(course=target)
                 cat.course = target
                 cat.save(update_fields=["course"])
-                old_course.delete()
+                Course.objects.filter(merged_into=old_course).exclude(id=target.id).update(merged_into=target)
+                old_course.merged_into = target
+                old_course.save(update_fields=["merged_into"])
 
                 FolderOperation.objects.create(
                     user=request.user, action="set_course", folder_type="",

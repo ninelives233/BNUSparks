@@ -477,3 +477,140 @@ class CourseRequestApproveTest(BnuTestCase):
         self.assertEqual(
             CourseCreationRequest.objects.get(id=req_id_1).status, "rejected"
         )
+
+    def test_approve_reject_state_guards_and_batch_include_subordinate(self):
+        req_id = self._create_request(course_name="守卫课", course_code="GEN02910")
+        self.client.set_token(self.mod)
+        self.assertEqual(
+            self.client.post_json(f"/api/moderation/course-requests/{req_id}/reject/", {"notes": "驳回"}).status_code,
+            200,
+        )
+        # 已驳回不能再通过或再驳回
+        self.assertEqual(
+            self.client.post_json(f"/api/moderation/course-requests/{req_id}/approve/").status_code,
+            409,
+        )
+        self.assertEqual(
+            self.client.post_json(f"/api/moderation/course-requests/{req_id}/reject/", {"notes": "重复"}).status_code,
+            409,
+        )
+
+        # 已通过不能再通过或驳回
+        req_id2 = self._create_request(course_name="守卫课2", course_code="GEN02911")
+        self.client.set_token(self.mod)
+        self.assertEqual(
+            self.client.post_json(f"/api/moderation/course-requests/{req_id2}/approve/").status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.post_json(f"/api/moderation/course-requests/{req_id2}/approve/").status_code,
+            409,
+        )
+        self.assertEqual(
+            self.client.post_json(f"/api/moderation/course-requests/{req_id2}/reject/", {"notes": "晚了"}).status_code,
+            409,
+        )
+
+        # batch-approve 默认跳过小版主辖区申请，include_subordinate=1 时才包含
+        self.sub_mod.profile.moderated_sections.add(self.gen)
+        req_sub = self._create_request(course_name="下级课", course_code="GEN02912")
+        self.client.set_token(self.mod)
+        r_skip = self.client.post_json("/api/moderation/course-requests/batch-approve/")
+        self.assertEqual(r_skip.status_code, 200)
+        self.assertEqual(r_skip.json()["data"]["approved_count"], 0)
+        self.assertEqual(CourseCreationRequest.objects.get(id=req_sub).status, "pending")
+
+        r_inc = self.client.post_json("/api/moderation/course-requests/batch-approve/?include_subordinate=1")
+        self.assertEqual(r_inc.status_code, 200)
+        self.assertEqual(r_inc.json()["data"]["approved_count"], 1)
+        self.assertEqual(CourseCreationRequest.objects.get(id=req_sub).status, "approved")
+
+    def test_create_validates_category_and_college_and_resolves_alias_and_peek(self):
+        from ..models import CourseFavorite
+
+        # 非法 / 分隔线 / 课程叶子 / 不存在学院
+        self.client.set_token(self.user)
+        self.assertEqual(self.client.post_json("/api/courses/request/", {
+            "course_type": "general", "course_name": "坏分类", "course_code": "BAD1",
+            "general_category_id": 999999,
+        }).status_code, 400)
+        divider = create_category(name="---", parent=self.gen)
+        divider.is_divider = True
+        divider.save(update_fields=["is_divider"])
+        self.assertEqual(self.client.post_json("/api/courses/request/", {
+            "course_type": "general", "course_name": "分隔线", "course_code": "BAD2",
+            "general_category_id": divider.id,
+        }).status_code, 400)
+        self.assertEqual(self.client.post_json("/api/courses/request/", {
+            "course_type": "general", "course_name": "叶子", "course_code": "BAD3",
+            "general_category_id": self.leaf.id,
+        }).status_code, 400)
+        self.assertEqual(self.client.post_json("/api/courses/request/", {
+            "course_type": "general", "course_name": "假学院", "course_code": "BAD4",
+            "general_category_id": self.gen.id, "college_id": 999999,
+        }).status_code, 400)
+
+        # 同名合并既有独立别名课程时迁移 Material 与 CourseFavorite（模拟并发/未先命中 _find_existing_course 的路径）
+        from unittest.mock import patch
+        primary = create_course(code="GEN02801", name="同名主课", course_type="general")
+        create_category(name="同名主课", parent=self.gen, course=primary)
+        alias = create_course(code="GEN02802", name="同名主课", course_type="general")
+        alias_mat = create_material(alias, self.user, review_status="approved")
+        other_user = create_user("alias_fav_user")
+        CourseFavorite.objects.create(user=self.user, course=primary)
+        CourseFavorite.objects.create(user=self.user, course=alias)
+        CourseFavorite.objects.create(user=other_user, course=alias)
+        with patch("materials.views.course_requests._find_existing_course", return_value=None):
+            resp = self.client.post_json("/api/courses/request/", {
+                "course_type": "general", "course_name": "同名主课", "course_code": "GEN02802",
+                "general_category_id": self.gen.id,
+            })
+        self.assertEqual(resp.status_code, 200, resp.content)
+        self.assertTrue(resp.json()["data"]["merged"])
+        alias_mat.refresh_from_db()
+        self.assertEqual(alias_mat.course_id, primary.id)
+        self.assertTrue(CourseFavorite.objects.filter(user=other_user, course=primary).exists())
+        self.assertFalse(CourseFavorite.objects.filter(course=alias).exists())
+
+        # _linked_course_code_details 跟随 merged_into 使旧码申请收敛为 resolved
+        old_req = CourseCreationRequest.objects.create(
+            user=self.user, course_type="general", course_name="旧码课",
+            course_code="GEN02802", general_category=self.gen,
+            status=CourseCreationRequest.Status.REJECTED, review_notes="已合并",
+        )
+        status_data = self.client.get_json("/api/courses/request/status/?codes=GEN02802").json()["data"]["items"]
+        self.assertEqual(status_data["GEN02802"]["status"], "resolved")
+        self.assertEqual(old_req.id, status_data["GEN02802"]["id"])
+
+        # ?edu=undergrad 临时浏览本科时查重不误报 cross_level
+        grad_gen = create_category(name="研公共课", parent=self.root)
+        grad_gen.education_level = "研究生"
+        grad_gen.save(update_fields=["education_level"])
+        major_root = create_category(name="专业课")
+        col = create_college("教育学部", "edu-peek-req")
+        col_node = create_category(name=col.name, parent=major_root)
+        grad_major = create_category(name="教育学硕", parent=col_node)
+        grad_major.education_level = "硕士"
+        grad_major.save(update_fields=["education_level"])
+        grad_user = create_user("grad_peek_check")
+        grad_user.profile.identity_education = "硕士"
+        grad_user.profile.identity_college = col.name
+        grad_user.profile.identity_major = grad_major.name
+        grad_user.profile.save()
+        self.client.set_token(grad_user)
+        # 硕士默认看不到本科通识课，会报 cross_level=True
+        check_grad = self.client.get_json("/api/courses/request/check/", {
+            "course_code": "GEN02122", "general_category_id": self.gen.id,
+        }).json()["data"]
+        self.assertTrue(check_grad["cross_level"])
+        # 带 ?edu=undergrad 时可见本科通识树，不误报 cross_level
+        check_peek = self.client.get_json("/api/courses/request/check/", {
+            "course_code": "GEN02122", "general_category_id": self.gen.id, "edu": "undergrad",
+        }).json()["data"]
+        self.assertFalse(check_peek["cross_level"])
+        self.assertTrue(check_peek["in_target"])
+        # 不可见分类下直接提交申请被 403 拒绝
+        self.assertEqual(self.client.post_json("/api/courses/request/", {
+            "course_type": "general", "course_name": "越层课", "course_code": "GEN02997",
+            "general_category_id": self.gen.id,
+        }).status_code, 403)

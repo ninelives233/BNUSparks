@@ -626,7 +626,8 @@
     // 正常情况树遍历已覆盖全部课程，省去每次启动的冗余拉取（P3.6）
     if (items.length === 0) {
       try {
-        const courses = await api('/api/courses/');
+        const coursesUrl = typeof appendPeekEduParam === 'function' ? appendPeekEduParam('/api/courses/') : '/api/courses/';
+        const courses = await api(coursesUrl);
         courses.forEach(c => {
           if (!items.some(i => i.courseId === c.code)) {
             items.push({
@@ -775,9 +776,11 @@
   function renderEduPeekBars() {
     var topHost = document.getElementById('explorerEduPeekTop');
     var bottomHost = document.getElementById('explorerEduPeekBottom');
-    var isRootLevel = !expPath || expPath.length <= 1;
+    var node = (expPath && expPath.length) ? getNode(expPath) : null;
+    var isCourseLeaf = !!(typeof _directCourse !== 'undefined' && _directCourse) ||
+      !!(node && node.courseId && node.courseId.indexOf('*') === -1 && !(node.children && node.children.length));
     if (topHost) topHost.innerHTML = typeof eduPeekTopBarHtml === 'function' ? eduPeekTopBarHtml('explorer') : '';
-    if (bottomHost) bottomHost.innerHTML = (isRootLevel && typeof eduPeekBarHtml === 'function') ? eduPeekBarHtml('explorer') : '';
+    if (bottomHost) bottomHost.innerHTML = (!isCourseLeaf && typeof eduPeekBarHtml === 'function') ? eduPeekBarHtml('explorer') : '';
   }
 
   window.addEventListener('bnuauthchange', function () {

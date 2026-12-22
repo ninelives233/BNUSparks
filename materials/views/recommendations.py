@@ -43,8 +43,25 @@ def _test_account_q():
     return Q(uploader__email__iendswith="@test.com")
 
 
-def _root_id(course):
-    """返回合并链的主课程 ID；当前数据通常是一层，仍保留环保护。"""
+def _resolve_root_id(course_id, merged_map):
+    """沿 merged_into 映射多跳解析主课程 ID，带环保护。"""
+    seen = set()
+    cur = course_id
+    while cur and cur in merged_map and cur not in seen:
+        seen.add(cur)
+        nxt = merged_map.get(cur)
+        if not nxt or nxt in seen:
+            break
+        cur = nxt
+    return cur
+
+
+def _root_id(course, merged_map=None):
+    """返回合并链的主课程 ID；多跳跟随并保留环保护。"""
+    if course is None:
+        return None
+    if merged_map is not None:
+        return _resolve_root_id(course.id, merged_map)
     seen = set()
     while course is not None and course.merged_into_id and course.id not in seen:
         seen.add(course.id)
@@ -220,22 +237,36 @@ def _college_practical_context(profile, courses, categories=None, education="本
         for child in child_map.get(node.id, []):
             collect(child, folder_name)
 
+    def _check_practical_node(node):
+        if node.is_divider:
+            return
+        course = course_by_id.get(node.course_id)
+        is_custom_course = bool(course and (course.code or "").upper().startswith("UNB"))
+        is_named_practical = any(marker in (node.name or "") for marker in practical_markers)
+        if is_custom_course or is_named_practical:
+            collect(node, (node.name or "").strip())
+
     for college_node in college_nodes:
         for folder in child_map.get(college_node.id, []):
             if folder.is_divider:
                 continue
-            course = course_by_id.get(folder.course_id)
-            is_custom_course = bool(course and (course.code or "").upper().startswith("UNB"))
-            is_named_practical = any(marker in (folder.name or "") for marker in practical_markers)
-            if is_custom_course or is_named_practical:
-                collect(folder, (folder.name or "").strip())
+            _check_practical_node(folder)
+            folder_name = (folder.name or "").strip()
+            folder_level = (folder.education_level or "").strip()
+            if folder_name in ("硕士", "博士", "研究生") or (
+                folder_level in ("硕士", "博士", "研究生")
+                and not folder.course_id and not folder.course_text
+            ):
+                for sub_folder in child_map.get(folder.id, []):
+                    _check_practical_node(sub_folder)
 
     return {root for root in roots if root}, display_names
 
 
-def _course_signals(user, now):
+def _course_signals(user, now, request=None):
     """返回课程相关度、理由、信号名称及学院实用目录的展示名称。"""
     courses = _course_catalog()
+    merged_map = {c.id: c.merged_into_id for c in courses if c.merged_into_id}
     source_by_course = {}
     signal_names = []
 
@@ -252,14 +283,19 @@ def _course_signals(user, now):
         for item in timetable.get("courses", []):
             if isinstance(item, dict) and item.get("code"):
                 timetable_codes.add(str(item["code"]).strip())
-    timetable_roots = _root_course_ids(_resolve_course_codes(timetable_codes, courses))
+    timetable_roots = {
+        _resolve_root_id(course.id, merged_map)
+        for course in _resolve_course_codes(timetable_codes, courses)
+    }
+    timetable_roots.discard(None)
     if timetable_roots:
         signal_names.append("课程表")
         for root_id in timetable_roots:
             add_signal(root_id, RECOMMENDATION_CONFIG["course_weights"]["timetable"], "来自你的课程表。")
 
-    favored_courses = list(CourseFavorite.objects.filter(user=user).select_related("course"))
-    favorite_roots = _root_course_ids([item.course for item in favored_courses])
+    favored_ids = list(CourseFavorite.objects.filter(user=user).values_list("course_id", flat=True))
+    favorite_roots = {_resolve_root_id(cid, merged_map) for cid in favored_ids if cid}
+    favorite_roots.discard(None)
     if favorite_roots:
         signal_names.append("收藏课程")
         for root_id in favorite_roots:
@@ -272,12 +308,12 @@ def _course_signals(user, now):
         created_at__gte=browse_boundary,
         material__course__isnull=False,
     ).order_by("-created_at", "-id").values_list(
-        "material__course_id", "material__course__merged_into_id", "created_at",
+        "material__course_id", "created_at",
     )[:50]
     browsed_roots = set()
-    for course_id, merged_into_id, created_at in recent_browsed:
-        root_id = merged_into_id or course_id
-        if root_id in browsed_roots:
+    for course_id, created_at in recent_browsed:
+        root_id = _resolve_root_id(course_id, merged_map)
+        if not root_id or root_id in browsed_roots:
             continue
         browsed_roots.add(root_id)
         age_days = max(0.0, (now - created_at).total_seconds() / 86400) if created_at else 30.0
@@ -291,7 +327,7 @@ def _course_signals(user, now):
         signal_names.append("最近浏览")
 
     profile = _get_or_create_profile(user)
-    education = education_for_user(user)
+    education = education_for_user(user, request)
     category_snapshot = None
     if profile.identity_college and (
         profile.identity_major
@@ -434,7 +470,7 @@ def api_recommendations(request):
 
     now = timezone.now()
     source_by_course, signal_names, practical_names = (
-        _course_signals(user, now) if user else ({}, [], {})
+        _course_signals(user, now, request=request) if user else ({}, [], {})
     )
     ghost_ids = DeletionRecord.objects.values_list("material_id", flat=True)
     base = Material.objects.filter(
@@ -443,7 +479,7 @@ def api_recommendations(request):
         "course", "course__merged_into", "material_type", "uploader",
     ).annotate(favorite_count=Count("favorited_by", distinct=True))
     from .plaza import _visible_course_ids
-    visible_ids = _visible_course_ids(user)
+    visible_ids = _visible_course_ids(user, request=request)
     if visible_ids is not None:
         base = base.filter(course_id__in=visible_ids)
 
@@ -475,11 +511,16 @@ def api_recommendations(request):
         ).values_list("material_id", flat=True))
         type_preferences = _type_preference_scores(user)
 
+    merged_map = {
+        cid: mid for cid, mid in Course.objects.filter(
+            merged_into__isnull=False
+        ).values_list("id", "merged_into_id")
+    }
     download_counts, favorite_counts = _interaction_counts([material.id for material in candidates])
     quality = _quality_scores(candidates, download_counts, favorite_counts)
     scored = []
     for material in candidates:
-        root_id = _root_id(material.course)
+        root_id = _resolve_root_id(material.course_id, merged_map)
         relevance, reason = source_by_course.get(root_id, (
             RECOMMENDATION_CONFIG["course_weights"]["fallback"], "热门资料。"
         ))
@@ -520,7 +561,7 @@ def api_recommendations(request):
     selected = []
     course_counts = {}
     for row in scored:
-        root_id = _root_id(row[1].course)
+        root_id = _resolve_root_id(row[1].course_id, merged_map)
         if course_counts.get(root_id, 0) >= 2:
             continue
         selected.append(row)
@@ -528,17 +569,17 @@ def api_recommendations(request):
         if len(selected) >= limit:
             break
 
-    education = education_for_user(user)
+    education = education_for_user(user, request)
     tree_names = course_display_names(
         {m.course_id for _, m, _, _, _ in selected if m.course_id}
-        | {_root_id(m.course) for _, m, _, _, _ in selected if m.course_id},
+        | {_resolve_root_id(m.course_id, merged_map) for _, m, _, _, _ in selected if m.course_id},
         education=education,
     )
     mode = "personalized" if source_by_course else "popular"
     items = [_serialize_candidate(
         material, score, relevance, reason, is_exploration, material.id in favorite_ids,
-        practical_names.get(_root_id(material.course))
-        or tree_names.get(_root_id(material.course))
+        practical_names.get(_resolve_root_id(material.course_id, merged_map))
+        or tree_names.get(_resolve_root_id(material.course_id, merged_map))
         or tree_names.get(material.course_id)
         or "",
     )

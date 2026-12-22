@@ -95,3 +95,30 @@ class AdminUsersRoleFilterTest(TestCase):
             {UserProfile.Role.USER, UserProfile.Role.MODERATOR,
              UserProfile.Role.SUB_MODERATOR, UserProfile.Role.SUPER_ADMIN},
         )
+
+    def test_education_and_college_filters_and_sections_education_level(self):
+        from ..models import CourseCategory
+
+        self.regular.profile.identity_education = "硕士"
+        self.regular.profile.identity_college = "心理学部"
+        self.regular.profile.save(update_fields=["identity_education", "identity_college"])
+        self.moderator.profile.identity_education = "本科"
+        self.moderator.profile.identity_college = "心理学部"
+        self.moderator.profile.save(update_fields=["identity_education", "identity_college"])
+
+        r_edu = self._fetch("education=硕士")
+        self.assertEqual(r_edu.status_code, 200)
+        self.assertEqual({u["id"] for u in r_edu.json()["data"]["users"]}, {self.regular.id})
+
+        r_col = self._fetch("college=心理学部")
+        self.assertEqual(r_col.status_code, 200)
+        self.assertEqual({u["id"] for u in r_col.json()["data"]["users"]}, {self.regular.id, self.moderator.id})
+
+        r_both = self._fetch("education=硕士&college=心理学部")
+        self.assertEqual({u["id"] for u in r_both.json()["data"]["users"]}, {self.regular.id})
+
+        root = CourseCategory.objects.create(name="专业课")
+        CourseCategory.objects.create(name="心理学部", parent=root, education_level="硕士")
+        sections = self.c.get_json("/api/admin/sections/").json()["data"]["tree"]
+        self.assertEqual(sections[0]["education_level"], "")
+        self.assertEqual(sections[0]["children"][0]["education_level"], "硕士")

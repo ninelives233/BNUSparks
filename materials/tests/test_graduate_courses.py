@@ -76,6 +76,17 @@ class GraduateCourseTest(BnuTestCase):
         self.assertEqual(data['course_type'], 'general')
         self.assertIsNone(data['category_id'])
 
+    def test_file_detail_wildcard_course_text_navigation(self):
+        root = create_category('通识课')
+        wildcard_leaf = create_category('外语通配', parent=root, course_text='GEN09***')
+        course = create_course('GEN09123', '日语进阶', course_type='general')
+        material = create_material(course, self.user, review_status='approved')
+        self.user.profile.identity_education = '本科'
+        self.user.profile.save(update_fields=['identity_education'])
+        data = self.client.get_json(f'/api/files/{material.id}/').json()['data']
+        self.assertEqual(data['course_type'], 'general')
+        self.assertEqual(data['category_id'], wildcard_leaf.id)
+
     def test_file_detail_general_breadcrumb_javascript(self):
         if not shutil.which('node'):
             self.skipTest('Node.js 不可用')
@@ -290,7 +301,7 @@ Promise.resolve().then(() => {
         shared = create_category('共享目录', parent=self.doctor)
         shared.education_level = '研究生'
         shared.save()
-        self.assertEqual(_target_education_level(shared, self.user), '硕士')
+        self.assertEqual(_target_education_level(shared, self.user), '研究生')
         self.assertEqual(_target_education_level(self.undergrad, self.user), '硕士')
 
     def test_undergraduate_cannot_see_graduate_navigation_or_search(self):
@@ -378,11 +389,39 @@ Promise.resolve().then(() => {
         self.assertEqual(response.status_code, 409)
         self.course.refresh_from_db()
         self.assertEqual(self.course.code, self.code)
-        for placeholder, teaching in [('ECON123', 'ECON456'), (self.code, ''), (self.code, 'BAD-CODE')]:
+        for placeholder, teaching in [
+            ('ECON123', 'ECON456'),
+            (self.code, ''),
+            (self.code, 'BAD@CODE'),
+            (self.code, '---'),
+            (self.code, 'BNUX-123'),
+        ]:
             response = self.client.post_json('/api/courses/adopt-code/', {
                 'placeholder_code': placeholder, 'teaching_code': teaching,
             })
             self.assertEqual(response.status_code, 400)
+
+    def test_adopt_code_hyphen_compatible_and_normalized_conflict(self):
+        from ..services.course_codes import adopt_course_code, validate_teaching_code
+
+        self.assertEqual(validate_teaching_code(' eco-101 '), 'ECO-101')
+        with self.assertRaises(ValueError):
+            validate_teaching_code('---')
+        with self.assertRaises(ValueError):
+            validate_teaching_code('BNUX-001')
+
+        # 归一化查重：ECO101* 与 eco-101 视为冲突
+        create_course('ECO101*', '已有带星号课程', college=self.college)
+        conflict = self.client.post_json('/api/courses/adopt-code/', {
+            'course_code': self.code, 'teaching_code': 'eco-101',
+        })
+        self.assertEqual(conflict.status_code, 409)
+        self.course.refresh_from_db()
+        self.assertEqual(self.course.code, self.code)
+
+        # 无冲突的带连字符代码可正常补码并保持规范大写
+        adopted = adopt_course_code(self.course, 'eco-202')
+        self.assertEqual(adopted.code, 'ECO-202')
 
     def test_adopt_code_rejects_hidden_and_orphan_courses(self):
         hidden = create_course(placeholder_code(self.college.id, '博士课程'), '博士课程', college=self.college)
@@ -435,6 +474,12 @@ Promise.resolve().then(() => {
         self.assertEqual(master_request.course_code, self.code)
         self.assertTrue(master_response.json()['data']['will_link'])
 
+        doctor_user = create_user('graduate_doctor_course')
+        doctor_user.profile.identity_education = '博士'
+        doctor_user.profile.identity_college = self.college.name
+        doctor_user.profile.identity_major = self.other_level.name
+        doctor_user.profile.save()
+        self.client.set_token(doctor_user)
         doctor_response = self.client.post_json('/api/courses/request/', {
             'course_type': 'major', 'course_name': '测试课程', 'course_code': '',
             'college_id': self.college.id, 'target_category_id': self.other_level.id,
@@ -542,6 +587,199 @@ Promise.resolve().then(() => {
         by_title = {item["title"]: item for item in data["top_downloaded"]}
         self.assertEqual(by_title["硕士资料"]["course_type"], "major")
         self.assertEqual(by_title["通识资料"]["course_type"], "general")
+
+    def test_doctor_without_own_directory_falls_back_to_undergraduate(self):
+        root = self.undergrad.parent.parent
+        other = create_college("历史学院", "grad-fallback-hist")
+        other_cat = create_category(other.name, parent=root)
+        major = create_category("历史学", parent=other_cat)
+        course = create_course("HIS-FALLBACK", "世界古代史", college=other, course_type="major")
+        create_category(course.name, parent=major, course=course)
+
+        doc = create_user("doc_fallback")
+        doc.set_password("password123")
+        doc.save(update_fields=["password"])
+        doc.profile.identity_education = "博士"
+        doc.profile.identity_college = other.name
+        doc.profile.identity_major = major.name
+        doc.profile.save()
+        client = self.client.__class__()
+        client.set_token(doc)
+
+        me = client.get("/api/auth/me/").json()["data"]
+        self.assertEqual(me["identity_education"], "博士")
+        self.assertEqual(me["course_navigation_education"], "本科")
+        self.assertFalse(me["has_graduate_directory"])
+        profile = client.get("/api/auth/profile/").json()["data"]
+        self.assertFalse(profile["has_graduate_directory"])
+        login = client.post_json("/api/auth/login/", {
+            "username": doc.username, "password": "password123",
+        }).json()["data"]
+        self.assertFalse(login["user"]["has_graduate_directory"])
+        nav = client.get("/api/courses/navigation/", {"course_type": "major"}).json()["data"]
+        self.assertEqual([p["name"] for p in nav["path"]][:3], ["专业课", "历史学院", "历史学"])
+        search = client.get("/api/search/", {"v": "2", "type": "course", "q": "世界古代史"}).json()["data"]
+        self.assertEqual(search["total"], 1)
+
+    def test_cat_preload_cleared_on_request_finished_and_model_signals(self):
+        from django.core.signals import request_finished
+        from ..views.utils_course_tree import _get_category_preload, _thread_local
+
+        _get_category_preload()
+        self.assertTrue(hasattr(_thread_local, "cat_preload"))
+        request_finished.send(sender=None)
+        self.assertFalse(hasattr(_thread_local, "cat_preload"))
+
+        _get_category_preload()
+        self.assertTrue(hasattr(_thread_local, "cat_preload"))
+        self.course.name = "更新后课程名"
+        self.course.save(update_fields=["name"])
+        self.assertFalse(hasattr(_thread_local, "cat_preload"))
+
+        _get_category_preload()
+        self.assertTrue(hasattr(_thread_local, "cat_preload"))
+        self.leaf.name = "更新后叶子名"
+        self.leaf.save(update_fields=["name"])
+        self.assertFalse(hasattr(_thread_local, "cat_preload"))
+
+    def test_multihop_merge_chain_and_cycle_guard(self):
+        from ..views.utils_course_tree import _follow_merge, _merged_codes_map
+
+        c_primary = create_course("MERG_A", "主课A", college=self.college, course_type="major")
+        c_mid = create_course("MERG_B", "中继B", college=self.college, course_type="major")
+        c_mid.merged_into = c_primary
+        c_mid.save(update_fields=["merged_into"])
+        c_leaf = create_course("MERG_C", "旧码C", college=self.college, course_type="major")
+        c_leaf.merged_into = c_mid
+        c_leaf.save(update_fields=["merged_into"])
+        create_category("主课A", parent=self.major, course=c_primary)
+        create_category("旧码C", parent=self.major, course=c_leaf)
+        create_material(c_primary, self.user, review_status="approved")
+
+        self.assertEqual(_follow_merge(c_leaf).id, c_primary.id)
+        merged_map = _merged_codes_map()
+        codes = {code for _cid, code in merged_map.get(c_primary.id, [])}
+        self.assertEqual(codes, {"MERG_B", "MERG_C"})
+
+        tree = self.client.get("/api/courses/tree/").json()["data"]
+        major_nodes = tree["专业课"]["children"][0]["children"][0]["children"]
+        major_node = next(n for n in major_nodes if n["name"] == self.major.name)
+        node_a = [n for n in major_node["children"] if n.get("courseId") == "MERG_A"]
+        self.assertEqual(len(node_a), 1)
+        self.assertEqual(node_a[0]["fileCount"], 1)
+        self.assertEqual(set(node_a[0]["courseCodes"]), {"MERG_A", "MERG_B", "MERG_C"})
+        self.assertFalse(any(n.get("courseId") == "MERG_C" for n in major_node["children"]))
+
+        # 防环保护：构造 2 节点环路不会死循环
+        cyc1 = create_course("CYC_1", "环1", college=self.college, course_type="major")
+        cyc2 = create_course("CYC_2", "环2", college=self.college, course_type="major")
+        cyc2.merged_into = cyc1
+        cyc2.save(update_fields=["merged_into"])
+        Course.objects.filter(pk=cyc1.pk).update(merged_into=cyc2)
+        cyc1.refresh_from_db()
+        self.assertIn(_follow_merge(cyc1).id, {cyc1.id, cyc2.id})
+        _merged_codes_map()
+
+    def test_upload_teaching_code_pre_write_validation_and_response(self):
+        # 1. text upload 成功返回 course_code
+        ok_resp = self.client.post_json('/api/files/upload-text/', {
+            'course_code': self.code, 'teaching_code': 'EBA21151099',
+            'category_id': self.leaf.id, 'content': '正文内容', 'teacher': '老师',
+        })
+        self.assertEqual(ok_resp.status_code, 200, ok_resp.content)
+        self.assertEqual(ok_resp.json()['data']['course_code'], 'EBA21151099')
+
+        # 2. 通过旧占位别名码补码 → 主课程已有真实代码，写盘前返回 400
+        before = set(Path(settings.MEDIA_ROOT).rglob('*'))
+        alias_resp = self.client.post_json('/api/files/upload-text/', {
+            'course_code': self.code, 'teaching_code': 'EBA21151088',
+            'category_id': self.leaf.id, 'content': '不应落盘', 'teacher': '老师',
+        })
+        self.assertEqual(alias_resp.status_code, 400)
+        self.assertEqual(alias_resp.json()['error'], '该课程已有课程代码')
+        self.assertEqual(set(Path(settings.MEDIA_ROOT).rglob('*')), before)
+
+        # 3. 无权修改不在可见叶子中的占位课程代码 → 写盘前返回 403
+        doc_code = placeholder_code(self.college.id, '仅博士课', '博士')
+        doc_course = create_course(doc_code, '仅博士课', college=self.college, course_type='major')
+        create_category('仅博士课', parent=self.other_level, course=doc_course)
+        forbidden_text = self.client.post_json('/api/files/upload-text/', {
+            'course_code': doc_code, 'teaching_code': 'DOC12345',
+            'content': '越权补码', 'teacher': '老师',
+        })
+        self.assertEqual(forbidden_text.status_code, 403)
+        self.assertEqual(forbidden_text.json()['error'], '无权修改该课程代码')
+        self.assertEqual(set(Path(settings.MEDIA_ROOT).rglob('*')), before)
+
+        file_obj = SimpleUploadedFile('note.txt', b'hello', content_type='text/plain')
+        forbidden_file = self.client.post('/api/files/upload/', {
+            'course_code': doc_code, 'teaching_code': 'DOC12345',
+            'teacher': '老师', 'file': file_obj,
+        }, **self.client.defaults)
+        self.assertEqual(forbidden_file.status_code, 403)
+        self.assertEqual(set(Path(settings.MEDIA_ROOT).rglob('*')), before)
+
+        # 4. 非法 teaching_code 格式 → 写盘前返回 400（而非 409）
+        master_code = placeholder_code(self.college.id, '待补码课')
+        master_course = create_course(master_code, '待补码课', college=self.college, course_type='major')
+        create_category('待补码课', parent=self.major, course=master_course)
+        bad_text = self.client.post_json('/api/files/upload-text/', {
+            'course_code': master_code, 'teaching_code': 'BAD@CODE',
+            'content': '非法补码', 'teacher': '老师',
+        })
+        self.assertEqual(bad_text.status_code, 400)
+        self.assertEqual(set(Path(settings.MEDIA_ROOT).rglob('*')), before)
+
+        bad_file = self.client.post('/api/files/upload/', {
+            'course_code': master_code, 'teaching_code': 'BNUX' + '0' * 32,
+            'teacher': '老师', 'file': SimpleUploadedFile('n.txt', b'x', content_type='text/plain'),
+        }, **self.client.defaults)
+        self.assertEqual(bad_file.status_code, 400)
+        self.assertEqual(set(Path(settings.MEDIA_ROOT).rglob('*')), before)
+
+    def test_folder_create_infers_course_type_college_and_education_level(self):
+        self.client.set_token(self.admin)
+        gen_root = create_category('通识课')
+        college_node = self.undergrad.parent
+
+        # 通识课下新建课程 → general + college=None + 显式 education_level
+        r_gen = self.client.post_json('/api/folders/create/', {
+            'name': '思政公选', 'parent_id': gen_root.id,
+            'folder_type': 'course', 'course_code': 'GEN5501', 'course_name': '思政公选',
+            'education_level': '研究生',
+        })
+        self.assertEqual(r_gen.status_code, 200, r_gen.content)
+        gen_course = Course.objects.get(code='GEN5501')
+        self.assertEqual(gen_course.course_type, 'general')
+        self.assertIsNone(gen_course.college)
+        self.assertEqual(CourseCategory.objects.get(id=r_gen.json()['data']['id']).education_level, '研究生')
+
+        # 专业课学院边界下不传 education_level → 保持 ""，但正确推断 major + college
+        r_ug = self.client.post_json('/api/folders/create/', {
+            'name': '本科新课', 'parent_id': college_node.id,
+            'folder_type': 'course', 'course_code': 'ECON5501', 'course_name': '本科新课',
+        })
+        self.assertEqual(r_ug.status_code, 200, r_ug.content)
+        ug_course = Course.objects.get(code='ECON5501')
+        self.assertEqual(ug_course.course_type, 'major')
+        self.assertEqual(ug_course.college_id, self.college.id)
+        self.assertEqual(CourseCategory.objects.get(id=r_ug.json()['data']['id']).education_level, '')
+
+        # 父节点已标记硕士 → 未显式传入时继承 parent.education_level
+        r_inherit = self.client.post_json('/api/folders/create/', {
+            'name': '硕士自建', 'parent_id': self.master.id, 'folder_type': 'custom',
+        })
+        self.assertEqual(r_inherit.status_code, 200, r_inherit.content)
+        inherit_cat = CourseCategory.objects.get(id=r_inherit.json()['data']['id'])
+        self.assertEqual(inherit_cat.education_level, '硕士')
+        self.assertEqual(inherit_cat.course.course_type, 'major')
+        self.assertEqual(inherit_cat.course.college_id, self.college.id)
+
+        # 非法 education_level → 400
+        r_bad = self.client.post_json('/api/folders/create/', {
+            'name': '非法层次', 'parent_id': college_node.id, 'education_level': '专科',
+        })
+        self.assertEqual(r_bad.status_code, 400)
 
 
 class FlattenedGraduateAndPeekTest(BnuTestCase):

@@ -112,14 +112,14 @@ def is_peeking_undergrad(user, request=None):
 
 
 def education_for_user(user, request=None):
-    """未开通本院硕士目录或主动临时浏览本科时，按本科范围浏览；不改变用户身份。"""
+    """未开通本院硕博目录或主动临时浏览本科时，按本科范围浏览；不改变用户身份。"""
     if user is None:
         return "本科"
     if is_peeking_undergrad(user, request):
         return "本科"
     profile = getattr(user, "profile", None)
     level = getattr(profile, "identity_education", "")
-    if level == "硕士" and not _has_graduate_directory(profile):
+    if level in ("硕士", "博士") and not _has_graduate_directory(profile):
         return "本科"
     return level if level in ("硕士", "博士") else "本科"
 

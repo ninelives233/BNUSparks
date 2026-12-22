@@ -565,3 +565,76 @@ class RobustnessTest(BnuTestCase):
             "file": fake_file,
         })
         self.assertEqual(resp.status_code, 400)
+
+
+class Batch1ScopeAndOperationsTest(BnuTestCase):
+    """第一批修复：权限作用域漏洞与口径一致性回归"""
+
+    def setUp(self):
+        super().setUp()
+        self.college = create_college("物理与天文学院", "phy")
+        self.major_root = create_category("专业课")
+        self.college_node = create_category("物理与天文学院", parent=self.major_root)
+        self.empty_college_dir = create_category("空学院目录", parent=self.college_node)
+        self.gen_root = create_category("通识课")
+        self.gen_section = create_category("公共课组", parent=self.gen_root)
+        self.empty_gen_dir = create_category("空通识目录", parent=self.gen_section)
+        self.gen_course = create_course("PUB1001", "学术写作", college=None, course_type="general")
+        self.gen_leaf = create_category("学术写作", parent=self.gen_section, course=self.gen_course)
+
+    def test_general_moderator_cannot_edit_empty_college_dir(self):
+        from ..views.operations_helpers import _check_category_scope
+        self.mod.profile.can_moderate_general = True
+        self.mod.profile.save()
+
+        self.assertFalse(_check_category_scope(self.mod, self.empty_college_dir))
+        self.assertTrue(_check_category_scope(self.mod, self.empty_gen_dir))
+
+    def test_review_candidates_include_submod_for_general_subtree(self):
+        from ..views.utils_moderation import _review_candidates, _report_candidates
+        self.sub_mod.profile.moderated_sections.add(self.gen_section)
+        self.mod.profile.can_moderate_general = True
+        self.mod.profile.save()
+        mat = create_material(self.gen_course, self.user, review_status="pending")
+
+        self.assertEqual(_review_candidates(mat, None), [self.sub_mod])
+        self.assertEqual(_review_candidates(mat, self.gen_leaf), [self.sub_mod])
+        self.assertEqual(_report_candidates(mat), [self.sub_mod])
+
+    def test_scope_matched_moderators_expands_subtree_for_mod_and_submod(self):
+        from ..views.files_delete import _scope_matched_moderators
+        self.sub_mod.profile.moderated_sections.add(self.gen_section)
+        self.mod.profile.moderated_sections.add(self.gen_section)
+        mat = create_material(self.gen_course, self.user, review_status="approved")
+
+        recipients = _scope_matched_moderators(mat, self.admin)
+        self.assertIn(self.sub_mod, recipients)
+        self.assertIn(self.mod, recipients)
+
+    def test_api_operations_expands_subtrees_and_general_root(self):
+        from ..models import FolderOperation
+        op_gen = FolderOperation.objects.create(
+            user=self.admin, action=FolderOperation.Action.CREATE,
+            category_id=self.empty_gen_dir.id, category_name=self.empty_gen_dir.name,
+            parent_path="通识课/公共课组", folder_type="intermediate",
+        )
+        op_college = FolderOperation.objects.create(
+            user=self.admin, action=FolderOperation.Action.CREATE,
+            category_id=self.empty_college_dir.id, category_name=self.empty_college_dir.name,
+            parent_path="专业课/物理与天文学院", folder_type="intermediate",
+        )
+
+        # 小版主挂公共课组 → 看到后代空通识目录，看不到学院目录
+        self.sub_mod.profile.moderated_sections.add(self.gen_section)
+        self.client.set_token(self.sub_mod)
+        sub_ids = {item["id"] for item in self.client.get_json("/api/operations/").json()["data"]["items"]}
+        self.assertIn(op_gen.id, sub_ids)
+        self.assertNotIn(op_college.id, sub_ids)
+
+        # 通识版主 → 看到通识课子树下操作，看不到学院目录
+        self.mod.profile.can_moderate_general = True
+        self.mod.profile.save()
+        self.client.set_token(self.mod)
+        mod_ids = {item["id"] for item in self.client.get_json("/api/operations/").json()["data"]["items"]}
+        self.assertIn(op_gen.id, mod_ids)
+        self.assertNotIn(op_college.id, mod_ids)

@@ -477,6 +477,9 @@
   function _mfHeaderHtml(course, code, mergeCodes) {
     var mgmt = isMgmtActive();
     var uploadBtn = '<button type="button" class="mf-upload-btn" onclick="showUploadModal(\'' + escJs(code) + '\',\'' + escJs(course.name) + '\',' + (course.id ? course.id : 'null') + ')">＋ 上传资料</button>';
+    var joinBtn = (currentUser && code)
+      ? '<button type="button" class="mf-text-btn" id="courseJoinTimetable">加入课表</button>'
+      : '';
     var batchBtn = currentUser
       ? '<button type="button" class="mf-text-btn" id="multiSelectToggle" onclick="toggleMultiSelect()">' + iconSvg(mgmt ? 'clipboard' : 'arrow-down') + (mgmt ? ' 批量操作' : ' 批量下载') + '</button>'
       : '';
@@ -488,6 +491,7 @@
       '</div>' +
       '<div class="mf-toolbar">' +
         '<button type="button" class="mf-filter-btn" id="mobileFilterBtn" aria-haspopup="dialog" onclick="openMobileFilterSheet(event)">' + iconSvg('filter') + '<span class="mf-filter-label">全部类型 · 上传时间</span><span class="mf-caret" aria-hidden="true">▾</span></button>' +
+        joinBtn +
         batchBtn +
       '</div>';
   }
@@ -561,7 +565,10 @@
     // 「实践教育（思政）」例外：各学院教务代码各异且已全量并入同一目录，
     // 不渲染具体代码，显示「通用」。
     const isPracticeIdeology = (course.name || '').replace(/[（）]/g, c => c === '（' ? '(' : ')').trim() === '实践教育(思政)';
-    const visibleCodes = (course.courseCodes || []).filter(c => !/^BNUX[0-9A-F]{32}$/i.test(c));
+    const visibleCodes = (course.courseCodes || []).filter(c => !/^BNUX[0-9A-F]{16,}$/i.test(c));
+    const displayCode = typeof formatDisplayCourseCode === 'function'
+      ? formatDisplayCourseCode(code)
+      : (/^BNUX[0-9A-F]{16,}$/i.test(code || '') ? '' : (code || ''));
     const mergeCodes = isPracticeIdeology
       ? '<span class="fa-codes">通用</span>'
       : (visibleCodes.length > 1)
@@ -571,7 +578,7 @@
     const isMobileLayout = _fileListIsMobile();
     var headerHtml = isMobileLayout
       ? _mfHeaderHtml(course, code, mergeCodes)
-      : '<div class="file-area-header course-head"><div class="course-heading"><h1 class="section-accent">' + esc(course.name) + '</h1><div class="byline">' + (code ? esc(code) + ' · ' : '') + '共 <span class="fa-count" id="fileCount">加载中...</span></div>' + mergeCodes + '</div>' + (code ? '<div class="fa-upload-header-btn"><button type="button" class="course-join-btn" id="courseJoinTimetable">加入课表</button>' + (currentUser ? '<button class="fa-upload-btn" onclick="showUploadModal(\'' + escJs(code) + '\',\'' + escJs(course.name) + '\',' + (course.id ? course.id : 'null') + ')">+ 上传资料</button><button class="fa-upload-btn fa-batch-dl-btn" id="multiSelectToggle" onclick="toggleMultiSelect()">' + iconSvg(isMgmtActive() ? 'clipboard' : 'arrow-down') + (isMgmtActive() ? ' 批量操作' : ' 批量下载') + '</button>' : '<button class="fa-upload-btn" onclick="showUploadModal(\'' + escJs(code) + '\',\'' + escJs(course.name) + '\',' + (course.id ? course.id : 'null') + ')">+ 上传资料</button>') + '</div>' : '') + '</div><div class="course-filter-row"><div class="course-kind-tabs bnu-tabs-line" id="courseKindTabs" role="group" aria-label="资料类型">' + ['全部', '真题', '课件', '笔记', '习题', '汇总'].map(function (name) { return '<button type="button" data-course-kind="' + (name === '全部' ? '' : name) + '" aria-pressed="' + (name === '全部') + '">' + name + '</button>'; }).join('') + '</div><span class="fa-per-page" id="perPageControl"></span><span class="fa-filter-bar" id="filterBar">' + _typeFilterPillHtml() + _sortFilterPillHtml() + '</span></div>';
+      : '<div class="file-area-header course-head"><div class="course-heading"><h1 class="section-accent">' + esc(course.name) + '</h1><div class="byline">' + (displayCode ? esc(displayCode) + ' · ' : '') + '共 <span class="fa-count" id="fileCount">加载中...</span></div>' + mergeCodes + '</div>' + (code ? '<div class="fa-upload-header-btn"><button type="button" class="course-join-btn" id="courseJoinTimetable">加入课表</button>' + (currentUser ? '<button class="fa-upload-btn" onclick="showUploadModal(\'' + escJs(code) + '\',\'' + escJs(course.name) + '\',' + (course.id ? course.id : 'null') + ')">+ 上传资料</button><button class="fa-upload-btn fa-batch-dl-btn" id="multiSelectToggle" onclick="toggleMultiSelect()">' + iconSvg(isMgmtActive() ? 'clipboard' : 'arrow-down') + (isMgmtActive() ? ' 批量操作' : ' 批量下载') + '</button>' : '<button class="fa-upload-btn" onclick="showUploadModal(\'' + escJs(code) + '\',\'' + escJs(course.name) + '\',' + (course.id ? course.id : 'null') + ')">+ 上传资料</button>') + '</div>' : '') + '</div><div class="course-filter-row"><div class="course-kind-tabs bnu-tabs-line" id="courseKindTabs" role="group" aria-label="资料类型">' + ['全部', '真题', '课件', '笔记', '习题', '汇总'].map(function (name) { return '<button type="button" data-course-kind="' + (name === '全部' ? '' : name) + '" aria-pressed="' + (name === '全部') + '">' + name + '</button>'; }).join('') + '</div><span class="fa-per-page" id="perPageControl"></span><span class="fa-filter-bar" id="filterBar">' + _typeFilterPillHtml() + _sortFilterPillHtml() + '</span></div>';
     var bodyHtml = isMobileLayout ? _mfBodyHtml() :
           '<div class="file-table-wrap"><div class="batch-dl-bar" id="batchDlBar"><span id="selectedCount">已选 0 个</span>' +
             '<button class="admin-btn admin-btn-sm" onclick="batchDeleteSelected()" id="batchDeleteBtn" style="display:none">' + iconSvg('trash') + ' 删除选中</button>' +

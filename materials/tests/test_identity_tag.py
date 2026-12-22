@@ -246,3 +246,14 @@ class ZhuhaiRegisterNoticeContractTest(TestCase):
         self.assertIn('id="zhuhaiSiteModal"', html)
         plain_html = re.sub(r"<[^>]+>", "", html)
         self.assertIn("珠海站点为zh.bnusparks.cn，正在建设中，请多支持。", plain_html)
+
+    def test_zhuhai_doctor_professional_and_grad_major_names(self):
+        from ..majors_catalog import ZHUHAI_MAJORS, grad_major_names
+
+        doc_prof = dict(ZHUHAI_MAJORS["博士"]["professional"])
+        self.assertIn("未来技术学院", doc_prof)
+        self.assertIn(("资源与环境", "0857"), doc_prof["未来技术学院"])
+        self.assertIn("资源与环境", grad_major_names("博士", "未来技术学院"))
+        self.assertIn("水利工程", grad_major_names("博士", "未来技术学院"))
+        self.assertIn("材料与化工", grad_major_names("硕士", "文理学院"))
+        self.assertIn("金融", grad_major_names("硕士", "经济与工商管理学院"))

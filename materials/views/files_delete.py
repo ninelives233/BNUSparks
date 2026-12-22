@@ -15,7 +15,7 @@ from django.db import transaction
 from ..models import Course, CourseCategory
 from ..services.course_visibility import education_for_user, visible_category_ids
 from ..services.accelerator import latest_task, sync_payload
-from .utils_course_tree import _follow_merge
+from .utils_course_tree import _follow_merge, _get_category_preload, _get_courses_in_category
 from .utils import (
     _err, _ok, _get_or_create_profile,
     _check_moderator_access, _user_can_edit_material,
@@ -31,7 +31,7 @@ def _detail_course_navigation(user, request, course):
         return '', None
     course = _follow_merge(course)
     rows = list(CourseCategory.objects.order_by('order', 'id').values(
-        'id', 'parent_id', 'name', 'education_level', 'course_id', 'is_divider',
+        'id', 'parent_id', 'name', 'education_level', 'course_id', 'course_text', 'is_divider',
     ))
     visible = visible_category_ids(rows, education_for_user(user, request))
     by_id = {row['id']: row for row in rows}
@@ -48,10 +48,23 @@ def _detail_course_navigation(user, request, course):
     profile = getattr(user, 'profile', None)
     major = getattr(profile, 'identity_major', '')
     college = getattr(profile, 'identity_college', '')
+    course_code_upper = (course.code or '').upper()
     matches = []
     for row in rows:
-        if (row['id'] not in visible or row['id'] in parents or row['is_divider']
-                or not row['course_id'] or canonical_id(row['course_id']) != course.id):
+        if row['id'] not in visible or row['id'] in parents or row['is_divider']:
+            continue
+        fk_match = bool(row['course_id'] and canonical_id(row['course_id']) == course.id)
+        text_match = False
+        if not row['course_id'] and row['course_text']:
+            raw_text = row['course_text'].strip().upper()
+            prefix = raw_text.replace('*', '').replace('-', '')
+            text_match = bool(
+                course_code_upper and (
+                    course_code_upper == raw_text
+                    or (prefix and course_code_upper.startswith(prefix))
+                )
+            )
+        if not (fk_match or text_match):
             continue
         path = [row]
         while path[-1]['parent_id'] in by_id:
@@ -76,6 +89,19 @@ def _scope_matched_moderators(material, actor, include_super_admin=False):
     管理后台「删除记录」的可见范围一致）。include_super_admin 时总管理员始终包含。
     不含 actor，去重返回 User 列表。"""
     college_id = material.course.college_id if material.course else None
+    course = material.course
+    preload = _get_category_preload() if course else None
+    cat_by_id = preload['cat_by_id'] if preload else {}
+
+    def _in_moderated_sections(profile):
+        if course is None:
+            return False
+        for cat_id in profile.moderated_sections.values_list("id", flat=True):
+            cat = cat_by_id.get(cat_id)
+            if cat is not None and course in _get_courses_in_category(cat):
+                return True
+        return False
+
     roles = [UserProfile.Role.MODERATOR, UserProfile.Role.SUB_MODERATOR]
     if include_super_admin:
         roles.append(UserProfile.Role.SUPER_ADMIN)
@@ -92,10 +118,12 @@ def _scope_matched_moderators(material, actor, include_super_admin=False):
         elif p.role == UserProfile.Role.MODERATOR:
             if college_id and p.managed_majors.filter(id=college_id).exists():
                 in_scope = True
-            if p.can_moderate_general and material.course and material.course.course_type == 'general':
+            if p.can_moderate_general and course and course.course_type == 'general':
+                in_scope = True
+            if not in_scope and _in_moderated_sections(p):
                 in_scope = True
         else:  # SUB_MODERATOR
-            if material.course and p.moderated_sections.filter(course=material.course).exists():
+            if _in_moderated_sections(p):
                 in_scope = True
         if in_scope and u.id not in seen:
             seen.add(u.id)
@@ -274,7 +302,9 @@ def api_file_detail(request, file_id):
     uploader_profile = getattr(material.uploader, 'profile', None) if material.uploader else None
     # 课程名与导航树一致（重命名目录只改 CourseCategory.name，不同步 Course.name）
     tree_course_name = (
-        course_display_names([material.course_id]).get(material.course_id)
+        course_display_names(
+            [material.course_id], education=education_for_user(user, request)
+        ).get(material.course_id)
         if material.course_id else None
     )
     course_type, category_id = _detail_course_navigation(user, request, material.course)

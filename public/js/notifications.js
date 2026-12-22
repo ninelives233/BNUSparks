@@ -81,7 +81,7 @@
     document.getElementById('drawerNotif').style.display = 'none';
     var appearance = document.getElementById('drawerAppearance');
     if (appearance) appearance.style.display = 'none';
-    // 重置标题和动作栏（可能被 showDrawerDownloads 修改过）
+    // 重置标题和动作栏
     var header = document.querySelector('#drawerNotif .notif-drawer-header h3');
     if (header) header.textContent = '通知';
     var actions = document.querySelector('#drawerNotif .notif-drawer-actions');
@@ -96,38 +96,6 @@
     // D4：子视图 replace 复用打开时压入的那条 drawer 条目——关闭时只需
     // 交还一条，返回不会先「重开抽屉」再「关闭」。
     pushViewState('drawer', { sub: 'notif' }, true);
-  }
-
-  async function showDrawerDownloads() {
-    document.getElementById('drawerMenu').style.display = 'none';
-    document.getElementById('drawerNotif').style.display = '';
-    // 换标题 + 隐藏默认的 notif 动作栏
-    var header = document.querySelector('#drawerNotif .notif-drawer-header h3');
-    if (header) header.textContent = '我的下载';
-    var actions = document.querySelector('#drawerNotif .notif-drawer-actions');
-    if (actions) actions.style.display = 'none';
-    var list = document.getElementById('notifList');
-    if (!list) return;
-    list.innerHTML = '<div class="notif-empty">加载中…</div>';
-    try {
-      var data = await api('/api/user/downloads/');
-      if (!data || !data.length) {
-        list.innerHTML = '<div class="notif-empty">暂无下载记录</div>';
-        return;
-      }
-      list.innerHTML = data.map(function(r) {
-        return '<div class="notif-item notif-item-read" style="cursor:pointer" onclick="closeNotifDrawerAndGo();navToMaterial(' + r.material_id + ',\'' + escJs(r.course_code) + '\',\'' + escJs(r.course_name) + '\')">' +
-          '<div class="notif-item-header">' +
-            '<div class="notif-item-content">' +
-              '<div class="notif-item-title">' + esc(r.material_title) + '</div>' +
-              '<div class="notif-item-preview" style="color:var(--text-muted);font-size:0.75rem">' + esc(r.course_name) + ' · ' + esc(r.created_at) + '</div>' +
-            '</div>' +
-          '</div>' +
-        '</div>';
-      }).join('');
-    } catch(e) {
-      list.innerHTML = '<div class="notif-empty">加载失败</div>';
-    }
   }
 
   function renderDrawerMenu() {
@@ -250,6 +218,12 @@
     }
   }
 
+  function _notifCourseTypeLabel(courseType, courseCode) {
+    if (courseType === 'general') return '通识课';
+    if (courseType === 'major') return '专业课';
+    return (courseCode || '').startsWith('GEN') ? '通识课' : '专业课';
+  }
+
   function isMgmtActive() { return _mgmtMode && !_civilianMode && currentUser && currentUser.role !== 'user'; }
 
   async function loadNotifications() {
@@ -300,15 +274,18 @@
             if (n.type === 'disagree') {
               linkHtml = '<div class="notif-item-link"><a href="javascript:void(0)" onclick="closeNotifDrawerAndGo();navToReviewDispute(' + n.material_id + ')">管理后台查看异议 →</a></div>';
             } else if (n.type === 'rejected') {
-              linkHtml = '<div class="notif-item-link"><a href="javascript:void(0)" onclick="navToReUpload(\'' + escJs(n.course_code || '') + '\',\'' + escJs(n.course_name || '') + '\')" style="font-weight:600">↻ 跳转到文件目录并重新上传 →</a></div>';
+              linkHtml = '<div class="notif-item-link"><a href="javascript:void(0)" onclick="closeNotifDrawerAndGo();navToReUpload(\'' + escJs(n.course_code || '') + '\',\'' + escJs(n.course_name || '') + '\',\'' + escJs(n.course_type || '') + '\')" style="font-weight:600">↻ 跳转到文件目录并重新上传 →</a></div>';
             } else if (n.type === 'operation') {
               // 操作通知：如果有 material_id 则跳转到文件
               if (n.material_id) {
-                linkHtml = '<div class="notif-item-link"><a href="javascript:void(0)" onclick="closeNotifDrawerAndGo();navToMaterial(' + n.material_id + ',\'' + escJs(n.course_code || '') + '\',\'' + escJs(n.course_name || '') + '\')">查看资料详情 →</a></div>';
+                linkHtml = '<div class="notif-item-link"><a href="javascript:void(0)" onclick="closeNotifDrawerAndGo();navToMaterial(' + n.material_id + ',\'' + escJs(n.course_code || '') + '\',\'' + escJs(n.course_name || '') + '\',\'' + escJs(n.course_type || '') + '\')">查看资料详情 →</a></div>';
               }
             } else {
-              linkHtml = '<div class="notif-item-link"><a href="javascript:void(0)" onclick="closeNotifDrawerAndGo();navToMaterial(' + n.material_id + ',\'' + escJs(n.course_code || '') + '\',\'' + escJs(n.course_name || '') + '\')">查看相关资料 →</a></div>';
+              linkHtml = '<div class="notif-item-link"><a href="javascript:void(0)" onclick="closeNotifDrawerAndGo();navToMaterial(' + n.material_id + ',\'' + escJs(n.course_code || '') + '\',\'' + escJs(n.course_name || '') + '\',\'' + escJs(n.course_type || '') + '\')">查看相关资料 →</a></div>';
             }
+          } else if (n.type === 'operation' && n.course_code) {
+            var courseTypeLabel = _notifCourseTypeLabel(n.course_type, n.course_code);
+            linkHtml = '<div class="notif-item-link"><a href="javascript:void(0)" onclick="closeNotifDrawerAndGo();navToCourse(\'' + escJs(courseTypeLabel) + '\',\'' + escJs(n.course_code) + '\',\'' + escJs(n.course_name || '') + '\')">查看课程目录 →</a></div>';
           }
           return '<div class="notif-item ' + unreadClass + '" data-nid="' + n.id + '">' +
             '<div class="notif-item-header" onclick="toggleNotifExpand(' + n.id + ', ' + (isRead ? 'true' : 'false') + ', this)">' +
@@ -375,7 +352,7 @@
     }
   }
 
-  function navToMaterial(materialId, courseCode, courseName) {
+  function navToMaterial(materialId, courseCode, courseName, courseType) {
     closeNotifDrawer();
     if (materialId) {
       // 先尝试从缓存中获取文件数据
@@ -386,18 +363,18 @@
       // 否则构建一个最小对象跳转到详情页
       showFileDetail({ id: materialId, title: courseName || ('#' + materialId), course_code: courseCode || '', course_name: courseName || '' });
     } else if (courseCode) {
-      var type = courseCode.startsWith('GEN') ? '通识课' : '专业课';
-      navToCourse(type, courseCode);
+      var type = _notifCourseTypeLabel(courseType, courseCode);
+      navToCourse(type, courseCode, courseName);
     } else {
       showHome();
     }
   }
 
   // 驳回通知 → 跳转到文件目录并自动打开上传弹窗
-  function navToReUpload(courseCode, courseName) {
+  function navToReUpload(courseCode, courseName, courseType) {
     closeNotifDrawer();
     if (!courseCode) { showHome(); return; }
-    var type = courseCode.startsWith('GEN') ? '通识课' : '专业课';
+    var type = _notifCourseTypeLabel(courseType, courseCode);
     showExplorer(type).then(function(ready) {
       if (!ready || typeof showUploadModal !== 'function') {
         alert('上传模块加载失败，请刷新重试。');
@@ -530,10 +507,12 @@
 
   function _notifLink(n) {
     var id = Number(n.material_id);
-    var code = escJs(n.course_code || ''), name = escJs(n.course_name || '');
+    var code = escJs(n.course_code || ''), name = escJs(n.course_name || ''), ctype = escJs(n.course_type || '');
+    var courseTypeLabel = escJs(_notifCourseTypeLabel(n.course_type, n.course_code));
     if (n.type === 'disagree' && id) return '<a href="#" onclick="event.preventDefault();navToReviewDispute(' + id + ')">管理后台查看异议 →</a>';
-    if (n.type === 'rejected' && (id || n.course_code)) return '<a href="#" onclick="event.preventDefault();navToReUpload(\'' + code + '\',\'' + name + '\')">重新上传 →</a>';
-    if (id) return '<a href="#" onclick="event.preventDefault();navToMaterial(' + id + ',\'' + code + '\',\'' + name + '\')">查看相关资料 →</a>';
+    if (n.type === 'rejected' && (id || n.course_code)) return '<a href="#" onclick="event.preventDefault();navToReUpload(\'' + code + '\',\'' + name + '\',\'' + ctype + '\')">重新上传 →</a>';
+    if (id) return '<a href="#" onclick="event.preventDefault();navToMaterial(' + id + ',\'' + code + '\',\'' + name + '\',\'' + ctype + '\')">查看相关资料 →</a>';
+    if (n.type === 'operation' && n.course_code) return '<a href="#" onclick="event.preventDefault();navToCourse(\'' + courseTypeLabel + '\',\'' + code + '\',\'' + name + '\')">查看课程目录 →</a>';
     if (n.type === 'announcement') return '<a href="#announcementsView" onclick="event.preventDefault();showAnnouncements()">查看公告 →</a>';
     return '<span></span>';
   }

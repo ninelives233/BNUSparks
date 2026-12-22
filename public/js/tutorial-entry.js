@@ -463,6 +463,9 @@
           try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
         }
       }, 350);
+      if (typeof getMaterialBrowseMode === 'function' && getMaterialBrowseMode() === 'plaza') {
+        return { skipPush: true };
+      }
       return { view: 'explorer', extra: { expPath: (typeof expPath !== 'undefined' && expPath && expPath.slice) ? expPath.slice() : ['通识课'] } };
     },
     'my-courses': function () {
@@ -514,10 +517,10 @@
     suppressPush(true);
     var result = null;
     try { result = runner(); } finally { suppressPush(false); }
-    if (wasTutorialEntry && result && typeof pushViewState === 'function') {
+    if (wasTutorialEntry && result && !result.skipPush && typeof pushViewState === 'function') {
       // 以目标业务视图替换教程历史项：前一项仍是进入教程前的页面
       pushViewState(result.view, result.extra || {}, true);
-    } else if (wasTutorialEntry) {
+    } else if (wasTutorialEntry && (!result || !result.skipPush)) {
       restoreSourceEntry();
     }
   }

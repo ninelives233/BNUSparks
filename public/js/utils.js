@@ -556,14 +556,20 @@
     qaCompose: '/qa/compose', timetable: '/timetable', search: '/search', upload: '/upload' };
 
   // state = { view, expPath, userId, fileId, ... } → 路径字符串；返回 null 表示保持当前 URL
+  function _appendEduQuery(url) {
+    if (!url || typeof isPeekingUndergrad !== 'function' || !isPeekingUndergrad()) return url;
+    if (/[?&]edu=undergrad(?:&|$)/.test(url)) return url;
+    return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'edu=undergrad';
+  }
+
   function routeToPath(view, state) {
     if (view === 'explorer') {
       var p = (state && state.expPath) || [];
       var ep = p.length ? '/explorer/' + p.map(encodeURIComponent).join('/') : '/explorer';
       if (state && state.directCourse && state.directCourse.code) {
-        return ep + '?course=' + encodeURIComponent(state.directCourse.code);
+        ep = ep + '?course=' + encodeURIComponent(state.directCourse.code);
       }
-      return ep;
+      return _appendEduQuery(ep);
     }
     // 资料广场：目录范围与筛选/分页全部进 URL，刷新、分享和返回可恢复。
     if (view === 'plaza') {
@@ -577,7 +583,7 @@
       if (state && state.favorites) pq.push('favorites=1');
       if (state && state.sort && state.sort !== 'smart') pq.push('sort=' + encodeURIComponent(state.sort));
       if (state && state.page && state.page > 1) pq.push('page=' + parseInt(state.page, 10));
-      return pq.length ? pp + '?' + pq.join('&') : pp;
+      return _appendEduQuery(pq.length ? pp + '?' + pq.join('&') : pp);
     }
     if (view === 'userPublic') return state && state.userId ? '/user/' + state.userId : null;
     if (view === 'timetable' && state && state.userId) return '/timetable/user/' + state.userId;
@@ -659,7 +665,7 @@
       }
       if (state && state.searchPage && state.searchPage > 1) sq.push('page=' + state.searchPage);
       if (sq.length) sp += '?' + sq.join('&');
-      return sp;
+      return _appendEduQuery(sp);
     }
     return VIEW_ROUTES[view] || null;
   }
@@ -667,6 +673,16 @@
   // pathname → { view, expPath?/userId?/fileId? }；不认识的路径返回 null
   function parseRoute(path) {
     if (!path) path = location.pathname;
+    try {
+      var rootSp = new URLSearchParams(location.search);
+      if (rootSp.get('edu') === 'undergrad') {
+        if (typeof currentUser !== 'undefined' && currentUser) {
+          if (isGraduateIdentity()) setPeekingUndergrad(true);
+        } else {
+          window._bnuPendingPeekEdu = true;
+        }
+      }
+    } catch (e) { /* URLSearchParams 不可用时忽略 */ }
     if (path === '/') return { view: 'home' };
     var segs = path.split('/').filter(Boolean).map(decodeURIComponent);
     var head = segs[0];
@@ -1512,6 +1528,19 @@
 
   var PEEK_UNDERGRAD_KEY = 'bnusparks_peek_undergrad';
 
+  function isPlaceholderCourseCode(code) {
+    return /^BNUX[0-9A-F]{16,}$/i.test(String(code || '').trim());
+  }
+
+  function formatDisplayCourseCode(code, fallback) {
+    var value = String(code || '').trim();
+    if (!value || isPlaceholderCourseCode(value)) return fallback || '';
+    return value;
+  }
+
+  window.isPlaceholderCourseCode = isPlaceholderCourseCode;
+  window.formatDisplayCourseCode = formatDisplayCourseCode;
+
   function isGraduateIdentity() {
     if (typeof currentUser === 'undefined' || !currentUser) return false;
     var level = currentUser.identity_education;
@@ -1590,12 +1619,19 @@
   }
 
   window.addEventListener('bnuauthchange', function () {
-    if (!isGraduateIdentity()) setPeekingUndergrad(false);
+    if (!isGraduateIdentity()) {
+      window._bnuPendingPeekEdu = false;
+      setPeekingUndergrad(false);
+    } else if (window._bnuPendingPeekEdu) {
+      window._bnuPendingPeekEdu = false;
+      setPeekingUndergrad(true);
+    }
     syncGeneralRootLabels();
   });
 
   async function togglePeekUndergrad(enable, context) {
     setPeekingUndergrad(!!enable);
+    if (typeof syncGeneralRootLabels === 'function') syncGeneralRootLabels();
     if (typeof clearApiCache === 'function') {
       clearApiCache('/api/courses/');
       clearApiCache('/api/materials/');
@@ -1608,9 +1644,14 @@
     } else if (typeof refreshCourseTree === 'function') {
       await refreshCourseTree();
     }
+    if (typeof syncGeneralRootLabels === 'function') syncGeneralRootLabels();
     var plazaActive = document.getElementById('plazaView') && document.getElementById('plazaView').classList.contains('active');
     var explorerActive = document.getElementById('explorerView') && document.getElementById('explorerView').classList.contains('active');
     var searchActive = document.getElementById('searchView') && document.getElementById('searchView').classList.contains('active');
+    var uploadActive = document.getElementById('uploadView') && document.getElementById('uploadView').classList.contains('active');
+    var newCourseActive = document.getElementById('newCourseView') && document.getElementById('newCourseView').classList.contains('active');
+    var recActive = document.getElementById('recommendationsView') && document.getElementById('recommendationsView').classList.contains('active');
+    var homeActive = document.getElementById('homeView') && document.getElementById('homeView').classList.contains('active');
     if (plazaActive && window.BnuPlaza && typeof window.BnuPlaza.show === 'function') {
       var range = window.BnuPlaza.getRange ? window.BnuPlaza.getRange() : '通识课';
       window.BnuPlaza.show({ courseType: range, resetFilters: true, replace: true });
@@ -1628,7 +1669,28 @@
       return;
     }
     if (searchActive && window.BnuSearch && typeof window.BnuSearch.reload === 'function') {
+      var curSearchUrl = routeToPath('search', history.state || {});
+      if (curSearchUrl) history.replaceState(Object.assign({}, history.state || {}), '', curSearchUrl);
       window.BnuSearch.reload();
+      return;
+    }
+    if (uploadActive && window.BnuUploadWorkspace && typeof window.BnuUploadWorkspace.open === 'function') {
+      window.BnuUploadWorkspace.open({ fromHistory: true });
+      return;
+    }
+    if (newCourseActive && typeof switchNewCourseType === 'function') {
+      var activeSeg = document.querySelector('#newCourseView .nc-seg-btn.active');
+      var ncType = activeSeg && activeSeg.getAttribute('data-nc-type') === 'major' ? 'major' : 'general';
+      switchNewCourseType(ncType);
+      if (ncType === 'major' && typeof _populateMajors === 'function') _populateMajors();
+      return;
+    }
+    if (recActive && typeof loadRecommendationsPage === 'function') {
+      loadRecommendationsPage(true);
+      return;
+    }
+    if (homeActive && typeof loadCompactHome === 'function') {
+      loadCompactHome();
     }
   }
 

@@ -426,9 +426,12 @@
       ? '<span class="cr-link-tag" title="批准后不会新建独立文件夹，树节点将指向既有课程目录">' + iconSvg('link') + ' 将链接到既有课程「' + esc(req.existing_course_name || '') + '」</span>'
       : '';
 
+    var generalLabel = (req.education_level && req.education_level !== '本科') || /公共课|硕士|博士|研究生/.test(req.target_path || '')
+      ? '公共课' : '通识课';
+
     return '<div class="admin-pending-card cr-card' + (req.is_waiting_files ? ' cr-waiting-card' : '') + '" data-request-id="' + req.id + '">' +
       '<div class="cr-head">' +
-        '<span class="cr-tag ' + (isGeneral ? 'cr-tag-general' : 'cr-tag-major') + '">' + (isGeneral ? '通识课' : '专业课') + '</span>' +
+        '<span class="cr-tag ' + (isGeneral ? 'cr-tag-general' : 'cr-tag-major') + '">' + (isGeneral ? generalLabel : '专业课') + '</span>' +
         '<span class="cr-title">' + esc(req.course_name) + '</span>' +
         '<span class="cr-code">' + esc(req.course_code) + '</span>' +
         waitingTag +

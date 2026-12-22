@@ -145,6 +145,7 @@ function ttReadMetaText(text, meta) {
   if (!meta.className && (m = text.match(/所在班级[:：]\s*(\S+?)(?=\s|选课课程门数|总学分|学号[:：]|姓名[:：]|$)/))) meta.className = m[1];
   if (!meta.courseCount && (m = text.match(/选课课程门数[:：]\s*(\d+)/))) meta.courseCount = parseInt(m[1], 10);
   if (!meta.credits && (m = text.match(/总学分[:：]\s*(\d+(?:\.\d+)?)/))) meta.credits = m[1];
+  if (!meta.campus && /珠海/.test(text)) meta.campus = '珠海';
 }
 
 // ── 解析：表头列映射 + 单行 → course（北京本科 HTML 明细表与
@@ -436,11 +437,14 @@ function ttParseImport(htmlText) {
   return { meta: meta, courses: [] };
 }
 
-// 「[ECO12004]中级微观经济学」→ { code, name }
+// 「[ECO12004]中级微观经济学」或「(0701001)高等代数」/「（20260012）课程名」→ { code, name }
 function ttSplitCourseName(raw) {
-  var m = raw.match(/^\s*[\[【]?\s*([A-Za-z]{2,5}\d[A-Za-z0-9]*)\s*[\]】]?\s*(.+)$/);
+  var text = String(raw || '');
+  var m = text.match(/^\s*[\[【]?\s*([A-Za-z]{2,5}\d[A-Za-z0-9]*)\s*[\]】]?\s*(.+)$/);
   if (m) return { code: m[1], name: m[2].trim() };
-  return { code: '', name: raw.trim() };
+  m = text.match(/^\s*[\[【(（]\s*(\d{6,12}|(?=[A-Za-z0-9-]*[A-Za-z])[A-Za-z0-9-]{4,16})\s*[\]】)）]\s*(.+)$/);
+  if (m) return { code: m[1], name: m[2].trim() };
+  return { code: '', name: text.trim() };
 }
 
 // 时间格语法（两代教务导出通用）：周次段 + 星期 + [起-止节] + 教室(容量)，段间逗号分隔。
@@ -2024,6 +2028,7 @@ function ttRenderEmpty(body) {
       '<div class="glyph">课</div>' +
       '<h2>导入你的选课课表</h2>' +
       '<p>从教务系统「学生选课」导出课程表文件（.xls），在这里生成整学期的周课表。文件仅在浏览器本地解析，课表数据会同步到你的账号，默认仅自己可见。</p>' +
+      '<p class="tt-empty-sub">研究生如教务系统导出格式不同，也可直接手动添加课程或导入后补充课程代码。</p>' +
       '<div class="steps">' +
         '<span class="step"><b>①</b> 教务系统 → 选课 → 个人课表</span>' +
         '<span class="step"><b>②</b> 导出 / 另存为「学生选课课程表」</span>' +
@@ -2273,7 +2278,10 @@ function ttShowAdoptPlaceholderModal(course, match, onSuccess, importing) {
   overlay.className = 'tt-overlay';
   overlay.innerHTML = '<div class="tt-modal" role="dialog" aria-modal="true" aria-label="确认关联课程">' +
     '<header><h3>确认关联并补码</h3></header><div class="tt-mbody">' +
-    '<p>课表课程：' + esc(course.name) + '（' + esc(course.code) + '）</p>' +
+    '<p>课表课程：' + esc(course.name) + (function () {
+      var dc = typeof formatDisplayCourseCode === 'function' ? formatDisplayCourseCode(course.code) : (/^BNUX[0-9A-F]{16,}$/i.test(course.code || '') ? '' : (course.code || ''));
+      return dc ? '（' + esc(dc) + '）' : '';
+    })() + '</p>' +
     '<p>已有课程：' + esc(match.path.join(' / ')) + '</p>' +
     '<p>确认后将真实代码绑定到既有课程，保留原有资料与链接。</p>' +
     '<p class="tt-adopt-error" role="alert"></p></div><footer>' +
@@ -2422,6 +2430,12 @@ function ttOwnerHasDirectory() {
   var navigation = ttState.viewerMode ? ttState.viewerCourseNavEdu : (currentUser && currentUser.course_navigation_education);
   if (education === '本科') return true;
   if (!['硕士', '博士'].includes(education)) return false;
+  if (!ttState.viewerMode && currentUser && typeof currentUser.has_graduate_directory === 'boolean') {
+    return currentUser.has_graduate_directory;
+  }
+  if (typeof isPeekingUndergrad === 'function' && isPeekingUndergrad()) {
+    return navigation === education;
+  }
   if (!ttTreeReady()) return navigation === education;
   var colleges = (courseTree['专业课'] && courseTree['专业课'].children) || [];
   var college = colleges.find(function (node) { return node.name === collegeName; });
@@ -2458,8 +2472,11 @@ function ttShowConfirmModal(parsed) {
     parsed.keepManual = true;
     if (!parsed.pendingCodes || typeof parsed.pendingCodes !== 'object') parsed.pendingCodes = {};
     ttApplyImport(parsed, []);
+    var isZhuhai = !!(parsed.meta && parsed.meta.campus === '珠海');
     ttToast(parsed.noLink
-      ? '珠海校区资料跳转功能暂未上线，暂时只有课程表功能'
+      ? (isZhuhai
+        ? '珠海校区资料跳转功能暂未上线，暂时只有课程表功能'
+        : '已以纯课表模式导入（当前导出格式不含教务课程代码，可在课程编辑中手动补充代码以关联资料）')
       : '课表已导入，可在资料广场查找课程资料');
   }
   if (parsed.noLink) { importWithoutDirectory(); return; }
@@ -3101,8 +3118,11 @@ function ttShowCourseDetail(course, selectedMeeting, trigger) {
   existing.classList.add('tt-detail-overlay');
   existing._ttReturnFocus = trigger && typeof trigger.focus === 'function' ? trigger : null;
   var teachers = Array.isArray(course.teachers) ? course.teachers.filter(Boolean).join('、') : String(course.teachers || '');
+  var displayCode = typeof formatDisplayCourseCode === 'function'
+    ? formatDisplayCourseCode(course.code)
+    : (/^BNUX[0-9A-F]{16,}$/i.test(course.code || '') ? '' : (course.code || ''));
   var facts = '';
-  if (course.code) facts += '<div class="tt-detail-fact"><span>课程代码</span><strong>' + esc(course.code) + '</strong></div>';
+  if (displayCode) facts += '<div class="tt-detail-fact"><span>课程代码</span><strong>' + esc(displayCode) + '</strong></div>';
   if (course.credits) facts += '<div class="tt-detail-fact"><span>学分</span><strong>' + esc(course.credits) + '</strong></div>';
   if (course.nature) facts += '<div class="tt-detail-fact"><span>修读性质</span><strong>' + esc(course.nature) + '</strong></div>';
   if (course.classNo) facts += '<div class="tt-detail-fact"><span>上课班号</span><strong>' + esc(course.classNo) + '</strong></div>';
@@ -3111,7 +3131,7 @@ function ttShowCourseDetail(course, selectedMeeting, trigger) {
     ? meetings.map(ttDetailMeetingHtml).join('')
     : '<div class="tt-detail-empty">暂无排课，这门课只显示在课程列表中。</div>';
   var meta = [];
-  if (course.code) meta.push(course.code);
+  if (displayCode) meta.push(displayCode);
   if (course.nature) meta.push(course.nature);
   if (course.credits) meta.push(course.credits + ' 学分');
   existing.innerHTML =
@@ -3336,6 +3356,14 @@ function ttRenderCourseModal(wc, isNew) {
       ' title="' + name + '"><i style="--h:' + ttSwatchHue(n) + '"></i></button>';
   }
 
+  var isPlaceholder = typeof isPlaceholderCourseCode === 'function'
+    ? isPlaceholderCourseCode(wc.code)
+    : /^BNUX[0-9A-F]{16,}$/i.test(String(wc.code || '').trim());
+  var edCodeValue = isPlaceholder ? '' : (wc.code || '');
+  var edCodePlaceholder = isPlaceholder
+    ? '待补录教务课程代码（留空保留站内关联）'
+    : '选填，如 GEN09001；填写后链接资料目录';
+
   existing.innerHTML =
     '<div class="tt-modal tt-edit" role="dialog" aria-modal="true" aria-label="' + (isNew ? '新增课程' : '编辑课程') + '">' +
       '<header><h3>' + (isNew ? '新增课程' : '编辑课程') + '</h3><button type="button" class="tt-btn is-ghost" data-close aria-label="关闭">✕</button></header>' +
@@ -3346,7 +3374,7 @@ function ttRenderCourseModal(wc, isNew) {
         '<label class="tt-fld"><span>任课教师</span>' +
           '<input id="ttEdTeachers" maxlength="80" value="' + esc((wc.teachers || []).join('、')) + '" placeholder="多人用「、」分隔"></label>' +
         '<label class="tt-fld"><span>课程代码</span>' +
-          '<input id="ttEdCode" maxlength="24" value="' + esc(wc.code || '') + '" placeholder="选填，如 GEN09001；填写后链接资料目录"></label>' +
+          '<input id="ttEdCode" maxlength="24" value="' + esc(edCodeValue) + '" data-placeholder-code="' + esc(isPlaceholder ? wc.code : '') + '" placeholder="' + esc(edCodePlaceholder) + '"></label>' +
         '<div class="tt-edit-link" id="ttEdLink"></div>' +
         '<div class="tt-fld"><span>课程颜色</span><div class="tt-swatches" id="ttEdColors">' + swatches + '</div></div>' +
         '<div class="tt-fld tt-fld-top"><span>上课时间段</span></div>' +
@@ -3448,7 +3476,11 @@ function ttEditSyncFromDom(wc) {
   var cEl = document.getElementById('ttEdCode');
   if (nameEl) wc.name = nameEl.value.trim();
   if (tEl) wc.teachers = tEl.value.split(/[;；,，、]/).map(function (s) { return s.trim(); }).filter(Boolean);
-  if (cEl) wc.code = cEl.value.trim().toUpperCase();
+  if (cEl) {
+    var enteredCode = cEl.value.trim().toUpperCase();
+    var savedPlaceholder = (cEl.dataset && cEl.dataset.placeholderCode || '').trim().toUpperCase();
+    wc.code = enteredCode || savedPlaceholder;
+  }
   var segsEl = document.getElementById('ttEdSegs');
   var out = [];
   if (segsEl) {
@@ -3518,7 +3550,10 @@ function ttEditRenderLink(wc) {
   if (!el) return;
   var codeEl = document.getElementById('ttEdCode');
   var nameEl = document.getElementById('ttEdName');
-  var code = codeEl ? ttRequestCode(codeEl.value) : ttRequestCode(wc.code);
+  var rawCode = codeEl
+    ? (codeEl.value.trim() || (codeEl.dataset && codeEl.dataset.placeholderCode || '').trim())
+    : wc.code;
+  var code = ttRequestCode(rawCode);
   var name = nameEl ? nameEl.value.trim() : wc.name;
   var requestState = code ? ttRequestState(code) : null;
   var rejectionEl = document.getElementById('ttEdRejection');
@@ -4449,18 +4484,28 @@ function ttShowFeedbackModal() {
 function ttModalOverlay() {
   var id = 'ttOverlay';
   var el = document.getElementById(id);
-  if (el) el.remove();
+  if (el) ttCloseModal(el);
   el = document.createElement('div');
   el.id = id;
   el.className = 'tt-overlay';
   document.body.appendChild(el);
-  el.addEventListener('keydown', function (e) { if (e.key === 'Escape') ttCloseModal(el); });
+  el._ttEscHandler = function (e) {
+    if (e.key !== 'Escape') return;
+    var overlays = document.querySelectorAll('.tt-overlay');
+    if (overlays.length && overlays[overlays.length - 1] !== el) return;
+    ttCloseModal(el);
+  };
+  document.addEventListener('keydown', el._ttEscHandler);
   return el;
 }
 function ttCloseModal(el) {
   el = el || document.getElementById('ttOverlay');
   var returnFocus = el && el._ttReturnFocus;
-  if (el) { el.remove(); unlockScroll(); }
+  if (el) {
+    if (el._ttEscHandler) document.removeEventListener('keydown', el._ttEscHandler);
+    el.remove();
+    unlockScroll();
+  }
   if (returnFocus && returnFocus.isConnected) {
     setTimeout(function () { returnFocus.focus(); }, 0);
   }

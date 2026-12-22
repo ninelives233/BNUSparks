@@ -209,6 +209,36 @@ window.addEventListener('popstate', async function(e) {
     announcementPopup._closeAnnouncementPopup(null, false, true);
     return;
   }
+  // 课程树精准定位弹窗（上传工作台）
+  var upLocateOverlay = document.getElementById('upTreeLocateOverlay');
+  if (upLocateOverlay) {
+    if (window.BnuUploadWorkspace && typeof window.BnuUploadWorkspace.closeLocateOverlay === 'function') {
+      window.BnuUploadWorkspace.closeLocateOverlay(true);
+    } else {
+      upLocateOverlay.remove();
+      unlockScroll();
+      if (typeof deactivateDialog === 'function') deactivateDialog(upLocateOverlay);
+    }
+    return;
+  }
+  // 新建课程层级选择弹窗
+  var ncLevelPicker = document.getElementById('ncLevelPicker');
+  if (ncLevelPicker) {
+    if (typeof _closeLevelPicker === 'function') _closeLevelPicker(true);
+    else {
+      ncLevelPicker.remove();
+      unlockScroll();
+      if (typeof deactivateDialog === 'function') deactivateDialog(ncLevelPicker);
+    }
+    return;
+  }
+  // 课表浮层
+  var ttOverlayEl = document.querySelector('.tt-overlay');
+  if (ttOverlayEl) {
+    if (typeof ttCloseModal === 'function') ttCloseModal(ttOverlayEl);
+    else { ttOverlayEl.remove(); unlockScroll(); }
+    return;
+  }
   // 搜索覆层 / 驳回覆层 / 公告编辑器 / 移动端底部面板
   var dynOverlay = document.querySelector('.search-overlay, .admin-reject-overlay, .announcement-editor-overlay, .course-switch-overlay, .campus-manager-overlay, .campus-more-overlay, .mf-sheet-overlay');
   if (dynOverlay) {

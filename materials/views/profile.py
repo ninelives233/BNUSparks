@@ -17,7 +17,9 @@ from django.conf import settings
 from django.core.cache import cache
 from django.db.models import Count, Q, Sum
 from django.utils import timezone
-from ..services.course_visibility import browse_mode_for_profile, education_for_user
+from ..services.course_visibility import (
+    _has_graduate_directory, browse_mode_for_profile, education_for_user,
+)
 
 from .utils import (
     _err, _ok, _get_user, _get_or_create_profile, _identity_can_edit,
@@ -122,6 +124,7 @@ def _profile_payload(request, profile):
         "bio": profile.bio or "",
         "identity_education": profile.identity_education or "",
         "course_navigation_education": education_for_user(request.user),
+        "has_graduate_directory": _has_graduate_directory(profile),
         "identity_college": profile.identity_college or "",
         "identity_major": profile.identity_major or "",
         "show_education_public": profile.show_education_public,
@@ -291,6 +294,7 @@ def api_avatar_upload(request):
             pass
     profile.avatar.name = f"avatars/{filename}"
     profile.save(update_fields=["avatar"])
+    _bump_user_public_gen(request.user.id)
     return _ok({
         "avatar_url": profile.avatar.url,
         "message": "头像已更新",
@@ -310,7 +314,10 @@ def api_my_uploads(request):
     ).order_by("-created_at")
     uploads = list(qs)
     # 课程名与导航树一致（重命名目录只改 CourseCategory.name，不同步 Course.name）
-    tree_names = course_display_names({m.course_id for m in uploads if m.course_id})
+    tree_names = course_display_names(
+        {m.course_id for m in uploads if m.course_id},
+        education=education_for_user(request.user, request),
+    )
 
     return _ok([{
         "id": m.id,
@@ -326,7 +333,9 @@ def api_my_uploads(request):
         ) if m.course_id else (
             m.creation_request.course_name if m.creation_request_id else ""
         ),
-        "course_type": m.course.course_type if m.course_id else "",
+        "course_type": m.course.course_type if m.course_id else (
+            m.creation_request.course_type if m.creation_request_id else ""
+        ),
         "file_type": m.file_type,
         "file_name": m.file_name,
         "file_size": m.file_size,
@@ -398,7 +407,7 @@ def api_my_downloads(request):
         if record.material_id
         and record.material.course_id
         and record.material.course.code == record.course_code
-    })
+    }, education=education_for_user(request.user, request))
 
     def _display_name(record):
         if (record.material_id and record.material.course_id
@@ -430,28 +439,31 @@ def api_user_rankings(request):
     if cached is not None:
         return _ok(cached)
 
+    # v=182：三个榜单统一只算「已通过审核」且非幽灵（有 DeletionRecord 但行残留）的资料，
+    # 与公开主页口径统一。
+    ghost_ids = DeletionRecord.objects.values_list("material_id", flat=True)
+    approved_non_ghost = Q(uploads__review_status="approved") & ~Q(uploads__id__in=ghost_ids)
     if rank_type == "upload":
-        # v=182：上传量只算「已通过审核」且非幽灵（有 DeletionRecord 但行残留）的资料，
-        # 与公开主页 upload_count 口径统一（用户拍板）。
-        ghost_ids = DeletionRecord.objects.values_list("material_id", flat=True)
         qs = User.objects.filter(is_active=True, uploads__isnull=False) \
             .select_related('profile') \
-            .annotate(count=Count("uploads", filter=(
-                Q(uploads__review_status="approved") & ~Q(uploads__id__in=ghost_ids)
-            ))) \
+            .annotate(count=Count("uploads", filter=approved_non_ghost)) \
             .filter(count__gt=0) \
             .order_by("-count")[:50]
     elif rank_type == "collection":
         qs = User.objects.filter(is_active=True, uploads__favorited_by__isnull=False) \
             .select_related('profile') \
-            .annotate(count=Count("uploads__favorited_by", distinct=True)) \
+            .annotate(count=Count(
+                "uploads__favorited_by",
+                filter=approved_non_ghost,
+                distinct=True,
+            )) \
             .filter(count__gt=0) \
             .order_by("-count")[:50]
     else:
         # download: 按用户上传资料的总下载次数降序
         qs = User.objects.filter(is_active=True, uploads__download_count__gt=0) \
             .select_related('profile') \
-            .annotate(count=Sum("uploads__download_count")) \
+            .annotate(count=Sum("uploads__download_count", filter=approved_non_ghost)) \
             .filter(count__gt=0) \
             .order_by("-count")[:50]
 
@@ -516,7 +528,11 @@ def api_user_public(request, uid):
     materials_list = []
     page_items = list(materials_qs[offset:offset + per_page])
     # 课程名与导航树一致（重命名目录只改 CourseCategory.name，不同步 Course.name）
-    tree_names = course_display_names({m.course_id for m in page_items if m.course_id})
+    viewer = _get_user(request)
+    tree_names = course_display_names(
+        {m.course_id for m in page_items if m.course_id},
+        education=education_for_user(viewer, request),
+    )
     for m in page_items:
         materials_list.append({
             "id": m.id,
@@ -525,6 +541,7 @@ def api_user_public(request, uid):
             "course_name": (
                 tree_names.get(m.course_id) or m.course.name
             ) if m.course_id else "",
+            "course_type": m.course.course_type if m.course_id else "",
             "file_type": m.file_type,
             # v=164.1：补 file_name——file_type 是脏值（中文类别名/大写/空），
             # 前端文件图标需从真实文件名推导扩展名

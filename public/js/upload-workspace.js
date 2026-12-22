@@ -970,15 +970,21 @@
       '<span>已选：' + esc(c.name) + '</span>' +
       '<span class="' + codeCls + '">' + esc(codeStr) + '</span>';
 
-    // 展示「包含此课程的专业」，多个挂靠时支持点击切换归属位置
+    // 展示「包含此课程的专业」/「课程所属目录」，多个挂靠时支持点击切换归属位置
     var majorsEl = _el('upMajorsLine');
+    var allGeneral = c.placements.length > 0 && c.placements.every(function (pl) {
+      return pl.rootType === '通识课' || pl.rootType === '公共课';
+    });
+    var prefixLabel = (allGeneral || (p && (p.rootType === '通识课' || p.rootType === '公共课')))
+      ? '课程所属目录：'
+      : '包含此课程的专业：';
     var chips = c.placements.map(function (pl) {
       var isCurrent = p && pl.categoryId === p.categoryId;
       return '<button type="button" class="up-major-chip' + (isCurrent ? ' is-current' : '') + '" data-pick-cat="' + esc(String(pl.categoryId)) + '">' +
         esc(pl.branchPath) +
       '</button>';
     }).join('');
-    majorsEl.innerHTML = '<span>包含此课程的专业：</span>' + chips;
+    majorsEl.innerHTML = '<span>' + prefixLabel + '</span>' + chips;
     majorsEl.querySelectorAll('[data-pick-cat]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var cid = parseInt(btn.getAttribute('data-pick-cat'), 10);
@@ -1069,7 +1075,8 @@
     document.addEventListener('keydown', overlay._escHandler);
 
     _renderLocateTree();
-    if (typeof activateDialog === 'function') activateDialog(overlay);
+    if (typeof _pushModalHistory === 'function') _pushModalHistory(overlay);
+    else if (typeof activateDialog === 'function') activateDialog(overlay);
   }
 
   function _expandPath(segs) {
@@ -1079,14 +1086,20 @@
     }
   }
 
-  function _closeLocateOverlay() {
+  function _closeLocateOverlay(fromHistory) {
     var overlay = _state.locateOverlay;
     if (!overlay) return;
     if (overlay._escHandler) document.removeEventListener('keydown', overlay._escHandler);
-    if (typeof deactivateDialog === 'function') deactivateDialog(overlay);
     overlay.remove();
     _state.locateOverlay = null;
     if (typeof unlockScroll === 'function') unlockScroll();
+    if (fromHistory) {
+      if (typeof deactivateDialog === 'function') deactivateDialog(overlay);
+    } else if (typeof _popModalHistory === 'function') {
+      _popModalHistory(overlay);
+    } else if (typeof deactivateDialog === 'function') {
+      deactivateDialog(overlay);
+    }
   }
 
   function _subtreeMatchesQuery(node, q) {
@@ -1665,7 +1678,15 @@
     if (!sub) return;
     var peek = typeof isPeekingUndergrad === 'function' && isPeekingUndergrad();
     if (peek) {
-      sub.textContent = '当前正以「本科目录视角」浏览，搜索结果为本科课程目录';
+      var backLabel = (typeof currentUser !== 'undefined' && currentUser && currentUser.identity_education)
+        ? ('返回' + currentUser.identity_education + '目录')
+        : '返回硕博目录';
+      sub.innerHTML = '<span>当前正以「本科目录视角」浏览，搜索结果为本科课程目录</span> ' +
+        '<button type="button" class="up-link-btn" id="upExitPeekBtn">' + esc(backLabel) + '</button>';
+      var exitBtn = sub.querySelector('#upExitPeekBtn');
+      if (exitBtn) exitBtn.addEventListener('click', function () {
+        if (typeof togglePeekUndergrad === 'function') togglePeekUndergrad(false, 'upload');
+      });
     } else {
       sub.textContent = '当前可见目录：' + _generalLabel() + ' 与 专业课（选中课程后可在下方查看包含专业并精准定位）';
     }
@@ -1745,5 +1766,6 @@
 
   window.BnuUploadWorkspace = {
     open: open,
+    closeLocateOverlay: _closeLocateOverlay,
   };
 })();

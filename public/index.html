@@ -968,7 +968,7 @@
             <div class="profile-edit-dialog">
               <h3>修改密码</h3>
               <input type="password" id="cpOldPwd" class="mf-input" style="margin-bottom:10px" placeholder="当前密码">
-              <input type="password" id="cpNewPwd" class="mf-input" style="margin-bottom:10px" minlength="6" placeholder="新密码（至少 6 位）">
+              <input type="password" id="cpNewPwd" class="mf-input" style="margin-bottom:10px" minlength="8" placeholder="新密码（至少 8 位）">
               <input type="password" id="cpConfirmPwd" class="mf-input" placeholder="确认新密码">
               <div class="pe-actions">
                 <button class="mf-btn" onclick="saveChangePwd()">确认修改</button>
@@ -1238,7 +1238,7 @@
         </div>
         <div class="mf-group">
           <label for="ncGeneralCode">课程代码</label>
-          <input type="text" id="ncGeneralCode" class="mf-input" placeholder="如：GEN02201" oninput="scheduleCourseCheck('G')">
+          <input type="text" id="ncGeneralCode" class="mf-input" placeholder="如：GEN02201 或研究生公共课代码" oninput="scheduleCourseCheck('G')">
           <div class="mf-hint">请确保课程代码无误，可在教务管理网站查询</div>
           <div id="ncGCodeHint" class="nc-code-hint" style="display:none"></div>
         </div>
@@ -1396,7 +1396,7 @@
               <li><b>已有学院缺专业</b>：请将该专业的培养方案提交至开发者。</li>
             </ul>
             <div class="nc-tip-note">
-              <p>您是硕士或博士研究生？欢迎联系我们，协助开发面向研究生群体的模块。</p>
+              <p>研究生目录正在按学院培养方案持续扩充中；若您所在学院尚未开通研究生目录，欢迎提交本院培养方案协助建设。</p>
               <p>您是珠海校区的同学？欢迎联系我们，协助了解珠海校区同学的需求。</p>
             </div>
           </div>
@@ -1836,21 +1836,21 @@
 </div>
 
 <!-- ═══ Scripts ═══ -->
-<script src="/static/js/utils.js?v=465" defer></script>
+<script src="/static/js/utils.js?v=466" defer></script>
 <script src="/static/js/monitoring-events.js?v=388" defer></script>
 <script src="/static/js/appearance.js?v=15" defer></script>
 <script src="/static/js/auth.js?v=465" defer></script>
-<script src="/static/js/profile.js?v=465" defer></script>
-<script src="/static/js/notifications.js?v=463" defer></script>
+<script src="/static/js/profile.js?v=466" defer></script>
+<script src="/static/js/notifications.js?v=466" defer></script>
 <script src="/static/js/admin-core.js?v=429" defer></script>
-<script src="/static/js/views.js?v=465" defer></script>
-<script src="/static/js/tutorial-entry.js?v=458" defer></script>
-<script src="/static/js/explorer-core.js?v=440" defer></script>
-<script src="/static/js/explorer-file.js?v=465" defer></script>
+<script src="/static/js/views.js?v=466" defer></script>
+<script src="/static/js/tutorial-entry.js?v=466" defer></script>
+<script src="/static/js/explorer-core.js?v=466" defer></script>
+<script src="/static/js/explorer-file.js?v=466" defer></script>
 <script src="/static/js/explorer-preview.js?v=414" defer></script>
-<script src="/static/js/home.js?v=459" defer></script>
-<script src="/static/js/feature-loader.js?v=465" defer></script>
-<script src="/static/js/app.js?v=465" defer></script>
+<script src="/static/js/home.js?v=466" defer></script>
+<script src="/static/js/feature-loader.js?v=466" defer></script>
+<script src="/static/js/app.js?v=466" defer></script>
 
 </body>
 </html>

@@ -11,14 +11,16 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_exempt
 
-from ..models import (Course, CourseCategory, FolderOperation, Material, UserProfile,
+from ..models import (Course, CourseCategory, CourseFavorite, FolderOperation, Material, UserProfile,
                       invalidate_course_tree_cache, invalidate_stats_cache)
+from ..services.accelerator import queue_public_to_campus
 from ..services.course_codes import adopt_course_code, is_placeholder, normalized_course_name
+from ..services.course_visibility import normalized_course_code
 from .operations_helpers import _check_category_scope, _find_college_node, _is_descendant
 from .operations_manage import _unique_merge_destination
 from .utils import _err, _ok, _safe_dir_name, require_role
 from .utils_auth import _get_or_create_profile
-from .utils_course_tree import _clear_category_preload, _follow_merge
+from .utils_course_tree import _clear_category_preload, _follow_merge, _normalized_course_code_expression
 
 ROLES = (UserProfile.Role.SUB_MODERATOR, UserProfile.Role.MODERATOR, UserProfile.Role.SUPER_ADMIN)
 
@@ -26,6 +28,9 @@ ROLES = (UserProfile.Role.SUB_MODERATOR, UserProfile.Role.MODERATOR, UserProfile
 def _admin_covers_course(user, course, leaves):
     profile = _get_or_create_profile(user)
     if profile.role == UserProfile.Role.SUPER_ADMIN:
+        return True
+    if (profile.role == UserProfile.Role.MODERATOR and profile.can_moderate_general
+            and (course.college_id is None or course.course_type == "general")):
         return True
     if not leaves:
         return (profile.role == UserProfile.Role.MODERATOR and course.college_id
@@ -135,7 +140,8 @@ def api_admin_placeholder_courses(request):
         items = [item for item in items if item["college_id"] == college_id]
     total = len(items)
     return _ok({"items": items[(page - 1) * per_page:page * per_page], "total": total, "page": page,
-                "total_pages": (total + per_page - 1) // per_page, "colleges": [{"id": pk, "name": name} for pk, name in colleges]})
+                "total_pages": max(1, (total + per_page - 1) // per_page),
+                "colleges": [{"id": pk, "name": name} for pk, name in colleges]})
 
 
 @csrf_exempt
@@ -161,7 +167,12 @@ def api_admin_placeholder_adopt(request, course_id):
                                            category_id=leaves[0].id if len(leaves) == 1 else 0,
                                            reason=f"补正课程代码：{old_code} → {course.code}")
     except ValueError as exc:
-        existing = Course.objects.filter(code__iexact=code).exclude(pk=course_id).first()
+        existing = (
+            Course.objects.annotate(_norm_code=_normalized_course_code_expression())
+            .filter(_norm_code=normalized_course_code(code))
+            .exclude(pk=course_id)
+            .first()
+        )
         if existing:
             existing = _follow_merge(existing)
             can_merge = _admin_covers_course(request.user, existing, list(CourseCategory.objects.filter(course=existing)))
@@ -203,22 +214,44 @@ def api_admin_placeholder_merge(request, course_id):
     if not _admin_covers_course(request.user, target, list(CourseCategory.objects.filter(course=target))):
         return _err("权限不足", 403)
     root = Path(settings.MEDIA_ROOT).resolve()
-    target_dir = root / _safe_dir_name(target.code)
-    created_dir = not target_dir.exists()
+    target_dir = None
+    created_dir = False
     moved = []
+
+    def _rollback_moves():
+        for destination, old_path in reversed(moved):
+            try:
+                old_path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(destination), str(old_path))
+            except OSError:
+                pass
+        if created_dir and target_dir is not None:
+            try:
+                target_dir.rmdir()
+            except OSError:
+                pass
+
+    class _MergeConflictError(ValueError):
+        pass
+
     try:
         with transaction.atomic():
             Course.objects.filter(pk__in=[source.pk, target.pk]).update(code=F('code'))
             source.refresh_from_db()
             target.refresh_from_db()
             if source.merged_into_id or not is_placeholder(source.code) or target.merged_into_id:
-                raise ValueError("课程状态已变更，请刷新后重试")
-            if not _admin_covers_course(request.user, source, list(CourseCategory.objects.filter(course=source))) or not _admin_covers_course(request.user, target, list(CourseCategory.objects.filter(course=target))):
-                raise ValueError("课程权限已变更，请刷新后重试")
+                raise _MergeConflictError("课程状态已变更，请刷新后重试")
+            source_leaves = list(CourseCategory.objects.filter(course=source))
+            target_leaves = list(CourseCategory.objects.filter(course=target))
+            if not _admin_covers_course(request.user, source, source_leaves) or not _admin_covers_course(request.user, target, target_leaves):
+                raise PermissionError("课程权限已变更，请刷新后重试")
+            target_dir = root / _safe_dir_name(target.code)
             if target_dir.resolve().parent != root:
                 raise ValueError("目标目录无效")
+            created_dir = not target_dir.exists()
             target_dir.mkdir(parents=True, exist_ok=True)
             for material in Material.objects.select_for_update().filter(course=source):
+                file_moved = False
                 if material.file_path:
                     old_path = root / material.file_path
                     resolved = old_path.resolve()
@@ -229,31 +262,50 @@ def api_admin_placeholder_merge(request, course_id):
                         shutil.move(str(old_path), str(destination))
                         moved.append((destination, old_path))
                         material.file_path = f"{target_dir.name}/{destination.name}"
+                        file_moved = True
                 material.course = target
                 material.save(update_fields=["course", "file_path"])
-            for leaf in CourseCategory.objects.filter(course=source):
+                if file_moved:
+                    def _queue_sync(mat=material):
+                        try:
+                            queue_public_to_campus(mat)
+                        except Exception:
+                            pass
+                    transaction.on_commit(_queue_sync)
+            for fav in CourseFavorite.objects.filter(course=source):
+                if CourseFavorite.objects.filter(user_id=fav.user_id, course=target).exists():
+                    fav.delete()
+                else:
+                    fav.course = target
+                    fav.save(update_fields=["course"])
+            for leaf in source_leaves:
                 if CourseCategory.objects.filter(parent_id=leaf.parent_id, course=target).exists():
                     leaf.delete()
                 else:
                     leaf.course = target
                     leaf.save(update_fields=["course"])
-            Course.objects.filter(merged_into=source).update(merged_into=target)
+            Course.objects.filter(merged_into=source).exclude(id=target.id).update(merged_into=target)
             source.merged_into = target
             source.save(update_fields=["merged_into"])
-            FolderOperation.objects.create(user=request.user, action="set_course", category_name=source.name,
-                                           reason=f"合并课程：{source.code} → {target.code}")
+            op_cat = target_leaves[0] if target_leaves else (source_leaves[0] if source_leaves else None)
+            FolderOperation.objects.create(
+                user=request.user,
+                action="set_course",
+                category_id=op_cat.id if op_cat else 0,
+                category_name=source.name,
+                reason=f"合并课程：{source.code} → {target.code}",
+            )
+    except PermissionError as exc:
+        _rollback_moves()
+        return _err(str(exc), 403)
+    except _MergeConflictError as exc:
+        _rollback_moves()
+        return _err(str(exc), 409)
+    except ValueError as exc:
+        _rollback_moves()
+        return _err(str(exc), 400)
     except Exception:
-        for destination, old_path in reversed(moved):
-            try:
-                old_path.parent.mkdir(parents=True, exist_ok=True)
-                shutil.move(str(destination), str(old_path))
-            except OSError:
-                pass
-        if created_dir:
-            try:
-                target_dir.rmdir()
-            except OSError:
-                pass
+        _rollback_moves()
         return _err("课程合并失败，请检查文件与课程状态", 500)
     _invalidate()
     return _ok({"merged_code": source.code, "target_id": target.id, "target_code": target.code, "target_name": target.name})

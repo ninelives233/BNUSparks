@@ -438,3 +438,56 @@ class RecommendationApiTest(BnuTestCase):
     def test_type_preference_stays_neutral_until_five_materials(self):
         response = self.client.get_json("/api/recommendations/")
         self.assertFalse(response.json()["data"]["type_preference_applied"])
+
+    def test_multihop_merge_and_graduate_practical_nested_folder_and_peek(self):
+        from ..models import CourseFavorite, DownloadRecord
+
+        # 多跳 merged_into 解析（recent browse + favorite）
+        mid = create_course("EDU1001MID", "教育学中继", college=self.timetable_course.college, course_type="major")
+        mid.merged_into = self.timetable_course
+        mid.save(update_fields=["merged_into"])
+        old = create_course("EDU1001OLD", "教育学旧", college=self.timetable_course.college, course_type="major")
+        old.merged_into = mid
+        old.save(update_fields=["merged_into"])
+        old_mat = create_material(old, self.user, review_status="approved")
+        DownloadRecord.objects.create(
+            user=self.user, material=old_mat, activity_type=DownloadRecord.ActivityType.PREVIEW,
+        )
+        CourseFavorite.objects.create(user=self.user, course=old)
+        resp = self.client.get_json("/api/recommendations/?limit=10").json()["data"]
+        self.assertIn("收藏课程", resp["signals"])
+        self.assertIn("最近浏览", resp["signals"])
+
+        # 专业课 / 学院 / 硕士 / 实用资料 二级结构召回
+        major_root = create_category(name="专业课")
+        col = create_college("测试推荐学院", "rec-grad-col")
+        col_node = create_category(name=col.name, parent=major_root)
+        master_node = create_category(name="硕士", parent=col_node)
+        master_node.education_level = "硕士"
+        master_node.save(update_fields=["education_level"])
+        practical_dir = create_category(name="实用资料", parent=master_node)
+        prac_course = create_course("UNB90001", "研究生实用指南", college=col, course_type="major")
+        create_category(name="研究生实用指南", parent=practical_dir, course=prac_course)
+        prac_mat = create_material(prac_course, self.user, review_status="approved")
+
+        ug_dir = create_category(name="本科专业", parent=col_node)
+        ug_course = create_course("RECUG101", "本科专属课", college=col, course_type="major")
+        create_category(name="本科专属课", parent=ug_dir, course=ug_course)
+        ug_mat = create_material(ug_course, self.user, review_status="approved")
+
+        grad = create_user("rec_grad_user")
+        grad.profile.identity_education = "硕士"
+        grad.profile.identity_college = col.name
+        grad.profile.identity_major = ""
+        grad.profile.save()
+        grad_client = self.client.__class__()
+        grad_client.set_token(grad)
+
+        grad_data = grad_client.get_json("/api/recommendations/?limit=13").json()["data"]
+        self.assertIn("学院实用资料", grad_data["signals"])
+        self.assertIn(prac_mat.id, [item["id"] for item in grad_data["items"]])
+        self.assertNotIn(ug_mat.id, [item["id"] for item in grad_data["items"]])
+
+        peek_data = grad_client.get_json("/api/recommendations/?limit=13&edu=undergrad").json()["data"]
+        self.assertIn(ug_mat.id, [item["id"] for item in peek_data["items"]])
+        self.assertNotIn(prac_mat.id, [item["id"] for item in peek_data["items"]])

@@ -1068,6 +1068,8 @@ def _invalidate_course_and_stats_caches(sender, **kwargs):
     invalidate_course_tree_cache()
     cache.set(PLAZA_INDEX_VERSION_KEY, uuid.uuid4().hex, timeout=None)
     invalidate_stats_cache()
+    from .views.utils_course_tree import _clear_category_preload
+    _clear_category_preload()
 
 
 # ═══════════════════════════════════════════════════════════════

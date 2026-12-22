@@ -122,6 +122,9 @@ class AdminPlaceholderCoursesTest(BnuTestCase):
         self.assertIsNone(conflict.merged_into_id)
 
     def test_merge_into_moves_files_dedups_leaves_and_keeps_alias(self):
+        from unittest.mock import patch
+        from ..models import CourseFavorite
+
         source = self.placeholder("6", "合并课程", self.econ, self.econ_parent)
         target = create_course(code="ECO201", name="合并课程", college=self.econ)
         target_leaf = create_category(name=target.name, parent=self.econ_parent, course=target)
@@ -129,17 +132,24 @@ class AdminPlaceholderCoursesTest(BnuTestCase):
         alias.merged_into = source
         alias.save(update_fields=["merged_into"])
         material = create_material(source, self.uploader)
+        other_user = create_user("placeholder_fav_user")
+        CourseFavorite.objects.create(user=self.uploader, course=source)
+        CourseFavorite.objects.create(user=self.uploader, course=target)
+        CourseFavorite.objects.create(user=other_user, course=source)
         self.client.set_token(self.mod)
         with tempfile.TemporaryDirectory() as directory, override_settings(MEDIA_ROOT=directory):
             old_path = Path(directory) / material.file_path
             old_path.parent.mkdir()
             old_path.write_bytes(b"test material")
             cache.set(COURSE_TREE_CACHE_KEY, "stale", timeout=None)
-            response = self.client.post_json(
-                f"/api/admin/placeholder-courses/{source.id}/merge-into/",
-                {"target_course_id": target.id},
-            )
-            self.assertEqual(response.status_code, 200)
+            with patch("materials.views.admin_placeholders.queue_public_to_campus") as mock_queue:
+                with self.captureOnCommitCallbacks(execute=True):
+                    response = self.client.post_json(
+                        f"/api/admin/placeholder-courses/{source.id}/merge-into/",
+                        {"target_course_id": target.id},
+                    )
+                self.assertEqual(response.status_code, 200)
+                mock_queue.assert_called_once()
             material.refresh_from_db()
             self.assertEqual(material.course_id, target.id)
             self.assertEqual(material.file_path, f"{target.code}/test.pdf")
@@ -148,12 +158,45 @@ class AdminPlaceholderCoursesTest(BnuTestCase):
         self.assertEqual(list(CourseCategory.objects.filter(parent=self.econ_parent, course=target)
                               .values_list("id", flat=True)), [target_leaf.id])
         self.assertFalse(CourseCategory.objects.filter(parent=self.econ_parent, course=source).exists())
+        self.assertTrue(CourseFavorite.objects.filter(user=self.uploader, course=target).exists())
+        self.assertTrue(CourseFavorite.objects.filter(user=other_user, course=target).exists())
+        self.assertFalse(CourseFavorite.objects.filter(course=source).exists())
+        op = FolderOperation.objects.filter(user=self.mod, action="set_course").order_by("-id").first()
+        self.assertEqual(op.category_id, target_leaf.id)
         source.refresh_from_db()
         alias.refresh_from_db()
         self.assertEqual(source.merged_into_id, target.id)
         self.assertEqual(alias.merged_into_id, target.id)
         self.assertIsNone(cache.get(COURSE_TREE_CACHE_KEY))
         self.assertNotIn(source.id, {item["id"] for item in self.listing()})
+
+    def test_empty_total_pages_is_one_and_general_moderator_scope(self):
+        self.client.set_token(self.admin)
+        data = self.client.get_json("/api/admin/placeholder-courses/").json()["data"]
+        self.assertEqual(data["total"], 0)
+        self.assertEqual(data["total_pages"], 1)
+
+        gen_root = create_category(name="通识课")
+        gen_cat = create_category(name="思政课", parent=gen_root)
+        gen_course = create_course(code="BNUX" + "7" * 32, name="公共政治", college=None, course_type="general")
+        create_category(name="公共政治", parent=gen_cat, course=gen_course)
+        gen_mod = create_user("general_placeholder_mod", role="moderator")
+        gen_mod.profile.can_moderate_general = True
+        gen_mod.profile.save(update_fields=["can_moderate_general"])
+        self.client.set_token(gen_mod)
+        items = self.listing()
+        self.assertEqual({item["id"] for item in items}, {gen_course.id})
+
+        # 合并校验冲突返回 409（而非 500）
+        target = create_course(code="POL101", name="公共政治", college=None, course_type="general")
+        create_category(name="公共政治", parent=gen_cat, course=target)
+        from unittest.mock import patch
+        with patch("materials.views.admin_placeholders.is_placeholder", side_effect=[True, False]):
+            resp = self.client.post_json(
+                f"/api/admin/placeholder-courses/{gen_course.id}/merge-into/",
+                {"target_course_id": target.id},
+            )
+        self.assertEqual(resp.status_code, 409)
 
 
 import importlib.util

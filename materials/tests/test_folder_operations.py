@@ -237,9 +237,18 @@ class SetCourseTest(BnuTestCase):
         self.assertEqual(self.cat.course_id, self.course.id)
 
     def test_merge_persists_to_existing_course(self):
+        from ..models import CourseFavorite
+
         target = create_course("TGT001", "统计学导论B",
             college=self.college, course_type="major")
         m = create_material(self.course, self.user, review_status="approved")
+        other_user = create_user("fav_mover")
+        CourseFavorite.objects.create(user=self.user, course=self.course)
+        CourseFavorite.objects.create(user=self.user, course=target)
+        CourseFavorite.objects.create(user=other_user, course=self.course)
+        child_alias = create_course("BNUX" + "A" * 32, "历史占位", college=self.college, course_type="major")
+        child_alias.merged_into = self.course
+        child_alias.save(update_fields=["merged_into"])
 
         # 阶段1：exists_single 且提供 merge 选项
         resp = self._query("TGT001")
@@ -248,17 +257,61 @@ class SetCourseTest(BnuTestCase):
         self.assertEqual(data["situation"], "exists_single")
         self.assertTrue([o for o in data["options"] if o["id"] == "merge"])
 
-        # 阶段2：merge
+        # 阶段2：merge（保留 old_course 作为别名、迁移收藏并重指向子别名）
         resp2 = self._exec("TGT001", "merge", target.id)
         self.assertEqual(resp2.status_code, 200)
 
-        # 落库断言：material 迁移到 target、file_path 前缀已改、旧课程已删、分类指向 target
         m.refresh_from_db()
         self.assertEqual(m.course_id, target.id)
         self.assertEqual(m.file_path, "TGT001/test.pdf")
-        self.assertFalse(Course.objects.filter(id=self.course.id).exists())
+        self.course.refresh_from_db()
+        child_alias.refresh_from_db()
+        self.assertEqual(self.course.merged_into_id, target.id)
+        self.assertEqual(child_alias.merged_into_id, target.id)
+        self.assertTrue(CourseFavorite.objects.filter(user=self.user, course=target).exists())
+        self.assertTrue(CourseFavorite.objects.filter(user=other_user, course=target).exists())
+        self.assertFalse(CourseFavorite.objects.filter(course=self.course).exists())
         self.cat.refresh_from_db()
         self.assertEqual(self.cat.course_id, target.id)
+
+    def test_rename_self_and_merge_migrate_historical_bnux_files(self):
+        import tempfile
+        from pathlib import Path
+        from django.test import override_settings
+
+        bnux_code = "BNUX" + "B" * 32
+        bnux_alias = create_course(bnux_code, self.course.name, college=self.college, course_type="major")
+        bnux_alias.merged_into = self.course
+        bnux_alias.save(update_fields=["merged_into"])
+        hist_mat = create_material(self.course, self.user, review_status="approved")
+        hist_mat.file_path = f"{bnux_code}/legacy.pdf"
+        hist_mat.save(update_fields=["file_path"])
+
+        with tempfile.TemporaryDirectory() as media_dir, override_settings(MEDIA_ROOT=media_dir):
+            src = Path(media_dir) / hist_mat.file_path
+            src.parent.mkdir(parents=True, exist_ok=True)
+            src.write_bytes(b"legacy content")
+
+            resp = self._exec("REN90001", "rename_self")
+            self.assertEqual(resp.status_code, 200, resp.content)
+            hist_mat.refresh_from_db()
+            self.assertEqual(hist_mat.file_path, "REN90001/legacy.pdf")
+            self.assertTrue((Path(media_dir) / hist_mat.file_path).is_file())
+            self.assertFalse(src.exists())
+
+            # 模拟仍有文件停留在历史 BNUX 目录，merge 时也应迁出
+            hist_mat2 = create_material(self.course, self.user, review_status="approved")
+            hist_mat2.file_path = f"{bnux_code}/legacy2.pdf"
+            hist_mat2.save(update_fields=["file_path"])
+            src2 = Path(media_dir) / hist_mat2.file_path
+            src2.write_bytes(b"legacy content 2")
+            target = create_course("TGT90002", "目标课", college=self.college, course_type="major")
+            resp2 = self._exec("TGT90002", "merge", target.id)
+            self.assertEqual(resp2.status_code, 200, resp2.content)
+            hist_mat2.refresh_from_db()
+            self.assertEqual(hist_mat2.file_path, "TGT90002/legacy2.pdf")
+            self.assertTrue((Path(media_dir) / hist_mat2.file_path).is_file())
+            self.assertFalse(src2.exists())
 
     def test_merge_rejects_same_course(self):
         resp = self._exec("STA01801", "merge", self.course.id)

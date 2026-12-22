@@ -589,6 +589,7 @@
     if (title) {
       title.textContent = '搜索结果';
     }
+    renderPeekBars(false);
     var sourceBtn = document.getElementById('searchSourceBtn');
     if (sourceBtn) {
       var src = state.searchSource;
@@ -756,6 +757,31 @@
   }
 
   // ── 全部页 ──
+  function ensurePeekHosts() {
+    var body = document.getElementById('searchBody');
+    if (!body || !body.parentNode) return { top: null, bottom: null };
+    var top = document.getElementById('searchEduPeekTop');
+    if (!top) {
+      top = document.createElement('div');
+      top.id = 'searchEduPeekTop';
+      body.parentNode.insertBefore(top, body);
+    }
+    var bottom = document.getElementById('searchEduPeekBottom');
+    if (!bottom) {
+      bottom = document.createElement('div');
+      bottom.id = 'searchEduPeekBottom';
+      if (body.nextSibling) body.parentNode.insertBefore(bottom, body.nextSibling);
+      else body.parentNode.appendChild(bottom);
+    }
+    return { top: top, bottom: bottom };
+  }
+
+  function renderPeekBars(showBottom) {
+    var hosts = ensurePeekHosts();
+    if (hosts.top) hosts.top.innerHTML = typeof eduPeekTopBarHtml === 'function' ? eduPeekTopBarHtml('search') : '';
+    if (hosts.bottom) hosts.bottom.innerHTML = (showBottom && typeof eduPeekBarHtml === 'function') ? eduPeekBarHtml('search') : '';
+  }
+
   function renderAllView(state, gen) {
     var body = document.getElementById('searchBody');
     if (!body) return;
@@ -816,6 +842,7 @@
         if (total === 0) {
           body.appendChild(emptyCard('未找到相关结果', '试试其他关键词，或使用课程代码搜索'));
         }
+        renderPeekBars(true);
         announceOnceNoResult(total);
       } else {
         announce('部分结果加载失败');
@@ -950,6 +977,7 @@
         '没有相关' + TYPE_LABELS[type],
         hasFilter ? '当前筛选条件下没有内容，已保留关键词' : '换个关键词试试',
         action));
+      renderPeekBars(true);
       return;
     }
     var q = state.searchQuery;
@@ -958,6 +986,7 @@
     });
     var pag = paginationEl(data.page, data.total_pages, q);
     if (pag) host.appendChild(pag);
+    renderPeekBars(true);
     if (fromSnapshot) {
       var note = el('div', 'sr-snapshot-note', '正在更新结果…');
       host.appendChild(note);
@@ -1449,9 +1478,65 @@
       switch (st.view) {
         case 'home': showHome(st.scrollY || 0); break;
         case 'explorer':
+          if (typeof _directCourse !== 'undefined') {
+            _directCourse = st.directCourse
+              ? { code: st.directCourse.code, name: st.directCourse.name, type: st.directCourse.type }
+              : null;
+          }
           expPath = (st.expPath && st.expPath.length) ? st.expPath.slice() : ['专业课'];
           renderExplorer();
           if (typeof updateSidebar === 'function') updateSidebar('allCourses');
+          break;
+        case 'plaza': {
+          var enterPlaza = function () {
+            if (window.BnuPlaza && typeof window.BnuPlaza.show === 'function') {
+              window.BnuPlaza.show({
+                categoryId: st.categoryId || null,
+                courseType: st.plazaCourseType || '',
+                q: st.plazaQ || st.q || '',
+                materialType: st.plazaMaterialType || st.materialType || null,
+                teacher: st.plazaTeacher || st.teacher || '',
+                format: st.plazaFormat || st.format || '',
+                favorites: !!(st.plazaFavorites || st.favorites),
+                sort: st.plazaSort || st.sort || 'smart',
+                page: st.plazaPage || st.page || 1,
+                replace: true,
+              });
+            } else {
+              showHome();
+            }
+          };
+          if (window.BnuPlaza) enterPlaza();
+          else if (typeof ensureFeature === 'function') ensureFeature('plaza').then(enterPlaza).catch(showHome);
+          else showHome();
+          break;
+        }
+        case 'upload': {
+          var enterUpload = function () {
+            if (window.BnuUploadWorkspace && typeof window.BnuUploadWorkspace.open === 'function') {
+              window.BnuUploadWorkspace.open({ fromHistory: true });
+            } else {
+              showHome();
+            }
+          };
+          if (window.BnuUploadWorkspace) enterUpload();
+          else if (typeof ensureFeature === 'function') ensureFeature('upload').then(enterUpload).catch(showHome);
+          else showHome();
+          break;
+        }
+        case 'newCourse': {
+          var enterNewCourse = function () {
+            if (typeof renderNewCourseView === 'function') renderNewCourseView();
+            else showHome();
+          };
+          if (typeof renderNewCourseView === 'function') enterNewCourse();
+          else if (typeof ensureFeature === 'function') ensureFeature('explorer').then(enterNewCourse).catch(showHome);
+          else showHome();
+          break;
+        }
+        case 'admin':
+          if (typeof showAdminPanel === 'function') showAdminPanel();
+          else showHome();
           break;
         case 'qa':
           if (typeof showQa === 'function') showQa(st.qaId || null, st);

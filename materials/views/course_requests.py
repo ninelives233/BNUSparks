@@ -31,8 +31,8 @@ from .operations import _can_create_under
 from .utils_upload import UploadTooLarge, _atomic_write_chunks, _remove_uploaded_file
 from .utils_email import send_first_upload_thanks
 from ..models import (
-    Course, CourseCategory, CourseCreationRequest, UserProfile, Material,
-    MaterialType, Notification, FolderOperation,
+    College, Course, CourseCategory, CourseCreationRequest, CourseFavorite,
+    UserProfile, Material, MaterialType, Notification, FolderOperation,
 )
 
 
@@ -77,10 +77,8 @@ def _graduate_target_college(category, college_id):
 def _target_education_level(category, user):
     node = category
     while node:
-        if node.education_level in ("硕士", "博士"):
+        if node.education_level in ("硕士", "博士", "研究生"):
             return node.education_level
-        if node.education_level == "研究生":
-            break
         node = node.parent
     return education_for_user(user)
 
@@ -112,8 +110,8 @@ def _linked_course_code_details(codes):
     """返回已真正挂入课程树的代码详情，供申请状态自动收敛使用。
 
     申请记录可能仍保留 rejected，但管理员随后可以通过管理模式把同码课程
-    建到正确目录。只要代码对应的 CourseCategory 已存在，就说明该课程已经
-    可访问，不应再把旧驳回记录继续暴露为「重新申请」。
+    建到正确目录。只要代码对应的主课程（跟随 merged_into）的 CourseCategory
+    已存在，就说明该课程已经可访问，不应再把旧驳回记录继续暴露为「重新申请」。
     """
     normalized_codes = {
         _normalize_request_code(code) for code in (codes or [])
@@ -122,38 +120,49 @@ def _linked_course_code_details(codes):
     if not normalized_codes:
         return {}
 
-    rows = list(
-        Course.objects.annotate(
+    matched = list(
+        Course.objects.select_related("merged_into").annotate(
             _normalized_code=_normalized_course_code_expression(),
-            _approved_file_count=Count(
-                "materials", filter=Q(materials__is_approved=True)
-            ),
         ).filter(
             _normalized_code__in=normalized_codes,
-        ).values(
-            "id", "_normalized_code", "course_type", "_approved_file_count",
         )
     )
-    if not rows:
+    if not matched:
         return {}
+
+    primary_by_code = {}
+    primary_ids = set()
+    for course in matched:
+        primary = _follow_merge(course)
+        if primary is None:
+            continue
+        primary_by_code.setdefault(course._normalized_code, set()).add(primary.id)
+        primary_ids.add(primary.id)
 
     linked_ids = set(
         CourseCategory.objects.filter(
-            course_id__in=[row["id"] for row in rows]
+            course_id__in=primary_ids
         ).values_list("course_id", flat=True)
     )
+    primary_rows = {
+        row["id"]: row
+        for row in Course.objects.filter(id__in=linked_ids).annotate(
+            _approved_file_count=Count("materials", filter=Q(materials__is_approved=True))
+        ).values("id", "course_type", "_approved_file_count")
+    }
     details = {}
-    for row in rows:
-        if row["id"] not in linked_ids:
-            continue
-        code = row["_normalized_code"]
-        detail = details.setdefault(code, {
-            "course_type": row["course_type"],
-            "file_count": 0,
-        })
-        detail["file_count"] = max(
-            detail["file_count"], row["_approved_file_count"] or 0
-        )
+    for code, pids in primary_by_code.items():
+        for pid in pids:
+            row = primary_rows.get(pid)
+            if not row:
+                continue
+            detail = details.setdefault(code, {
+                "course_type": row["course_type"],
+                "file_count": 0,
+            })
+            detail["file_count"] = max(
+                detail["file_count"], row["_approved_file_count"] or 0
+            )
     return details
 
 
@@ -193,9 +202,9 @@ def _leaf_under_parent(leaf, parent):
     return False
 
 
-def _visible_category_set(user):
+def _visible_category_set(user, request=None):
     rows = list(CourseCategory.objects.values("id", "parent_id", "name", "education_level"))
-    education = education_for_user(user)
+    education = education_for_user(user, request)
     if education == "本科" and not any(row["education_level"] for row in rows):
         return None
     return visible_category_ids(rows, education)
@@ -212,10 +221,10 @@ def _course_locations(code, parent=None, allowed_ids=None):
                if _code_matches_wildcard(c.course_text, code)]
     locations, in_target = [], False
     for leaf in leaves:
-        if parent is not None and _leaf_under_parent(leaf, parent):
-            in_target = True
         if allowed_ids is not None and leaf.id not in allowed_ids:
             continue
+        if parent is not None and _leaf_under_parent(leaf, parent):
+            in_target = True
         path = _category_path(leaf)
         if path and path not in locations:
             locations.append(path)
@@ -441,7 +450,7 @@ def api_course_request_check(request):
     if not code:
         return _ok({"exists": False, "in_target": False, "locations": [], "cross_level": False})
     parent = CourseCategory.objects.filter(id=target_id).first() if target_id else None
-    allowed_ids = _visible_category_set(request.user)
+    allowed_ids = _visible_category_set(request.user, request)
     locations, in_target = _course_locations(code, parent, allowed_ids=allowed_ids)
     all_locations, _ = _course_locations(code, parent) if allowed_ids is not None else (locations, in_target)
     exists = bool(_matching_course_ids(code)) or bool(all_locations)
@@ -547,14 +556,43 @@ def api_course_request_create(request):
     if course_type == CourseCreationRequest.Type.MAJOR and not target_category_id:
         return _err("请选择具体层级（目标课程文件夹）")
 
+    # 校验目标分类与学院 ID 的合法性、非分隔线、非课程叶子以及可见范围
+    parsed_college_id = None
+    if college_id not in (None, "", 0, "0"):
+        try:
+            parsed_college_id = int(college_id)
+        except (TypeError, ValueError):
+            return _err("学院参数无效", 400)
+        if not College.objects.filter(pk=parsed_college_id).exists():
+            return _err("所选学院不存在", 400)
+    college_id = parsed_college_id
+
+    raw_cat_id = (
+        target_category_id if course_type == CourseCreationRequest.Type.MAJOR else general_category_id
+    )
+    try:
+        parsed_cat_id = int(raw_cat_id)
+    except (TypeError, ValueError):
+        return _err("目标分类参数无效", 400)
+    target_cat = CourseCategory.objects.filter(id=parsed_cat_id).first()
+    if target_cat is None:
+        return _err("目标分类不存在", 400)
+    if target_cat.is_divider or target_cat.course_id is not None:
+        return _err("目标位置不是有效的课程目录", 400)
+    if course_type == CourseCreationRequest.Type.MAJOR:
+        target_category_id = parsed_cat_id
+        general_category_id = None
+    else:
+        general_category_id = parsed_cat_id
+        target_category_id = None
+
+    allowed_ids = _visible_category_set(request.user, request)
+    if allowed_ids is not None and target_cat.id not in allowed_ids:
+        return _err("无权在该目录下提交课程申请", 403)
+
     # v=153：目标位置在管理员辖区内 → 与管理模式「新建」按钮一致，直接创建课程文件夹免审核。
     # 普通用户 / 辖区外提交仍走审核流程。
     profile = _get_or_create_profile(request.user)
-    target_cat = None
-    if course_type == CourseCreationRequest.Type.MAJOR and target_category_id:
-        target_cat = CourseCategory.objects.filter(id=target_category_id).first()
-    elif course_type == CourseCreationRequest.Type.GENERAL and general_category_id:
-        target_cat = CourseCategory.objects.filter(id=general_category_id).first()
     graduate_college = _graduate_target_college(target_cat, college_id)
     if not course_code:
         if graduate_college is None:
@@ -585,7 +623,6 @@ def api_course_request_create(request):
     existing_locations = []
     existing_course = _find_existing_course(course_code)
     if existing_course is not None:
-        allowed_ids = _visible_category_set(request.user)
         locations, in_target = _course_locations(
             existing_course.code, target_cat, allowed_ids=allowed_ids,
         )
@@ -630,7 +667,15 @@ def api_course_request_create(request):
                     "merged_into": merged_course,
                 },
             )
-            if not created and alias.merged_into_id is None:
+            if not created and alias.merged_into_id is None and alias.id != merged_course.id:
+                Material.objects.filter(course=alias).update(course=merged_course)
+                for fav in CourseFavorite.objects.filter(course=alias):
+                    if CourseFavorite.objects.filter(user_id=fav.user_id, course=merged_course).exists():
+                        fav.delete()
+                    else:
+                        fav.course = merged_course
+                        fav.save(update_fields=["course"])
+                Course.objects.filter(merged_into=alias).exclude(id=merged_course.id).update(merged_into=merged_course)
                 alias.merged_into = merged_course
                 alias.save(update_fields=["merged_into"])
         _notify_course_merged(request.user, req, merged_course, target_cat)
@@ -870,6 +915,18 @@ def api_course_request_delete(request, request_id):
 # 管理端
 # ═══════════════════════════════════════════════════════════════
 
+def _subordinate_cat_ids(user):
+    """返回下级版主（小版主）管辖板块 id 集合，用于「显示下级板块」分流。"""
+    profile = _get_or_create_profile(user)
+    if profile.role in (UserProfile.Role.MODERATOR, UserProfile.Role.SUPER_ADMIN):
+        return set(
+            UserProfile.objects.filter(role=UserProfile.Role.SUB_MODERATOR)
+            .exclude(user=user)
+            .values_list("moderated_sections__id", flat=True)
+        )
+    return set()
+
+
 @require_role(UserProfile.Role.SUB_MODERATOR, UserProfile.Role.MODERATOR, UserProfile.Role.SUPER_ADMIN)
 def api_moderation_course_requests(request):
     """GET /api/moderation/course-requests/ — 待审核申请列表
@@ -878,16 +935,7 @@ def api_moderation_course_requests(request):
     或 status==approved 但仍有随附文件处于 pending（等文件审完才消失）。
     """
     include_subordinate = request.GET.get("include_subordinate") == "1"
-    # 下级版主（小版主）管辖板块 id 集合，用于「显示下级板块」分流。
-    # 仅版主/总管理员需要越级查看；小版主不参与（与 _get_subordinate_covered_course_ids 同口径）
-    sub_cat_ids = set()
-    profile = _get_or_create_profile(request.user)
-    if profile.role in (UserProfile.Role.MODERATOR, UserProfile.Role.SUPER_ADMIN):
-        sub_cat_ids = set(
-            UserProfile.objects.filter(role=UserProfile.Role.SUB_MODERATOR)
-            .exclude(user=request.user)
-            .values_list("moderated_sections__id", flat=True)
-        )
+    sub_cat_ids = _subordinate_cat_ids(request.user)
     qs = CourseCreationRequest.objects.select_related(
         "user", "college", "assigned_moderator",
         "target_category", "general_category",
@@ -1089,6 +1137,10 @@ def _approve_request(req, reviewer):
     return new_cat, None
 
 
+class _RequestAlreadyHandledError(Exception):
+    pass
+
+
 @csrf_exempt
 @require_role(UserProfile.Role.SUB_MODERATOR, UserProfile.Role.MODERATOR, UserProfile.Role.SUPER_ADMIN)
 def api_moderation_course_request_approve(request, request_id):
@@ -1101,13 +1153,29 @@ def api_moderation_course_request_approve(request, request_id):
     if not _can_review_request(request.user, req):
         return _err("无权操作该申请", 403)
     if req.status == CourseCreationRequest.Status.APPROVED:
-        return _err("该申请已通过")
+        return _err("该申请已通过", 409)
+    if req.status == CourseCreationRequest.Status.REJECTED:
+        return _err("该申请已驳回，无法通过", 409)
+    if req.status != CourseCreationRequest.Status.PENDING:
+        return _err("该申请已处理", 409)
 
     try:
         with transaction.atomic():
+            claimed = CourseCreationRequest.objects.filter(
+                id=req.id, status=CourseCreationRequest.Status.PENDING,
+            ).update(
+                status=CourseCreationRequest.Status.APPROVED,
+                reviewed_by=request.user,
+                reviewed_at=timezone.now(),
+            )
+            if not claimed:
+                raise _RequestAlreadyHandledError()
+            req.refresh_from_db()
             _cat, err = _approve_request(req, request.user)
             if err is not None:
                 transaction.set_rollback(True)
+    except _RequestAlreadyHandledError:
+        return _err("该申请已被其他管理员处理", 409)
     except Exception:
         return _err("随附资料迁移失败，申请未批准；请检查文件后重试", 500)
     if err is not None:
@@ -1127,6 +1195,8 @@ def api_moderation_course_request_reject(request, request_id):
         return _err("申请不存在", 404)
     if not _can_review_request(request.user, req):
         return _err("无权操作该申请", 403)
+    if req.status != CourseCreationRequest.Status.PENDING:
+        return _err("该申请已处理，无法驳回", 409)
     try:
         body = json.loads(request.body)
     except Exception:
@@ -1136,11 +1206,17 @@ def api_moderation_course_request_reject(request, request_id):
         return _err("请填写驳回理由")
 
     with transaction.atomic():
-        req.status = CourseCreationRequest.Status.REJECTED
-        req.review_notes = notes
-        req.reviewed_by = request.user
-        req.reviewed_at = timezone.now()
-        req.save(update_fields=["status", "review_notes", "reviewed_by", "reviewed_at"])
+        claimed = CourseCreationRequest.objects.filter(
+            id=req.id, status=CourseCreationRequest.Status.PENDING,
+        ).update(
+            status=CourseCreationRequest.Status.REJECTED,
+            review_notes=notes,
+            reviewed_by=request.user,
+            reviewed_at=timezone.now(),
+        )
+        if not claimed:
+            return _err("该申请已被其他管理员处理", 409)
+        req.refresh_from_db()
 
         # 随附 pending 材料一并驳回
         for m in req.materials.filter(review_status="pending"):
@@ -1175,15 +1251,42 @@ def api_moderation_course_requests_batch_approve(request):
     """POST /api/moderation/course-requests/batch-approve/ — 分段一键过审"""
     if request.method != "POST":
         return _err("仅支持 POST", 405)
-    qs = CourseCreationRequest.objects.select_related("college").prefetch_related("materials")
-    pending = [r for r in qs if _can_review_request(request.user, r)
-               and r.status == CourseCreationRequest.Status.PENDING]
+    include_subordinate = request.GET.get("include_subordinate") == "1"
+    if not include_subordinate and request.body:
+        try:
+            body = json.loads(request.body)
+            if isinstance(body, dict):
+                include_subordinate = str(body.get("include_subordinate") or "") in ("1", "true", "True")
+        except (ValueError, UnicodeDecodeError):
+            pass
+    sub_cat_ids = _subordinate_cat_ids(request.user)
+    qs = CourseCreationRequest.objects.select_related(
+        "college", "target_category", "general_category",
+    ).prefetch_related("materials")
+    pending = [
+        r for r in qs
+        if _can_review_request(request.user, r)
+        and r.status == CourseCreationRequest.Status.PENDING
+        and (include_subordinate or not _request_covered_by_subordinate(r, sub_cat_ids))
+    ]
     approved = 0
     for req in pending:
         try:
             with transaction.atomic():
+                claimed = CourseCreationRequest.objects.filter(
+                    id=req.id, status=CourseCreationRequest.Status.PENDING,
+                ).update(
+                    status=CourseCreationRequest.Status.APPROVED,
+                    reviewed_by=request.user,
+                    reviewed_at=timezone.now(),
+                )
+                if not claimed:
+                    continue
+                req.refresh_from_db()
                 _cat, err = _approve_request(req, request.user)
-            if err is None:
+                if err is not None:
+                    transaction.set_rollback(True)
+                    continue
                 approved += 1
         except Exception:
             continue

@@ -278,3 +278,36 @@ class NotificationTabsTest(BnuTestCase):
         self.assertEqual(qa['total'], 10)
         self.assertEqual(review['total'], 1)
         self.assertEqual(qa['global_total'], 13)
+
+    def test_qa_delete_result_in_qa_tab_and_course_type_field(self):
+        from .helpers import create_course, create_material
+        from ..models import CourseCreationRequest
+
+        n_del = self.Notification.objects.create(
+            recipient=self.user, type='operation',
+            title='你的删除申请已通过', message='你申请删除的问题已删除。',
+        )
+        qa = self.client.get('/api/auth/notifications/?tab=qa').json()['data']
+        system = self.client.get('/api/auth/notifications/?tab=system').json()['data']
+        self.assertIn(n_del.id, {r['id'] for r in qa['list']})
+        self.assertNotIn(n_del.id, {r['id'] for r in system['list']})
+
+        gen_course = create_course(code='MAR2001', name='思政课', course_type='general')
+        mat = create_material(gen_course, self.user, review_status='approved')
+        n_mat = self.Notification.objects.create(
+            recipient=self.user, type='approved', title='通过', material=mat,
+        )
+        n_code = self.Notification.objects.create(
+            recipient=self.user, type='operation', title='代码匹配', course_code='mar2001',
+        )
+        CourseCreationRequest.objects.create(
+            user=self.user, course_type='major', course_name='新专业课', course_code='NEWREQ01',
+        )
+        n_req = self.Notification.objects.create(
+            recipient=self.user, type='report', title='申请中', course_code='NEWREQ01',
+        )
+        rows = {r['id']: r for r in self.client.get('/api/auth/notifications/').json()['data']['list']}
+        self.assertEqual(rows[n_mat.id]['course_type'], 'general')
+        self.assertEqual(rows[n_code.id]['course_type'], 'general')
+        self.assertEqual(rows[n_req.id]['course_type'], 'major')
+        self.assertEqual(rows[n_del.id]['course_type'], '')

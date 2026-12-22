@@ -29,8 +29,26 @@ from .utils import (
     CourseCategory,
 )
 from ..monitoring_events import record_outcome
-from ..services.course_codes import adopt_course_code, is_placeholder
+from ..services.course_codes import adopt_course_code, is_placeholder, validate_teaching_code
+from ..services.course_visibility import education_for_user, visible_category_ids
 from ..services.accelerator import queue_public_to_campus
+
+
+def _validate_upload_teaching_code(request, course, supplied_code):
+    """写盘前校验上传附带补码：主课程占位态、可见叶子挂树权限、代码格式规范。"""
+    if not supplied_code:
+        return None
+    if not is_placeholder(course.code):
+        return _err("该课程已有课程代码", 400)
+    categories = list(CourseCategory.objects.values("id", "parent_id", "name", "education_level"))
+    visible = visible_category_ids(categories, education_for_user(request.user, request))
+    if not CourseCategory.objects.filter(course=course, id__in=visible, children__isnull=True).exists():
+        return _err("无权修改该课程代码", 403)
+    try:
+        validate_teaching_code(supplied_code)
+    except ValueError as exc:
+        return _err(str(exc), 400)
+    return None
 
 
 def _notify_pending_upload(material, uploader, title, context_category):
@@ -122,8 +140,9 @@ def api_file_upload(request):
         return _err("该文件类型不允许上传（可能包含可执行/活动内容）", 400)
 
     supplied_code = request.POST.get("teaching_code", "").strip()
-    if supplied_code and not is_placeholder(course_code):
-        return _err("该课程已有课程代码", 400)
+    teaching_err = _validate_upload_teaching_code(request, course, supplied_code)
+    if teaching_err is not None:
+        return teaching_err
 
     from uuid import uuid4
     course_dir = _safe_dir_name(course.code)
@@ -288,8 +307,9 @@ def api_file_upload_text(request):
         return _err("资料类型不存在", 400)
 
     supplied_code = str(data.get("teaching_code") or "").strip()
-    if supplied_code and not is_placeholder(course_code):
-        return _err("该课程已有课程代码", 400)
+    teaching_err = _validate_upload_teaching_code(request, course, supplied_code)
+    if teaching_err is not None:
+        return teaching_err
 
     from uuid import uuid4
     course_dir = _safe_dir_name(course.code)
@@ -372,6 +392,7 @@ def api_file_upload_text(request):
 
     return _ok({
         "id": material.id, "title": material.title,
+        "course_code": course.code,
         "file_name": material.file_name, "file_size": file_size,
         "created_at": material.created_at.strftime("%Y-%m-%d"),
         "review_status": material.review_status,

@@ -261,3 +261,79 @@ class CleanGhostFilesTest(TestCase):
         orphan = create_material(course, self.uploader, review_status="approved")
         call_command("clean_ghost_materials", verbosity=0)
         self.assertTrue(Material.objects.filter(id=orphan.id).exists(), "默认模式不应删文件缺失行")
+
+
+class ProfileAndRankingsParityTest(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.uploader = User.objects.create_user(
+            username="rank_uploader", email="rank_uploader@mail.bnu.edu.cn",
+            password="password123", first_name="榜单测试",
+        )
+        UserProfile.objects.create(user=self.uploader)
+        self.other = User.objects.create_user(
+            username="rank_fav", email="rank_fav@mail.bnu.edu.cn", password="password123",
+        )
+        UserProfile.objects.create(user=self.other)
+        self.c = AuthClient()
+
+    def test_collection_and_download_rankings_exclude_unapproved_and_ghost(self):
+        course = create_course(code="RNK001", name="榜单课程", course_type="general")
+        approved = create_material(course, self.uploader, review_status="approved")
+        pending = create_material(course, self.uploader, review_status="pending")
+        ghost = create_material(course, self.uploader, review_status="approved")
+        DeletionRecord.objects.create(
+            material_id=ghost.id, title=ghost.title, file_name=ghost.file_name,
+            file_size=ghost.file_size, course_code=course.code, course_name=course.name,
+            uploader_name="榜单测试", deleted_by=self.uploader,
+        )
+        Material.objects.filter(id=approved.id).update(download_count=4)
+        Material.objects.filter(id=pending.id).update(download_count=50)
+        Material.objects.filter(id=ghost.id).update(download_count=99)
+        Favorite.objects.create(user=self.other, material=approved)
+        Favorite.objects.create(user=self.other, material=pending)
+        Favorite.objects.create(user=self.other, material=ghost)
+
+        col_items = self.c.get_json("/api/user/rankings/?type=collection").json()["data"]["items"]
+        col_row = next(x for x in col_items if x["user_id"] == self.uploader.id)
+        self.assertEqual(col_row["count"], 1)
+
+        dl_items = self.c.get_json("/api/user/rankings/?type=download").json()["data"]["items"]
+        dl_row = next(x for x in dl_items if x["user_id"] == self.uploader.id)
+        self.assertEqual(dl_row["count"], 4)
+
+    def test_public_course_type_my_uploads_fallback_and_avatar_cache_bump(self):
+        import io
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from ..models import CourseCreationRequest
+
+        course = create_course(code="PUBT01", name="通识测试", course_type="general")
+        create_material(course, self.uploader, review_status="approved")
+        pub1 = self.c.get_json(f"/api/user/public/{self.uploader.id}/").json()["data"]
+        self.assertEqual(pub1["materials"][0]["course_type"], "general")
+        self.assertEqual(pub1["user"]["avatar_url"], "")
+
+        # 上传头像应立即刷新公开页缓存
+        buf = io.BytesIO()
+        Image.new("RGB", (32, 32), color="red").save(buf, format="PNG")
+        avatar = SimpleUploadedFile("a.png", buf.getvalue(), content_type="image/png")
+        self.c.set_token(self.uploader)
+        with tempfile.TemporaryDirectory() as media_dir, override_settings(MEDIA_ROOT=media_dir):
+            up = self.c.post("/api/auth/avatar/", {"avatar": avatar}, **self.c.defaults)
+            self.assertEqual(up.status_code, 200, up.content)
+            pub2 = self.c.get_json(f"/api/user/public/{self.uploader.id}/").json()["data"]
+            self.assertTrue(pub2["user"]["avatar_url"])
+
+        # api_my_uploads 在 course 为空时回退 creation_request.course_type
+        req = CourseCreationRequest.objects.create(
+            user=self.uploader, course_type="general", course_name="待审通识", course_code="PENDGEN",
+        )
+        m_req = Material.objects.create(
+            course=None, creation_request=req, title="随附文件",
+            file_name="f.pdf", file_path="requests/f.pdf", file_size=10,
+            uploader=self.uploader, uploader_name="榜单测试", review_status="pending",
+        )
+        uploads = self.c.get_json("/api/user/uploads/").json()["data"]
+        row = next(item for item in uploads if item["id"] == m_req.id)
+        self.assertEqual(row["course_type"], "general")

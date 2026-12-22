@@ -54,8 +54,10 @@ def _find_existing_course(code, college_id=None):
 def _follow_merge(course):
     """跟随同名合并链到主课程（别名课程的资料目录/文件列表跟随主课程）。带环保护。"""
     seen = set()
-    while course is not None and course.merged_into_id and course.merged_into_id not in seen:
+    while course is not None and course.merged_into_id and course.id not in seen:
         seen.add(course.id)
+        if course.merged_into_id in seen:
+            break
         course = course.merged_into
     return course
 
@@ -63,16 +65,31 @@ def _follow_merge(course):
 def _merged_codes_map(courses=None):
     """{主课程 id: [(别名 id, 别名代码)]} —— 同名同位合并显示用。
 
+    跟随多跳 merged_into 链到最终主课程（带 seen 防环）。
     别名带 id 供隐藏同层别名叶子等场景使用；v271 起主课程叶子在
     任何位置都标注全部别名代码（资料目录/上传/搜索本就全局跟随主课程，
     v165 自动合并只建别名 Course 不建别名叶子，同层共现判断永远不成立）。
     """
     out = {}
-    qs = (courses if courses is not None
-          else Course.objects.filter(merged_into__isnull=False))
-    for c in qs:
-        if c.merged_into_id:
-            out.setdefault(c.merged_into_id, []).append((c.id, c.code))
+    if courses is not None:
+        iter_courses = list(courses)
+        parent_map = {c.id: c.merged_into_id for c in iter_courses if c.merged_into_id}
+    else:
+        iter_courses = list(Course.objects.filter(merged_into__isnull=False))
+        parent_map = {c.id: c.merged_into_id for c in iter_courses}
+    for c in iter_courses:
+        if not c.merged_into_id:
+            continue
+        seen = {c.id}
+        root_id = c.merged_into_id
+        while root_id and root_id in parent_map and root_id not in seen:
+            seen.add(root_id)
+            next_id = parent_map[root_id]
+            if not next_id or next_id in seen:
+                break
+            root_id = next_id
+        if root_id and root_id != c.id:
+            out.setdefault(root_id, []).append((c.id, c.code))
     return out
 
 
@@ -105,11 +122,13 @@ def _get_category_preload():
 
     all_courses = list(Course.objects.all())
     course_by_code = {c.code: c for c in all_courses}
+    course_by_id = {c.id: c for c in all_courses}
 
     _thread_local.cat_preload = {
         'child_map': child_map,
         'cat_by_id': cat_by_id,
         'course_by_code': course_by_code,
+        'course_by_id': course_by_id,
         'merged_codes': _merged_codes_map(all_courses),
     }
     return _thread_local.cat_preload
@@ -170,10 +189,24 @@ def _build_tree_node(qs, *, preload=None, parent_path=()):
     result = []
     child_map = preload.get('child_map') if preload else None
     course_by_code = preload.get('course_by_code') if preload else None
+    course_by_id = preload.get('course_by_id') if preload else None
     material_counts = preload.get('material_counts') if preload else None
     merged_codes = preload.get('merged_codes') if preload is not None else None
     if merged_codes is None:
         merged_codes = _merged_codes_map()
+
+    def _resolve_primary(course_obj):
+        if course_by_id:
+            cur = course_obj
+            seen = set()
+            while cur is not None and cur.merged_into_id and cur.id not in seen:
+                seen.add(cur.id)
+                nxt = course_by_id.get(cur.merged_into_id)
+                if nxt is None or nxt.id in seen:
+                    break
+                cur = nxt
+            return cur
+        return _follow_merge(course_obj)
 
     # 本层已有的课程 id 集合：别名叶子若其主课程叶子也在本层 → 并入主叶子显示
     course_ids_here = {c.course_id for c in qs if c.course_id}
@@ -220,11 +253,11 @@ def _build_tree_node(qs, *, preload=None, parent_path=()):
                         break
         elif cat.course_id:
             course = cat.course
-            primary = course.merged_into if course.merged_into_id else course
-            if course.merged_into_id and primary is not None and primary.id in course_ids_here:
+            primary = _resolve_primary(course)
+            if course.merged_into_id and primary is not None and primary.id != course.id and primary.id in course_ids_here:
                 # 同名同位不同码合并：主课程叶子在本层，别名叶子不再单独出现
                 continue
-            if course.merged_into_id:
+            if course.merged_into_id and primary is not None and primary.id != course.id:
                 # 别名叶子单独出现（主课程叶子不在本层）：只显示自己的单码，
                 # 资料目录仍跟随主课程（files/上传接口会 _follow_merge）。
                 node["courseId"] = course.code

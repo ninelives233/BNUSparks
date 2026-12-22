@@ -34,7 +34,9 @@ from .utils import (
     require_login, UserProfile,
     DAILY_DOWNLOAD_LIMIT,
 )
-from ..services.course_visibility import browse_mode_for_profile, education_for_user
+from ..services.course_visibility import (
+    _has_graduate_directory, browse_mode_for_profile, education_for_user,
+)
 from ..monitoring_events import record_login_outcome, record_monitoring_event, record_request_event
 from ..models import MonitoringEvent, Notification
 
@@ -481,6 +483,7 @@ def _auth_user_payload(user):
             "avatar_url": profile.avatar.url if profile.avatar else "",
             "identity_education": profile.identity_education or "",
             "course_navigation_education": education_for_user(user),
+            "has_graduate_directory": _has_graduate_directory(profile),
             "identity_college": profile.identity_college or "",
             "identity_major": profile.identity_major or "",
             "identity_can_edit": _identity_can_edit(profile),
@@ -697,6 +700,7 @@ def api_login(request):
             "avatar_url": profile.avatar.url if profile.avatar else "",
             "identity_education": profile.identity_education or "",
             "course_navigation_education": education_for_user(user),
+            "has_graduate_directory": _has_graduate_directory(profile),
             "identity_college": profile.identity_college or "",
             "identity_major": profile.identity_major or "",
             "identity_can_edit": _identity_can_edit(profile),
@@ -753,6 +757,7 @@ def api_me(request):
         "avatar_url": profile.avatar.url if profile.avatar else "",
         "identity_education": profile.identity_education or "",
         "course_navigation_education": education_for_user(user),
+        "has_graduate_directory": _has_graduate_directory(profile),
         "identity_college": profile.identity_college or "",
         "identity_major": profile.identity_major or "",
         "show_education_public": profile.show_education_public,

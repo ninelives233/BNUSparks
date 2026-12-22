@@ -106,8 +106,22 @@
   }
 
   function mobileNavTo(view) {
-    var activeButton = document.querySelector('#mobileBottomNav button.is-active');
-    if (activeButton && activeButton.getAttribute('data-mobile-view') === view) return;
+    var activeSection = document.querySelector('.view-section.active');
+    var activeId = activeSection ? activeSection.id : '';
+    if (view === 'home' && activeId === 'homeView') return;
+    if (view === 'other' && activeId === 'otherView') return;
+    if (view === 'timetable' && activeId === 'timetableView') return;
+    if (view === 'qa' && activeId === 'qaView' && !activeSection.classList.contains('qa-detail-mode')) return;
+    if (view === 'allCourses') {
+      if (activeId === 'explorerView' && typeof expPath !== 'undefined' && Array.isArray(expPath)) {
+        if (expPath.length <= 1) return;
+        return showAllCourses(expPath[0] === '通识课' || expPath[0] === '专业课' ? expPath[0] : getLastCourseRange());
+      }
+      if (activeId === 'plazaView') {
+        if (!(history.state && history.state.categoryId)) return;
+        return showAllCourses(history.state.plazaCourseType || getLastCourseRange());
+      }
+    }
     if (view === 'home') return showHome();
     if (view === 'allCourses') return showAllCourses();
     if (view === 'timetable') {
@@ -358,9 +372,9 @@
       "summary": "导入教务课表，在周视图与列表间切换。",
       "text": "登录后从侧栏或手机导航进入「我的课程」，也可设为默认打开页。教务导出文件在浏览器本地解析，解析后的数据同步到账号，默认仅本人可见。",
       "steps": [
-        "导入课程明细表或星期网格格式；支持北京 HTML .xls 和珠海二进制 .xls，也兼容 WPS/Excel 重新保存的文件。",
+        "仅支持教务系统列表方式导出的课表文件（不支持星期网格格式）；支持北京 HTML .xls 和珠海二进制 .xls，也兼容 WPS/Excel 重新保存的文件。",
         "北京本科标准课表按课程代码匹配平台：已关联课程可直达资料，未关联课程可发起建课申请。",
-        "硕博用户和珠海 noLink 课表只展示课程、时间和地点，不关联课程目录。",
+        "已开通研究生目录的学院同样支持课表关联与补码/新建课程；未开通研究生目录或珠海 noLink 等格式不兼容课表仅展示课程、时间和地点，也可手动添加课程。",
         "在「周课表」和「课程列表」间切换；可选 8 套配色，移动端可切换节次时间显示。手动添加不排时间的自学课只在列表显示。",
         "最多管理 8 份课表；「重新导入」更新当前课表，「导入为新课表」另建一份。"
       ],
@@ -404,7 +418,7 @@
       "heading": "找不到课程？",
       "badge": "新建课程",
       "summary": "先核对现有课程，再提交新建课程申请。",
-      "text": "选择「新建课程」：通识课填写名称、代码和通识分类；专业课选择学院、专业和课程归属层级。可以同时附上文件或文字。系统检查已有代码，避免重复或关联已有的跨目录课程；普通用户申请需要管理员审核。",
+      "text": "选择「新建课程」：通识/公共课填写名称、代码并选择分类；专业课选择学院、专业和课程归属层级，研究生专业课若暂无教务课程代码可留空（站内自动生成占位代码，后续上传资料时可补录）。可以同时附上文件或文字。系统检查已有代码，避免重复或关联已有的跨目录课程；普通用户申请需要管理员审核。",
       "tutorialRef": [
         "share",
         "share-course"
@@ -465,14 +479,6 @@
     }
   ]
 },
-    announcements: {
-      title: '公告',
-      sections: [
-        { icon: 'megaphone', heading: '平台上线', text: 'BNU Sparks 现已正式上线！欢迎访问 bnu.icu，获取和分享学习资料。' },
-        { icon: 'megaphone', heading: '招募贡献者', text: '我们正在招募平台维护者和内容贡献者。如果你对开源、教育资源开放感兴趣，欢迎通过邮箱联系我们。' },
-        { icon: 'clipboard', heading: '后续规划', text: '平台将持续更新课程数据，逐步覆盖全校所有专业的培养方案课程。同时将开发更多实用功能，如个人收藏、资料评论等。' },
-      ]
-    },
     broad: {
       title: '关于大类招生',
       sections: [
@@ -642,13 +648,6 @@
     renderStaticView('tutorial');
   }
 
-  function showAnnouncements() {
-    pushViewState('announcements', {});
-    switchView('announcements');
-    updateSidebar('home');
-    renderStaticView('announcements');
-  }
-
   function showBroad() {
     pushViewState('broad', {});
     switchView('broad');
@@ -709,7 +708,8 @@
 
       var html = '<div class="filter-bar" role="group" aria-label="课程范围筛选">';
       html += '<button class="fb-pill' + (!filterCollege && !filterType ? ' fb-active' : '') + '" data-filter-college="" data-filter-type="">全部</button>';
-      html += '<button class="fb-pill' + (filterType === 'general' ? ' fb-active' : '') + '" data-filter-college="" data-filter-type="general">通识课</button>';
+      var generalLabel = typeof displayCategoryLabel === 'function' ? displayCategoryLabel('通识课') : '通识课';
+      html += '<button class="fb-pill' + (filterType === 'general' ? ' fb-active' : '') + '" data-filter-college="" data-filter-type="general">' + esc(generalLabel) + '</button>';
       colleges.forEach(function(c){
         html += '<button class="fb-pill' + (c === filterCollege && !filterType ? ' fb-active' : '') + '" data-filter-college="' + esc(c) + '" data-filter-type="">' + esc(c) + '</button>';
       });
@@ -926,7 +926,8 @@
   var _SEARCH_SOURCE_FIELDS = ['view', 'scrollY', 'expPath', 'userId', 'fileId',
     'prevView', 'qaId', 'answerId', 'tagL1', 'tagL2', 'qaStatus', 'sort', 'page',
     'rankingType', 'trendingMetric', 'trendingDays', 'leaderboardType', 'announcementId', 'aboutSection',
-    'myUploadTab', 'myFavoriteTab'];
+    'myUploadTab', 'myFavoriteTab',
+    'categoryId', 'q', 'materialType', 'teacher', 'format', 'favorites', 'directCourse', 'plazaCourseType'];
 
   function _searchSourceSnapshot() {
     var current = (typeof getPersistedViewState === 'function') ? getPersistedViewState() : null;
@@ -1947,23 +1948,5 @@
       else if (view === 'admin') showAdminPanel();
       else if (view === 'leaderboard') showLeaderboard();
       else if (view === 'timetable') ttNavTimetable();
-    });
-  });
-
-  // ── Mobile Drawer links ──
-  document.querySelectorAll('.mobile-drawer a').forEach(a => {
-    a.addEventListener('click', (e) => {
-      const view = a.dataset.view;
-      if (!view) return;
-      e.preventDefault();
-      if (view === 'home') showHome();
-      else if (view === 'general') showExplorer('通识课');
-      else if (view === 'major' || view === 'allCourses') showAllCourses();
-      else if (view === 'qa') showQa();
-      else if (view === 'about') showAbout('introduction');
-      else if (view === 'admin') showAdminPanel();
-      else if (view === 'leaderboard') showLeaderboard();
-      else if (view === 'timetable') ttNavTimetable();
-      drawer.classList.remove('open');
     });
   });

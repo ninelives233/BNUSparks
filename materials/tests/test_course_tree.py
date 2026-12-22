@@ -207,6 +207,56 @@ class CourseTreeTest(BnuTestCase):
         for root_name, root in tree.items():
             walk(root.get("children") or [], [root_name])
 
+    def test_api_courses_dedup_count_excludes_alias_and_searches_alias_code(self):
+        """api_courses 多挂载不虚增 material_count、排除别名行、支持别名代码搜索。"""
+        other_parent = create_category(name="第二挂靠", parent=self.cat_root_major)
+        create_category(name="数学分析二", parent=other_parent, course=self.course_math1)
+        create_material(self.course_math1, self.user, review_status="approved")
+        alias = create_course("MATH101OLD", "数学分析旧码", college=self.college, course_type="major")
+        alias.merged_into = self.course_math1
+        alias.save(update_fields=["merged_into"])
+        create_category(name="数学分析旧码", parent=self.cat_math, course=alias)
+
+        items = self.client.get_json("/api/courses/?search=MATH101").json()["data"]
+        codes = [item["code"] for item in items]
+        self.assertEqual(codes, ["MATH101"])
+        self.assertEqual(items[0]["material_count"], 1)
+
+        alias_hits = self.client.get_json("/api/courses/?search=MATH101OLD").json()["data"]
+        self.assertEqual([item["code"] for item in alias_hits], ["MATH101"])
+
+    def test_timetable_summary_follows_multihop_merge_and_visibility(self):
+        """课表摘要跟随多跳 merged_into，并按可见树过滤。"""
+        mid = create_course("MATH101MID", "数学分析中继", college=self.college, course_type="major")
+        mid.merged_into = self.course_math1
+        mid.save(update_fields=["merged_into"])
+        old = create_course("MATH101OLD2", "数学分析旧2", college=self.college, course_type="major")
+        old.merged_into = mid
+        old.save(update_fields=["merged_into"])
+        create_material(self.course_math1, self.user, review_status="approved")
+
+        # 研究生专属课程（未登录按本科公开树不可见）
+        grad_section = create_category(name="研究生专属", parent=self.cat_root_gen)
+        grad_section.education_level = "研究生"
+        grad_section.save(update_fields=["education_level"])
+        grad_course = create_course("GRAD900", "研专属课", course_type="general")
+        create_category(name="研专属课", parent=grad_section, course=grad_course)
+        create_material(grad_course, self.user, review_status="approved")
+
+        anon = self.client.__class__()
+        data = anon.get_json("/api/courses/timetable-summary/?codes=MATH101OLD2,GRAD900").json()["data"]
+        self.assertTrue(data["MATH101OLD2"]["exists"])
+        self.assertEqual(data["MATH101OLD2"]["file_count"], 1)
+        self.assertFalse(data["GRAD900"]["exists"])
+
+    def test_course_files_case_insensitive_exact_match(self):
+        """api_course_files 支持大小写不敏感精确匹配，优先于前缀通配。"""
+        create_course("MATH1010", "数学分析进阶", college=self.college, course_type="major")
+        create_material(self.course_math1, self.user, review_status="approved")
+        resp = self.client.get_json("/api/courses/math101/files/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(len(resp.json()["data"]), 1)
+
 
 class CourseDisplayNameContractTest(BnuTestCase):
     """课程名展示契约：所有展示端课程名以导航树叶子名为准。

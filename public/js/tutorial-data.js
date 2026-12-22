@@ -138,11 +138,11 @@
       id: 'courses-import', groupId: 'courses', revision: 3,
       title: '把课表变成自己的课程列表',
       caption: '导入本学期课表，建立自己的课程入口。',
-      note: '支持课程明细表与星期网格格式，兼容北京 HTML .xls、珠海二进制 .xls 及 WPS/Excel 另存文件；文件仅在浏览器本地解析，课表数据同步到本人账号云端，默认仅本人可见。',
+      note: '仅支持教务系统列表方式导出的课表文件（不支持星期网格格式）；兼容北京 HTML .xls、珠海二进制 .xls 及 WPS/Excel 另存文件。文件仅在浏览器本地解析，课表数据同步到本人账号云端，默认仅本人可见。',
       variants: {
-        link: { note: '支持课程明细表与星期网格格式，兼容北京 HTML .xls、珠海二进制 .xls 及 WPS/Excel 另存文件；文件仅在浏览器本地解析，课表数据同步到本人账号云端，默认仅本人可见。匹配到资料目录的课程可以查看资料。' },
-        nolink: { steps: ['在我的课程导入课表', '选择教务导出的课表文件', '示例文件在本地解析', '此类课表跳过确认窗，直接导入', '课程可查看时间与地点'], note: '非本科或 noLink 格式直接导入，不展示目录关联确认窗。支持课程明细表与星期网格格式，兼容北京 HTML .xls、珠海二进制 .xls 及 WPS/Excel 另存文件；文件仅在浏览器本地解析，课表数据同步到本人账号云端，默认仅本人可见。' },
-        generic: { steps: ['在我的课程导入课表', '选择教务导出的课表文件', '示例文件在本地解析', '按页面提示完成导入，是否需确认取决于课表能力', '课程可查看时间与地点'], note: '支持课程明细表与星期网格格式，兼容北京 HTML .xls、珠海二进制 .xls 及 WPS/Excel 另存文件；文件仅在浏览器本地解析，课表数据同步到本人账号云端，默认仅本人可见。资料关联与确认流程取决于培养层次、格式和匹配情况。' }
+        link: { note: '仅支持教务系统列表方式导出的课表文件（不支持星期网格格式）；兼容北京 HTML .xls、珠海二进制 .xls 及 WPS/Excel 另存文件。文件仅在浏览器本地解析，课表数据同步到本人账号云端，默认仅本人可见。已开通对应目录的学院支持关联课程资料、补码及新建课程。' },
+        nolink: { steps: ['在我的课程导入课表', '选择教务导出的课表文件', '示例文件在本地解析', '此类课表跳过确认窗，直接导入', '课程可查看时间与地点'], note: '未开通研究生目录的学院或珠海 noLink 等格式不兼容课表直接导入，不展示目录关联确认窗。仅支持教务系统列表方式导出的课表文件（不支持星期网格格式）；兼容北京 HTML .xls、珠海二进制 .xls 及 WPS/Excel 另存文件。文件仅在浏览器本地解析，课表数据同步到本人账号云端，默认仅本人可见。' },
+        generic: { steps: ['在我的课程导入课表', '选择教务导出的课表文件', '示例文件在本地解析', '按页面提示完成导入，是否需确认取决于课表能力', '课程可查看时间与地点'], note: '仅支持教务系统列表方式导出的课表文件（不支持星期网格格式）；兼容北京 HTML .xls、珠海二进制 .xls 及 WPS/Excel 另存文件。文件仅在浏览器本地解析，课表数据同步到本人账号云端，默认仅本人可见。已开通对应目录的学院支持课表关联与补码/新建课程，具体流程取决于培养层次、格式和匹配情况。' }
       },
       durationMs: 11000, coreOrder: 2, scene: 'coursesImport',
       action: 'my-courses',
@@ -248,10 +248,10 @@
       id: 'share-course', groupId: 'share', revision: 2,
       title: '找不到课程，申请补上它',
       caption: '目录里还没有的课程，可以申请补充。',
-      note: '如果课程已存在，会提示进入已有课程，不会重复创建；申请需要管理员审核。随附资料为选填。',
+      note: '通识/公共课选分类，研究生专业课代码未知可留空（站内自动生成占位代码并可在上传时补录）。如果课程已存在，会提示进入已有课程，不会重复创建；申请需要管理员审核。随附资料为选填。',
       durationMs: 8536, scene: 'shareCourse',
       action: 'new-course',
-      steps: ['找不到课程？可以申请补上它', '填写课程名称与课程代码', '通识课选类型；专业课选学院专业', '提交申请，管理员审核后出现在目录']
+      steps: ['找不到课程？可以申请补上它', '填写课程名称与课程代码（研究生专业课代码未知可留空）', '通识/公共课选分类；专业课选学院专业', '提交申请，管理员审核后出现在目录']
     },
     'share-review': {
       id: 'share-review', groupId: 'share', revision: 2,
@@ -413,7 +413,8 @@
     try {
       if (typeof currentUser !== 'undefined' && currentUser) {
         var edu = currentUser.identity_education || '';
-        if (edu !== '本科') return edu ? 'nolink' : 'generic';
+        var canLink = edu === '本科' || currentUser.has_graduate_directory === true;
+        if (!canLink) return edu ? 'nolink' : 'generic';
         if (typeof ttState !== 'undefined' && ttState && ttState.data) {
           return ttState.data.noLink ? 'nolink' : 'link';
         }

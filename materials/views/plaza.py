@@ -225,11 +225,21 @@ def _default_category_id(course_type, user, catalog, education=None, peeking_und
         return direct_majors[0]
     if effective_edu in ("硕士", "博士"):
         levels = [cid for cid in children.get(college_id, [])
-                  if cats[cid]["education_level"] in (effective_edu, "研究生")]
-        if len(levels) == 1 and not cats[levels[0]].get("course_id") and (
-            children.get(levels[0]) or cats[levels[0]]["name"] == effective_edu
-        ):
-            college_id = levels[0]
+                  if cats[cid]["education_level"] in (effective_edu, "研究生")
+                  and not cats[cid].get("course_id")]
+        chosen = None
+        if len(levels) == 1:
+            cand = levels[0]
+            if children.get(cand) or cats[cand]["name"] in (effective_edu, "研究生"):
+                chosen = cand
+        elif len(levels) >= 2:
+            exact = [cid for cid in levels if cats[cid]["education_level"] == effective_edu]
+            if len(exact) == 1:
+                cand = exact[0]
+                if children.get(cand) or cats[cand]["name"] == effective_edu:
+                    chosen = cand
+        if chosen is not None:
+            college_id = chosen
     if not profile.identity_major:
         return college_id
     major_matches = [
@@ -248,8 +258,16 @@ def _practical_course_ids(catalog):
                 continue
             parent = catalog["cats"].get(cat["parent_id"], {})
             grandparent = catalog["cats"].get(parent.get("parent_id"), {})
+            great_grandparent = catalog["cats"].get(grandparent.get("parent_id"), {})
             course = catalog["courses"].get(cat["course_id"], {})
-            custom = grandparent.get("name") == "专业课" and (course.get("code") or "").upper().startswith("UNB")
+            is_under_college = (
+                grandparent.get("name") == "专业课"
+                or (
+                    great_grandparent.get("name") == "专业课"
+                    and parent.get("name") in ("硕士", "博士", "研究生")
+                )
+            )
+            custom = is_under_college and (course.get("code") or "").upper().startswith("UNB")
             if custom or any(marker in (cat["name"] or "") for marker in ("实用", "使用材料")):
                 practical.update(_scoped_course_ids(cid, catalog))
         catalog["practical_courses"] = practical
@@ -361,7 +379,8 @@ def api_plaza_materials(request):
             Q(description__icontains=query) |
             Q(teacher__icontains=query) |
             Q(course__name__icontains=query) |
-            Q(course__code__icontains=query)
+            Q(course__code__icontains=query) |
+            Q(course__merged_courses__code__icontains=query)
         )
         lowered = query.casefold()
         display_matches = [
@@ -370,7 +389,7 @@ def api_plaza_materials(request):
         ]
         if display_matches:
             match |= Q(course_id__in=display_matches)
-        materials = materials.filter(match)
+        materials = materials.filter(match).distinct()
 
     if favorites_only:
         materials = materials.filter(favorited_by__user=user)
@@ -380,10 +399,10 @@ def api_plaza_materials(request):
         materials = materials.annotate(plaza_teacher=Trim("teacher")).filter(plaza_teacher=teacher)
 
     type_counts = dict(
-        materials.values_list("material_type_id").annotate(count=Count("id"))
+        materials.values_list("material_type_id").annotate(count=Count("id", distinct=True))
     )
     format_counts = {}
-    for value, count in materials.exclude(file_type="").values_list("file_type").annotate(count=Count("id")):
+    for value, count in materials.exclude(file_type="").values_list("file_type").annotate(count=Count("id", distinct=True)):
         normalized = value.lower()
         format_counts[normalized] = format_counts.get(normalized, 0) + count
     type_names = {row["id"]: row["name"] for row in MaterialType.objects.values("id", "name")}
@@ -564,11 +583,11 @@ def api_course_navigation(request):
         if category_id is None:
             return _err("课程目录尚未建立", 404)
 
-    # 硕士的学院未匹配时，暂停从专业课根目录自动跳进唯一的其他学院。
+    # 硕博的学院未匹配时，暂停从专业课根目录自动跳进唯一的其他学院。
     cat = catalog["cats"][category_id]
     profile = getattr(user, "profile", None) if user else None
     keep_root = bool(
-        profile and profile.identity_education == "硕士" and cat["parent_id"] is None
+        profile and profile.identity_education in ("硕士", "博士") and cat["parent_id"] is None
         and cat["name"] == "专业课" and not any(
             catalog["cats"][cid]["name"] == profile.identity_college
             for cid in catalog["children"].get(category_id, [])

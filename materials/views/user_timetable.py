@@ -112,8 +112,11 @@ def api_user_timetable(request):
         return _ok({"data": row.data, "updated_at": _updated_at_value(row)})
 
     if request.method in ("PUT", "POST"):
+        raw_body = request.body or b""
+        if len(raw_body) > _MAX_BYTES:
+            return _err("课表数据过大")
         try:
-            body = json.loads(request.body or b"{}")
+            body = json.loads(raw_body or b"{}")
         except Exception:
             return _err("请求格式错误")
         # 旧页面或切换账号时的在途数据不得写到另一个令牌所属的账号。
@@ -127,20 +130,22 @@ def api_user_timetable(request):
         event = body.get("event") if isinstance(body.get("event"), dict) else {}
         event_id = str(event.get("id") or "").strip()
         is_import = event.get("type") == "import" and 0 < len(event_id) <= 64
-        if is_import:
-            # 导入留痕自身幂等（唯一约束 + get_or_create），独立于写入重试：
-            # 即便随后仲裁为 accepted:false，事件也只记一次。
-            TimetableImportRecord.objects.get_or_create(
-                user=request.user,
-                event_id=event_id,
-                defaults={"course_count": len(data["courses"])},
-            )
         # 上传请求可能因网络重试/跨端同时保存而乱序到达；较旧的导入版本
         # 不能覆盖更新的课表。每次尝试都是独立短事务，冲突（条件更新 0 行）
-        # 重读最新数据重新仲裁；SQLite busy 有界退避重试，不外溢为 500。
+        # 重读最新数据重新仲裁；SQLite busy 有界退避重试（含导入留痕），不外溢为 500。
         payload = None
+        import_recorded = not is_import
         for attempt in range(_MAX_WRITE_ATTEMPTS):
             try:
+                if not import_recorded:
+                    # 导入留痕自身幂等（唯一约束 + get_or_create）：
+                    # 即便随后仲裁为 accepted:false，事件也只记一次。
+                    TimetableImportRecord.objects.get_or_create(
+                        user=request.user,
+                        event_id=event_id,
+                        defaults={"course_count": len(data["courses"])},
+                    )
+                    import_recorded = True
                 payload = _timetable_put_once(request.user, data, is_import)
             except OperationalError:
                 payload = None

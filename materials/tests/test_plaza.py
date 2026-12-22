@@ -283,6 +283,39 @@ class PlazaApiTest(BnuTestCase):
         Material.objects.filter(id=self.mat_b.id).update(title="实用资料：只是标题")
         self.assertEqual(self._materials(sort="smart")["items"][0]["id"], practical.id)
 
+    def test_smart_practical_bonus_supports_graduate_level_subdir(self):
+        grad_folder = create_category(name="硕士", parent=self.college_cat)
+        grad_folder.education_level = "硕士"
+        grad_folder.save(update_fields=["education_level"])
+        unb_course = create_course("UNB777", "研究生经验包", college=self.college)
+        create_category(name="研究生经验包", parent=grad_folder, course=unb_course)
+        practical_dir = create_category(name="实用资料", parent=grad_folder)
+        exp_course = create_course("EXP777", "选课指南", college=self.college)
+        create_category(name="选课指南", parent=practical_dir, course=exp_course)
+        from ..views.plaza import _catalog, _practical_course_ids
+        cache.clear()
+        practical_ids = _practical_course_ids(_catalog())
+        self.assertIn(unb_course.id, practical_ids)
+        self.assertIn(exp_course.id, practical_ids)
+
+    def test_search_matches_merged_alias_code_without_duplicates(self):
+        main = create_course("FIN900", "计量金融", college=self.college, course_type="major")
+        alias1 = create_course("BNUX" + "A" * 32, "计量金融旧码1", college=self.college, course_type="major")
+        alias1.merged_into = main
+        alias1.save(update_fields=["merged_into"])
+        alias2 = create_course("BNUX" + "A" * 31 + "B", "计量金融旧码2", college=self.college, course_type="major")
+        alias2.merged_into = main
+        alias2.save(update_fields=["merged_into"])
+        create_category(name="计量金融", parent=self.core_cat, course=main)
+        mat = self._material(main, "计量金融讲义")
+        data = self._materials(q="BNUX" + "A" * 31)
+        self.assertEqual(data["total"], 1)
+        self.assertEqual([item["id"] for item in data["items"]], [mat.id])
+        pdf_facet = next(r for r in data["facets"]["formats"] if r["value"] == "pdf")
+        self.assertEqual(pdf_facet["count"], 1)
+        self.assertEqual(alias1.merged_into_id, main.id)
+        self.assertEqual(alias2.merged_into_id, main.id)
+
     def test_smart_sort_preserves_course_pin_without_global_pin_priority(self):
         pinned = self._material(self.course_a, "置顶资料")
         pinned.is_pinned = True
@@ -388,3 +421,34 @@ class CourseNavigationTest(BnuTestCase):
         self.assertTrue(any(child["name"] == "公司金融" for child in data["children"]))
         data = self._nav(category_id=self.root_major.id, courses="1")
         self.assertEqual(len(data["courses"]), 1)
+
+    def test_doctor_keep_root_and_graduate_level_selection(self):
+        # 博士学院未匹配时不自动跳进唯一其他学院
+        doc = create_user("doc_nav_keep", role="user")
+        doc.profile.identity_education = "博士"
+        doc.profile.identity_college = "尚无目录学院"
+        doc.profile.save()
+        doc_college = create_category(name="经管博士学院", parent=self.root_major)
+        doc_shared = create_category(name="研究生", parent=doc_college)
+        doc_shared.education_level = "研究生"
+        doc_shared.save(update_fields=["education_level"])
+        self.client.set_token(doc)
+        root_nav = self._nav(course_type="major")
+        self.assertEqual([p["name"] for p in root_nav["path"]], ["专业课"])
+
+        # 学院下仅有空“研究生”目录时可进入该目录
+        doc.profile.identity_college = "经管博士学院"
+        doc.profile.save()
+        shared_nav = self._nav(course_type="major")
+        self.assertEqual(shared_nav["category_id"], doc_shared.id)
+
+        # 同时存在精确层次目录“博士”和共用目录“研究生”时优先匹配精确层次目录再找专业
+        doc_exact = create_category(name="博士", parent=doc_college)
+        doc_exact.education_level = "博士"
+        doc_exact.save(update_fields=["education_level"])
+        doc_major = create_category(name="理论经济学", parent=doc_exact)
+        create_category(name="理论经济学", parent=doc_shared)
+        doc.profile.identity_major = "理论经济学"
+        doc.profile.save()
+        exact_nav = self._nav(course_type="major")
+        self.assertEqual(exact_nav["category_id"], doc_major.id)

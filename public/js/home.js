@@ -868,6 +868,7 @@
       _recommendationRefreshIndex += 1;
       requestUrl += '&refresh=' + _recommendationRefreshIndex;
     }
+    if (typeof appendPeekEduParam === 'function') requestUrl = appendPeekEduParam(requestUrl);
     setRecommendationsLoading(true);
     requestPart(requestUrl).then(function (result) {
       if (!isCurrent(context)) return;
@@ -1134,10 +1135,12 @@
     var entry = document.getElementById('compact2026Link');
     if (entry) entry.style.display = 'none';
     if (_compactRequest && _compactRequest.key === key) return _compactRequest.promise;
+    if (typeof syncGeneralRootLabels === 'function') syncGeneralRootLabels();
     // 推荐与首屏刚需数据并行请求：互不阻塞，慢接口只延迟自己那块的渲染。
     // （此前推荐链在刚需数据之后，导致推荐永远最后到达、在整页动效结束后才换内容。）
     if (context.userId) loadHomeCourses(context);
-    var recommendationPromise = (context.userId ? requestPart('/api/recommendations/?limit=4') : Promise.resolve({value: null, error: null})).then(function (recommendations) {
+    var recHomeUrl = typeof appendPeekEduParam === 'function' ? appendPeekEduParam('/api/recommendations/?limit=4') : '/api/recommendations/?limit=4';
+    var recommendationPromise = (context.userId ? requestPart(recHomeUrl) : Promise.resolve({value: null, error: null})).then(function (recommendations) {
       if (!isCurrent(context) || (document.body && document.body.dataset.homeLayout !== 'compact' && context.userId)) return false;
       renderCompactRecommendations(recommendations, { animate: animateResponse });
       return !recommendations.error;
@@ -1502,7 +1505,10 @@
             course._homeType = info.course_type;
             var badge = position === 0 && group.length > 1 ? '<em class="hc-stack-badge">共 ' + group.length + ' 门</em>' : '';
             var fileText = info.exists ? htmlEscape(info.file_count || 0) + ' 份资料' : '平台暂无匹配课程';
-            return '<button type="button" class="home-course bnu-tone-' + colors[index % colors.length] + '" data-home-course="' + index + '" style="--course-idx:' + index + '"><span class="hc-index-head"><code>' + htmlEscape(course.code || '暂无课程代码') + '</code>' + badge + '<small>' + fileText + '</small></span><span class="hc-index-body"><strong>' + htmlEscape(course.name || course.code) + '</strong></span></button>';
+            var displayCode = typeof formatDisplayCourseCode === 'function'
+              ? formatDisplayCourseCode(course.code, '暂无课程代码')
+              : ((course.code && !/^BNUX[0-9A-F]{16,}$/i.test(course.code)) ? course.code : '暂无课程代码');
+            return '<button type="button" class="home-course bnu-tone-' + colors[index % colors.length] + '" data-home-course="' + index + '" style="--course-idx:' + index + '"><span class="hc-index-head"><code>' + htmlEscape(displayCode) + '</code>' + badge + '<small>' + fileText + '</small></span><span class="hc-index-body"><strong>' + htmlEscape(course.name || displayCode) + '</strong></span></button>';
           }).join('');
           for (var i = group.length; i < 3; i++) cards += '<span class="home-course-back" aria-hidden="true"></span>';
           return '<div class="course-stack-group" data-stack-group="' + gIdx + '">' + cards + '</div>';

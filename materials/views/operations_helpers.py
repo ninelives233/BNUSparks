@@ -89,7 +89,7 @@ def _check_category_scope(user, cat):
                     for rc in ccourses
                 ):
                     return True
-            if profile.can_moderate_general:
+            if profile.can_moderate_general and _is_under_general_root(cat):
                 return True
             for section in profile.moderated_sections.all():
                 if cat.pk == section.pk or _is_descendant(cat, section):
@@ -97,6 +97,16 @@ def _check_category_scope(user, cat):
         return False
 
     return False
+
+
+def _is_under_general_root(cat):
+    """检查节点是否位于「通识课」根节点子树下。"""
+    p = cat
+    root = None
+    while p is not None:
+        root = p
+        p = p.parent
+    return bool(root is not None and root.parent_id is None and root.name == "通识课")
 
 
 def _is_descendant(cat, ancestor):

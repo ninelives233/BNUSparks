@@ -284,7 +284,7 @@ class GraduateTimetableLinkageBrowserTest(StaticLiveServerTestCase):
             'name': 'zhuhai.xlsx', 'mimeType': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'buffer': bytes(payload),
         })
-        self.page.get_by_text('珠海校区资料跳转功能暂未上线', exact=False).wait_for()
+        self.page.get_by_text('已以纯课表模式导入', exact=False).wait_for()
         self.page.wait_for_function('ttState.data && ttState.data.noLink && ttState.data.courses.length === 3')
         self.assertEqual(self.page.locator('[aria-label="确认导入课表"]').count(), 0)
         row = self.page.locator('.tt-lrow[data-code="ECON2001"]')

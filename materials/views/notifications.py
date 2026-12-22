@@ -5,7 +5,46 @@ from django.db.models import Q
 
 from django.shortcuts import get_object_or_404
 
-from .utils import _err, _ok, require_login, Notification
+from ..models import Course, CourseCreationRequest
+from .utils import (
+    _err, _ok, _follow_merge, _normalize_course_code,
+    _normalized_course_code_expression, require_login, Notification,
+)
+
+
+def _resolve_notification_course_types(items):
+    """批量解析通知对应课程的 course_type，供前端区分公共课/专业课。"""
+    unresolved_codes = set()
+    for n in items:
+        if n.material_id and n.material.course_id:
+            continue
+        code = _normalize_course_code(n.course_code)
+        if code:
+            unresolved_codes.add(code)
+    code_type_map = {}
+    if unresolved_codes:
+        matched_courses = list(
+            Course.objects.select_related("merged_into").annotate(
+                _norm_code=_normalized_course_code_expression()
+            ).filter(_norm_code__in=unresolved_codes).order_by("id")
+        )
+        for c in matched_courses:
+            primary = _follow_merge(c) or c
+            code_type_map.setdefault(c._norm_code, primary.course_type or "")
+        remaining = unresolved_codes - set(code_type_map)
+        if remaining:
+            for req in CourseCreationRequest.objects.annotate(
+                _norm_code=_normalized_course_code_expression("course_code")
+            ).filter(_norm_code__in=remaining).order_by("-created_at", "-id"):
+                code_type_map.setdefault(req._norm_code, req.course_type or "")
+    result = {}
+    for n in items:
+        if n.material_id and n.material.course_id:
+            result[n.id] = n.material.course.course_type or ""
+        else:
+            norm = _normalize_course_code(n.course_code)
+            result[n.id] = code_type_map.get(norm, "") if norm else ""
+    return result
 
 
 @csrf_exempt
@@ -32,7 +71,7 @@ def api_notifications(request):
         unread = all_notifs.filter(is_read=False).count()
         notifs = all_notifs.order_by("-created_at")
         qa = Q()
-        for word in ("问答", "回答", "提问", "论坛"):
+        for word in ("问答", "回答", "提问", "论坛", "删除的问题", "申请删除的问题", "删除的回答", "申请删除的回答"):
             qa |= Q(title__contains=word) | Q(message__contains=word)
         tab = request.GET.get("tab", "all")
         if tab == "unread":
@@ -57,6 +96,10 @@ def api_notifications(request):
         total_pages = max(1, (total + per_page - 1) // per_page)
         page = max(1, min(page, total_pages))
         start = (page - 1) * per_page
+        page_items = list(
+            notifs[start:start + per_page].select_related("material", "material__course")
+        )
+        course_types = _resolve_notification_course_types(page_items)
         return _ok({
             "unread_count": unread,
             "global_total": global_total,
@@ -72,8 +115,9 @@ def api_notifications(request):
                 "material_id": n.material_id,
                 "course_code": n.course_code,
                 "course_name": n.course_name,
+                "course_type": course_types.get(n.id, ""),
                 "created_at": n.created_at.strftime("%Y-%m-%d %H:%M"),
-            } for n in notifs[start:start + per_page]],
+            } for n in page_items],
         })
 
     elif request.method == "POST":

@@ -10,9 +10,11 @@ from django.db import IntegrityError
 
 from .utils import (
     _err, _ok, _get_or_create_profile, require_login, _safe_int,
+    _check_moderator_access, _follow_merge,
     Favorite, Material, _bump_user_public_gen, course_display_names,
 )
 from ..models import Course, CourseFavorite
+from ..services.course_visibility import education_for_user
 
 
 @csrf_exempt
@@ -22,7 +24,7 @@ def api_favorite_toggle(request, file_id):
     if request.method != "POST":
         return _err("仅支持 POST", 405)
 
-    material = Material.objects.filter(id=file_id).first()
+    material = Material.objects.filter(id=file_id, review_status="approved").first()
     if not material:
         return _err("资料不存在", 404)
 
@@ -50,6 +52,16 @@ def api_favorite_status(request, file_id):
     material = Material.objects.filter(id=file_id).first()
     if not material:
         return _err("资料不存在", 404)
+    if material.review_status != "approved":
+        can_view = material.uploader_id == request.user.id
+        if not can_view:
+            try:
+                _check_moderator_access(request.user, material)
+                can_view = True
+            except Exception:
+                can_view = False
+        if not can_view:
+            return _err("资料不存在", 404)
 
     is_favorited = Favorite.objects.filter(
         user=request.user, material=material
@@ -82,9 +94,10 @@ def api_my_favorites(request):
     total = favorites.count()
     item_list = list(favorites[offset:offset + page_size])
     # 课程名与导航树一致（重命名目录只改 CourseCategory.name，不同步 Course.name）
-    tree_names = course_display_names({
-        fav.material.course_id for fav in item_list if fav.material.course_id
-    })
+    tree_names = course_display_names(
+        {fav.material.course_id for fav in item_list if fav.material.course_id},
+        education=education_for_user(request.user, request),
+    )
 
     total_pages = max(1, (total + page_size - 1) // page_size)
 
@@ -111,21 +124,21 @@ def api_my_favorites(request):
 # ═══════════════════════════════════════════════════════════════
 
 def _resolve_course_by_code(code):
-    """课程代码解析：精确唯一→通配前缀唯一→歧义/无 → None"""
+    """课程代码解析：精确唯一→通配前缀唯一→歧义/无 → None（合并链归并到主课程）"""
+    course = None
     try:
-        return Course.objects.get(code=code)
+        course = Course.objects.get(code=code)
     except Course.DoesNotExist:
         cleaned = code.replace("*", "").replace("-", "")
         matched = Course.objects.filter(code__startswith=cleaned)
         if matched.count() == 1:
-            return matched.first()
-        return None
+            course = matched.first()
     except Course.MultipleObjectsReturned:
         courses = list(Course.objects.filter(code=code).order_by("id"))
-        if not courses:
-            return None
-        with_files = [c for c in courses if c.materials.filter(is_approved=True).exists()]
-        return (with_files or courses)[0]
+        if courses:
+            with_files = [c for c in courses if c.materials.filter(is_approved=True).exists()]
+            course = (with_files or courses)[0]
+    return _follow_merge(course) if course is not None else None
 
 
 @csrf_exempt
@@ -139,6 +152,7 @@ def api_course_favorite_toggle(request, course_code):
     course = _resolve_course_by_code(course_code)
     if course is None:
         return _err("课程不存在", 404)
+    course = _follow_merge(course)
 
     fav = CourseFavorite.objects.filter(user=request.user, course=course)
     deleted, _ = fav.delete()
@@ -154,29 +168,32 @@ def api_course_favorite_toggle(request, course_code):
 
 @require_login
 def api_my_course_favorites(request):
-    """GET /api/user/course-favorites/ — 我收藏的课程（按 code 去重，同名分拆课程合并）"""
+    """GET /api/user/course-favorites/ — 我收藏的课程（按主课程 code 去重，合并链归并）"""
     if request.method != "GET":
         return _err("仅支持 GET", 405)
     favs = CourseFavorite.objects.filter(
         user=request.user
-    ).select_related("course", "course__college").order_by("-created_at")
+    ).select_related("course", "course__college", "course__merged_into").order_by("-created_at")
 
     seen = {}
     kept = {}
     for fav in favs:
-        code = fav.course.code
-        if not code or code in seen:
+        primary = _follow_merge(fav.course)
+        if primary is None or not primary.code or primary.code in seen:
             continue
-        seen[code] = {
-            "course_code": code,
-            "course_name": fav.course.name,
-            "course_type": fav.course.course_type,
-            "college_name": fav.course.college.name if fav.course.college_id else "",
+        seen[primary.code] = {
+            "course_code": primary.code,
+            "course_name": primary.name,
+            "course_type": primary.course_type,
+            "college_name": primary.college.name if primary.college_id else "",
             "favorited_at": fav.created_at.strftime("%Y-%m-%d"),
         }
-        kept[code] = fav
+        kept[primary.code] = primary
     # 课程名与导航树一致（重命名目录只改 CourseCategory.name，不同步 Course.name）
-    tree_names = course_display_names({fav.course_id for fav in kept.values()})
+    tree_names = course_display_names(
+        {c.id for c in kept.values()},
+        education=education_for_user(request.user, request),
+    )
     for code, row in seen.items():
-        row["course_name"] = tree_names.get(kept[code].course_id) or row["course_name"]
+        row["course_name"] = tree_names.get(kept[code].id) or row["course_name"]
     return _ok({"items": list(seen.values())})

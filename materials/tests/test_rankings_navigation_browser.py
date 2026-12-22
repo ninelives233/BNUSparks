@@ -301,10 +301,10 @@ class RankingsNavigationBrowserTest(StaticLiveServerTestCase):
         self.page.wait_for_selector('#explorerView.active #explorerEduPeekBottom .edu-peek-btn')
         self.assertIn('去看看本科板块', self.page.locator('#explorerEduPeekBottom').inner_text())
 
-        # 进入学院子目录与广场子目录后不再展示底部跨层次提示条（仅最高级目录保留）
+        # 进入学院子目录与广场子目录（非具体课程页）仍展示底部跨层次提示条，方便硕博用户切换本科视角
         self.page.evaluate("showExplorerPath(['专业课', '测试学院'])")
         self.page.wait_for_function("Array.isArray(expPath) && expPath.length > 1 && expPath[1] === '测试学院'")
-        self.assertEqual(self.page.locator('#explorerEduPeekBottom').inner_text().strip(), '')
+        self.assertIn('去看看本科板块', self.page.locator('#explorerEduPeekBottom').inner_text())
         self.page.goto(f'{self.live_server_url}/plaza?category_id={self.grad_major.id}')
         self.page.wait_for_selector('#plazaView.active #plazaBreadcrumb .bc-current')
-        self.assertEqual(self.page.locator('#plazaEduPeekBottom').inner_text().strip(), '')
+        self.assertIn('去看看本科板块', self.page.locator('#plazaEduPeekBottom').inner_text())

@@ -51,6 +51,12 @@ def api_admin_users(request):
         ])
     elif role_filter == "user":
         qs = qs.filter(profile__role=UserProfile.Role.USER)
+    education_filter = request.GET.get("education", "").strip()
+    if education_filter:
+        qs = qs.filter(profile__identity_education=education_filter)
+    college_filter = request.GET.get("college", "").strip()
+    if college_filter:
+        qs = qs.filter(profile__identity_college=college_filter)
     page = _safe_int(request.GET.get("page"), 1, lo=1)
     per_page = 20
     total = qs.count()
@@ -213,6 +219,7 @@ def api_admin_sections(request):
                 "name": cat.name or "(未命名)",
                 "icon": cat.icon_class or "",
                 "is_divider": cat.is_divider,
+                "education_level": cat.education_level or "",
                 "order": cat.order,
                 "depth": depth,
             }

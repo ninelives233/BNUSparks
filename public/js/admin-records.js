@@ -160,9 +160,11 @@
   }
 
   // v173：材料举报详情 → 跳转到文件在探索器列表中的位置（滚动高亮，不弹窗）
-  function jumpToFileLocation(courseCode, fileId) {
+  function jumpToFileLocation(courseCode, fileId, courseType) {
     highlightFileId = fileId;                  // explorer.js:397，渲染时自动翻页 + scrollIntoView + 高亮
-    var type = (courseCode || '').indexOf('GEN') === 0 ? '通识课' : '专业课';
+    var type = courseType === 'general' ? '通识课'
+      : courseType === 'major' ? '专业课'
+      : ((courseCode || '').indexOf('GEN') === 0 ? '通识课' : '专业课');
     showExplorer(type);                        // views.js:731，切到探索器
     if (courseCode) navToLast(courseCode);     // explorer.js:21，定位课程目录
   }
@@ -192,7 +194,7 @@
     if (g.kind === 'material') {
       var directTag = g.is_direct_super ? '<span class="report-status-tag report-status-direct">已直送总管理</span>' : '';
       var detailBtn = g.material_exists
-        ? '<button class="admin-btn admin-btn-secondary pc-btn-detail" onclick="jumpToFileLocation(\'' + escJs(g.course_code || '') + '\',' + g.material_id + ')" title="跳转到该文件所在位置核实"><span>详情</span></button>'
+        ? '<button class="admin-btn admin-btn-secondary pc-btn-detail" onclick="jumpToFileLocation(\'' + escJs(g.course_code || '') + '\',' + g.material_id + ',\'' + escJs(g.course_type || '') + '\')" title="跳转到该文件所在位置核实"><span>详情</span></button>'
         : '<button class="admin-btn admin-btn-secondary pc-btn-detail" onclick="alert(\'该资料已被删除\')" title="该资料已被删除"><span>详情</span></button>';
       return '<div class="admin-pending-card report-card">' +
         '<div class="pc-title">' + esc(g.material_title) + ' ' + directTag + ' <span class="report-count-pill">' + g.reporter_count + ' 人举报</span></div>' +

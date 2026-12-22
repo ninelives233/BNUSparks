@@ -462,8 +462,8 @@
     var peekTop = document.getElementById('plazaEduPeekTop');
     if (peekTop) peekTop.innerHTML = typeof eduPeekTopBarHtml === 'function' ? eduPeekTopBarHtml('plaza') : '';
     var peekBottom = document.getElementById('plazaEduPeekBottom');
-    var isRootLevel = !!(_nav && Array.isArray(_nav.path) && _nav.path.length <= 1);
-    if (peekBottom) peekBottom.innerHTML = (isRootLevel && typeof eduPeekBarHtml === 'function') ? eduPeekBarHtml('plaza') : '';
+    var showPeekBottom = !!(_nav && !_nav.is_course_leaf);
+    if (peekBottom) peekBottom.innerHTML = (showPeekBottom && typeof eduPeekBarHtml === 'function') ? eduPeekBarHtml('plaza') : '';
     var typeSelect = document.getElementById('plazaTypeSelect');
     var formatSelect = document.getElementById('plazaFormatSelect');
     var sortSelect = document.getElementById('plazaSortSelect');
@@ -759,9 +759,12 @@
     var course = item.course_category_id
       ? '<button type="button" class="pc-course-btn" data-plaza-course="' + item.course_category_id + '">' + esc(courseName) + '</button>'
       : '<span class="pc-course-name">' + esc(courseName) + '</span>';
+    var displayCourseCode = typeof formatDisplayCourseCode === 'function'
+      ? formatDisplayCourseCode(item.course_code)
+      : (/^BNUX[0-9A-F]{16,}$/i.test(item.course_code || '') ? '' : (item.course_code || ''));
     return '<article class="plaza-card" data-id="' + item.id + '" tabindex="0" role="link" aria-label="查看资料：' + esc(item.title) + '">' +
       '<div class="pc-head">' +
-        '<div class="pc-course">' + course + (item.course_code ? '<code>' + esc(item.course_code) + '</code>' : '') + (item.teacher ? '<span class="pc-teacher">' + teacher + '</span>' : '') + '</div>' +
+        '<div class="pc-course">' + course + (displayCourseCode ? '<code>' + esc(displayCourseCode) + '</code>' : '') + (item.teacher ? '<span class="pc-teacher">' + teacher + '</span>' : '') + '</div>' +
         '<div class="pc-tags"><span class="pc-type kind-label" data-kind="' + esc(item.material_type || '其他') + '">' + esc(item.material_type || '其他') + '</span>' +
           (item.is_pinned ? '<span class="pc-pin">' + iconSvg('pin') + '置顶</span>' : '') +
         '</div>' +
@@ -921,7 +924,8 @@
     var range = rangeOfNav();
     host.innerHTML = '<div class="plaza-side-head"><strong>课程范围</strong><button type="button" data-side-close aria-label="收起课程范围">⌜</button></div>' +
       '<div class="plaza-side-ranges" role="group" aria-label="课程范围">' + ['通识课', '专业课'].map(function (name) {
-        return '<button type="button" data-browse-range="' + name + '" aria-pressed="' + (range === name) + '">' + name + '</button>';
+        var label = typeof displayCategoryLabel === 'function' ? displayCategoryLabel(name) : name;
+        return '<button type="button" data-browse-range="' + name + '" aria-pressed="' + (range === name) + '">' + esc(label) + '</button>';
       }).join('') + '</div><label class="plaza-side-search"><input type="search" aria-label="查找学院、专业或课程" placeholder="查找学院、专业或课程" value="' + esc(_treeQuery) + '"></label><div class="plaza-side-list"></div>';
     host.querySelector('[data-side-close]').addEventListener('click', function () {
       if (window.innerWidth < 1100) closeSidebarDrawer(true);
@@ -1101,15 +1105,20 @@
     var body = document.getElementById('plazaTreeBody');
     if (!body || !_tree) return;
     var nav = _tree.nav;
+    var fmtLabel = function (level) {
+      if (!level) return '';
+      return level.display_name || (typeof displayCategoryLabel === 'function' ? displayCategoryLabel(level.name) : level.name) || '';
+    };
     var pathButtons = nav.path.map(function (level, index) {
-      var label = index === nav.path.length - 1 ? '<strong>' + esc(level.name) + '</strong>' : esc(level.name);
+      var text = fmtLabel(level);
+      var label = index === nav.path.length - 1 ? '<strong>' + esc(text) + '</strong>' : esc(text);
       return '<button type="button" class="plaza-tree-crumb" data-tree-jump="' + level.id + '">' + label + '</button>';
     }).join('<span class="plaza-tree-sep">/</span>');
     var parent = nav.path.length > 1 ? nav.path[nav.path.length - 2] : null;
     body.innerHTML =
       '<div class="plaza-tree-path">' + pathButtons + '</div>' +
       '<div class="plaza-tree-parent">' +
-        (parent ? '<button type="button" class="plaza-tree-up" data-tree-jump="' + parent.id + '">← 返回' + esc(parent.name) + '</button>' : '') +
+        (parent ? '<button type="button" class="plaza-tree-up" data-tree-jump="' + parent.id + '">← 返回' + esc(fmtLabel(parent)) + '</button>' : '') +
       '</div>' +
       (nav.children && nav.children.length
         ? '<div class="plaza-tree-list">' + nav.children.map(function (child) {
@@ -1142,7 +1151,8 @@
       });
     });
     var apply = document.querySelector('[data-tree-apply]');
-    if (apply) apply.textContent = nav.name ? '查看「' + nav.name + '」的资料' : '查看此目录资料';
+    var applyName = fmtLabel(nav);
+    if (apply) apply.textContent = applyName ? '查看「' + applyName + '」的资料' : '查看此目录资料';
     if (focusFirst) {
       var focusTarget = body.querySelector('.plaza-tree-row') || body.querySelector('.plaza-tree-up');
       if (focusTarget) focusTarget.focus();
@@ -1280,7 +1290,11 @@
   });
 
   window.addEventListener('bnucoursetreechange', function () {
-    if (_active && _nav) renderSidebar();
+    var view = document.getElementById('plazaView');
+    if (_active && _nav) {
+      renderSidebar();
+      if (view && view.classList.contains('active')) loadMaterials();
+    }
   });
 
   window.BnuPlaza = {

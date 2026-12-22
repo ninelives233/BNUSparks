@@ -152,6 +152,7 @@
         if (typeof applyAppearanceForUser === 'function') applyAppearanceForUser(currentUser);
         if (typeof syncGeneralRootLabels === 'function') syncGeneralRootLabels();
       }
+      try { sessionStorage.removeItem('bnusparks_course_positions'); } catch (e) {}
       if (typeof refreshCourseTree === 'function') await refreshCourseTree();
       closeIdentityEditor();
       loadProfile();
@@ -403,15 +404,17 @@
     api('/api/user/downloads/').then(function(data) {
       if (!data || !data.length) {
         list.innerHTML = _pcEmpty('还没有下载记录', '去课程目录找到需要的资料，下载过的文件会记录在这里。',
-          '<button class="pc-empty-cta" onclick="showExplorer(\'通识课\')">去课程目录</button>');
+          '<button class="pc-empty-cta" onclick="showAllCourses()">去浏览课程</button>');
         return;
       }
       list.innerHTML = data.map(function(r) {
         var deleted = !r.can_open;
+        var displayCode = typeof formatDisplayCourseCode === 'function' ? formatDisplayCourseCode(r.course_code) : (r.course_code || '');
+        var meta = [r.course_name, displayCode, r.created_at].filter(Boolean).map(esc).join(' · ');
         return _pcItem(
           _fileGlyph(r.file_name),
           esc(r.material_title) + (deleted ? '<span class="trace-deleted-badge">资料已删除</span>' : ''),
-          esc(r.course_name) + ' · ' + esc(r.course_code) + ' · ' + esc(r.created_at),
+          meta,
           '',
           deleted ? '留痕' : '<span class="pc-side-icon">' + _IC_DOWN + '</span>',
           deleted ? '' : 'navToMaterial(' + r.material_id + ',\'' + escJs(r.course_code) + '\',\'' + escJs(r.course_name) + '\')'
@@ -508,11 +511,12 @@
       var items = data.items || [];
       if (!items.length) {
         list.innerHTML = _pcEmpty('还没有收藏课程', '在课程目录里点击课程行上的星星，就能收藏到这里。',
-          '<button class="pc-empty-cta" onclick="showExplorer(\'通识课\')">去收藏课程</button>');
+          '<button class="pc-empty-cta" onclick="showAllCourses()">去收藏课程</button>');
         return;
       }
       list.innerHTML = items.map(function(r) {
-        var meta = esc(r.course_code) + (r.college_name ? ' · ' + esc(r.college_name) : '') + ' · ' + esc(r.favorited_at);
+        var displayCode = typeof formatDisplayCourseCode === 'function' ? formatDisplayCourseCode(r.course_code) : (r.course_code || '');
+        var meta = [displayCode, r.college_name, r.favorited_at].filter(Boolean).map(esc).join(' · ');
         return _pcItem(
           '<span class="pc-glyph pc-glyph-star">' + iconSvg('star') + '</span>',
           esc(r.course_name),
@@ -533,7 +537,7 @@
       var items = data.items || [];
       if (!items.length) {
         list.innerHTML = _pcEmpty('还没有收藏的文件', '打开文件详情页，点击「收藏」就能收藏这份资料。',
-          '<button class="pc-empty-cta" onclick="showExplorer(\'通识课\')">去课程目录</button>');
+          '<button class="pc-empty-cta" onclick="showAllCourses()">去浏览课程</button>');
         return;
       }
       list.innerHTML = items.map(function(r) {

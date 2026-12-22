@@ -21,6 +21,7 @@ from ..models import (
 from .utils import (
     _err, _ok, _get_or_create_profile, _create_notification,
     _safe_int, _safe_dir_name, _get_visible_deletion_records,
+    _get_category_preload,
     _purge_expired_trash, TRASH_RETENTION, require_role, require_login,
 )
 from .operations_helpers import _managed_college_subtree_ids
@@ -34,10 +35,34 @@ def api_operations(request):
     if profile.role == UserProfile.Role.SUPER_ADMIN:
         pass
     else:
-        visible_cat_ids = set(profile.moderated_sections.values_list("id", flat=True))
+        preload = _get_category_preload()
+        child_map = preload['child_map']
+
+        def _expand_subtree(root_ids):
+            visited = set()
+            stack = list(root_ids)
+            while stack:
+                cid = stack.pop()
+                if cid in visited:
+                    continue
+                visited.add(cid)
+                for child in child_map.get(cid, []):
+                    if child.id not in visited:
+                        stack.append(child.id)
+            return visited
+
+        visible_cat_ids = _expand_subtree(
+            profile.moderated_sections.values_list("id", flat=True)
+        )
         if profile.role == UserProfile.Role.MODERATOR:
             college_ids = list(profile.managed_majors.values_list("id", flat=True))
             visible_cat_ids |= _managed_college_subtree_ids(college_ids)
+            if profile.can_moderate_general:
+                general_roots = [
+                    c.id for c in child_map.get(None, [])
+                    if c.name == "通识课"
+                ]
+                visible_cat_ids |= _expand_subtree(general_roots)
         if visible_cat_ids:
             qs = qs.filter(category_id__in=visible_cat_ids)
         else:
