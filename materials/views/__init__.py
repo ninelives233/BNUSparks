@@ -23,7 +23,7 @@ from .feedback import api_feedback
 # 个人资料 / 用户
 from .profile import (
     api_profile, api_avatar_upload,
-    api_my_uploads, api_my_downloads,
+    api_my_uploads, api_my_deletions, api_my_downloads,
     api_user_rankings, api_user_public,
 )
 
@@ -39,7 +39,7 @@ from .plaza import api_plaza_materials, api_course_navigation
 # 文件操作
 from .files import (
     api_file_upload, api_file_upload_text,
-    api_download_token, api_file_download, api_file_delete,
+    api_download_token, api_file_download, api_file_delete, api_file_withdraw,
     api_file_detail, api_file_view, api_zip_structure,
 )
 
@@ -84,7 +84,7 @@ from .operations import (
     api_file_update, api_file_pin, api_folder_create, api_folder_delete,
     api_folder_rename, api_folder_set_course,
     api_operations, api_folder_restore,
-    api_restore_deletion,
+    api_restore_deletion, api_my_deletion_restore,
     api_file_batch_delete, api_file_batch_edit,
 )
 

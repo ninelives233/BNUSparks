@@ -26,7 +26,7 @@ from .utils import (
     require_login, Notification,
     UserProfile, Material, DownloadRecord, DeletionRecord, ReviewComment,
     Course, CourseCategory, F, Favorite, _bump_user_public_gen,
-    DAILY_DOWNLOAD_LIMIT, course_display_names,
+    DAILY_DOWNLOAD_LIMIT, course_display_names, TRASH_RETENTION, _purge_expired_trash,
 )
 
 
@@ -315,6 +315,9 @@ def api_my_uploads(request):
     return _ok([{
         "id": m.id,
         "title": m.title,
+        "course_id": m.course_id,
+        "creation_request_id": m.creation_request_id,
+        "creation_request_status": m.creation_request.status if m.creation_request_id else "",
         "course_code": m.course.code if m.course_id else (
             m.creation_request.course_code if m.creation_request_id else ""
         ),
@@ -338,6 +341,45 @@ def api_my_uploads(request):
 # ═══════════════════════════════════════════════════════════════
 # 我的下载
 # ═══════════════════════════════════════════════════════════════
+
+@require_login
+def api_my_deletions(request):
+    if request.method != "GET":
+        return _err("仅支持 GET", 405)
+    _purge_expired_trash()
+    user = request.user
+    profile = _get_or_create_profile(user)
+    q = Q(uploader=user)
+    names = {n for n in (user.username, user.first_name) if n}
+    if profile.role == UserProfile.Role.USER:
+        q |= Q(uploader__isnull=True, deleted_by=user)
+    elif names:
+        q |= Q(uploader__isnull=True, deleted_by=user, uploader_name__in=names)
+    qs = DeletionRecord.objects.filter(q).select_related("deleted_by").order_by("-deleted_at")
+    page = _safe_int(request.GET.get("page"), 1, lo=1)
+    per_page = min(_safe_int(request.GET.get("per_page"), 50, lo=1), 100)
+    total = qs.count()
+    now = timezone.now()
+    items = []
+    for r in qs[(page - 1) * per_page:page * per_page]:
+        root = Path(settings.MEDIA_ROOT).resolve()
+        path = (root / r.trash_path).resolve() if r.trash_path else root
+        available = path != root and path.is_relative_to(root) and path.is_file()
+        items.append({
+            "id": r.id, "material_id": r.material_id, "title": r.title,
+            "file_name": r.file_name, "file_size": r.file_size,
+            "course_code": r.course_code, "course_name": r.course_name,
+            "delete_reason": r.delete_reason,
+            "deleted_by_name": (r.deleted_by.first_name or r.deleted_by.username) if r.deleted_by else "未知",
+            "deleted_by_admin": r.deleted_by_id != user.id,
+            "deleted_at": r.deleted_at.strftime("%Y-%m-%d %H:%M"),
+            "expires_at": (r.deleted_at + TRASH_RETENTION).strftime("%Y-%m-%d %H:%M"),
+            "is_restored": r.is_restored,
+            "can_restore": not r.is_restored and r.deleted_by_id == user.id and r.original_review_status == "approved" and now - r.deleted_at <= TRASH_RETENTION and available,
+        })
+    return _ok({"items": items, "total": total, "page": page, "per_page": per_page,
+                "total_pages": max(1, (total + per_page - 1) // per_page)})
+
 
 @require_login
 def api_my_downloads(request):

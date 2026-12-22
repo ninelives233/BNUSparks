@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_exempt
 from django.contrib.auth.models import User
 from django.db.models import Count, F
+from django.db import transaction
 
 from ..models import Course, CourseCategory
 from ..services.course_visibility import education_for_user, visible_category_ids
@@ -18,7 +19,7 @@ from .utils_course_tree import _follow_merge
 from .utils import (
     _err, _ok, _get_or_create_profile,
     _check_moderator_access, _user_can_edit_material,
-    _perform_soft_delete, _purge_expired_trash, TrashStageError,
+    _perform_soft_delete, _perform_hard_cleanup, _safe_delete_media_file, _purge_expired_trash, TrashStageError,
     _create_notification,
     require_login,
     UserProfile, Material, Notification, course_display_names,
@@ -135,6 +136,13 @@ def api_file_delete(request, file_id):
         body = {}
     delete_reason = body.get("reason", "")
 
+    if material.review_status != "approved":
+        try:
+            _perform_hard_cleanup(material)
+        except Exception:
+            return _err("删除失败，资料与文件均已保留", 500)
+        return _ok({"message": "文件已删除"})
+
     # 删除前保存通知所需对象和文本；Material.delete() 后不能再依赖 ORM 关系查询。
     course = material.course
     uploader = material.uploader
@@ -212,13 +220,37 @@ def api_file_delete(request, file_id):
     return _ok({"message": "文件已删除"})
 
 
+@csrf_exempt
+@require_login
+def api_file_withdraw(request, file_id):
+    if request.method != "POST":
+        return _err("仅支持 POST", 405)
+    material = get_object_or_404(Material, id=file_id)
+    if material.uploader_id != request.user.id:
+        return _err("无权撤回该资料", 403)
+    with transaction.atomic():
+        file_path = material.file_path
+        deleted_count, _ = Material.objects.filter(
+            id=material.id, uploader_id=request.user.id, review_status="pending"
+        ).delete()
+        if not deleted_count:
+            current = Material.objects.filter(id=file_id).first()
+            if current and current.review_status == "approved":
+                return _err("该资料已通过审核，刷新后可在「已发布」中删除", 409)
+            if current and current.review_status == "rejected":
+                return _err("该资料已被驳回，请在「已驳回」中处理", 409)
+            return _err("文件不存在", 404)
+        transaction.on_commit(lambda: _safe_delete_media_file(file_path))
+    return _ok({"message": "已撤回上传"})
+
+
 @require_login
 def api_file_detail(request, file_id):
     """GET /api/files/<id>/ — 返回单个文件的完整信息"""
     if request.method != "GET":
         return _err("仅支持 GET", 405)
     material = get_object_or_404(
-        Material.objects.select_related("material_type", "course", "uploader").annotate(
+        Material.objects.select_related("material_type", "course", "uploader", "creation_request").annotate(
             favorite_count=Count("favorited_by")
         ),
         id=file_id,
@@ -268,6 +300,8 @@ def api_file_detail(request, file_id):
         "is_favorited": is_favorited,
         "created_at": material.created_at.strftime("%Y-%m-%d") if material.created_at else "",
         "review_status": rs,
+        "creation_request_id": material.creation_request_id,
+        "creation_request_status": material.creation_request.status if material.creation_request_id else "",
         "is_uploader": user.is_authenticated and material.uploader_id == user.id,
         "can_download": material.is_approved or (user.is_authenticated and material.uploader_id == user.id),
         "can_delete": user.is_authenticated and _user_can_edit_material(user, material),

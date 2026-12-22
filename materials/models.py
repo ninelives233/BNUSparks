@@ -598,6 +598,12 @@ class DeletionRecord(models.Model):
     course_code = models.CharField("课程代码", max_length=50)
     course_name = models.CharField("课程名称", max_length=200)
     uploader_name = models.CharField("上传者", max_length=150)
+    uploader = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="原上传者", related_name="uploaded_deletions")
+    original_review_status = models.CharField("原审核状态", max_length=20, default="approved")
+    teacher = models.CharField("任课教师", max_length=100, blank=True, default="")
+    description = models.TextField("简介", blank=True, default="")
+    material_type = models.ForeignKey(MaterialType, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="原资料类型")
+    file_type = models.CharField("文件类型", max_length=20, blank=True, default="")
     college_id = models.IntegerField("所属学院ID", null=True, blank=True, default=None,
                                       help_text="冗余字段，用于管理员按管辖范围过滤删除记录")
     deleted_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, verbose_name="删除人")

@@ -128,6 +128,8 @@ explorer-upload.js → files_upload.py → 校验 → 临时/正式文件 → Ma
 explorer-file.js   → files_download.py → 身份/令牌/配额 → Django 或 Nginx
 ```
 
+用户通过「我的上传」或资料详情撤回自己的待审核资料（`POST /api/files/<id>/withdraw/`）；未发布资料删除后在事务提交时清理文件，不生成删除记录。已发布资料进入 48 小时暂存，`GET /api/user/deletions/` 只列本人上传的删除记录，`POST /api/user/deletions/<id>/restore/` 只允许上传者恢复本人删除的资料。管理员恢复继续使用审核作用域；两者共用条件更新抢占和文件移动补偿。历史记录缺少上传者外键时，自助入口按删除人及角色限制兼容。
+
 数据库事务不会撤销文件移动；所有异常路径都要检查磁盘补偿和幽灵记录。
 
 ### 审核与举报

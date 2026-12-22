@@ -1541,7 +1541,7 @@
         }
         fill.style.width = '100%';
         pText.textContent = '文字资料录入成功！';
-        _onUploadSuccess(courseCode, _state.selectedPlacement);
+        _onUploadSuccess(courseCode, _state.selectedPlacement, '', data.data ? (data.data.review_status === 'pending' || data.data.is_approved === false) : (data.review_status === 'pending' || data.is_approved === false));
       } catch (err) {
         progress.style.display = 'none';
         _showError(err.message || '上传失败');
@@ -1570,6 +1570,7 @@
     var okCount = 0;
     var failCount = 0;
     var lastErr = '';
+    var hasPending = false;
     var authToken = typeof getAuthToken === 'function' ? getAuthToken() : '';
 
     for (var i = 0; i < _state.files.length; i++) {
@@ -1600,6 +1601,8 @@
         if (!fileResp.ok || !fileData || !fileData.ok) {
           throw new Error((fileData && fileData.error) || SIZE_ERR_MSG);
         }
+        var result = fileData.data || fileData;
+        if (result.review_status === 'pending' || result.is_approved === false) hasPending = true;
         okCount++;
       } catch (err) {
         failCount++;
@@ -1614,13 +1617,13 @@
     submitBtn.textContent = '确认上传';
 
     if (okCount > 0) {
-      _onUploadSuccess(courseCode, _state.selectedPlacement, failCount > 0 ? lastErr : '');
+      _onUploadSuccess(courseCode, _state.selectedPlacement, failCount > 0 ? lastErr : '', hasPending);
     } else if (lastErr) {
       _showError(lastErr);
     }
   }
 
-  function _onUploadSuccess(courseCode, placement, warnErr) {
+  function _onUploadSuccess(courseCode, placement, warnErr, hasPending) {
     if (warnErr) _showError('部分文件上传失败：' + warnErr);
     _state.files = [];
     _renderFileList();
@@ -1636,8 +1639,11 @@
         '<span>上传已提交！感谢你的分享，刷新课程目录即可查看。</span>' +
         '<span style="display:flex;gap:8px;flex-wrap:wrap">' +
           (targetPath ? '<button type="button" class="up-link-btn" id="upGoCourseBtn">前往该课程资料页 →</button>' : '') +
+          '<button type="button" class="up-link-btn" id="upGoUploadsBtn">' + (hasPending ? '查看我的上传（可撤回）' : '查看我的上传') + '</button>' +
         '</span>';
       box.style.display = 'flex';
+      var uploadsBtn = box.querySelector('#upGoUploadsBtn');
+      if (uploadsBtn) uploadsBtn.addEventListener('click', function() { showMyUploadsPage(hasPending ? 'pending' : 'approved'); });
       var goBtn = box.querySelector('#upGoCourseBtn');
       if (goBtn && targetPath) {
         goBtn.addEventListener('click', function () {

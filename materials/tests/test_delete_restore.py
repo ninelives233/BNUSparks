@@ -204,3 +204,176 @@ class DeleteRestoreTest(BnuTestCase):
         # 这里实际是否允许要按当前逻辑——按 views.py 普通用户也可删自己的通过资料
         # 但至少不是 403
         self.assertNotEqual(resp.status_code, 403)
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+class UserDeleteRestoreTest(BnuTestCase):
+    def setUp(self):
+        super().setUp()
+        self.course = create_course("TEST-WITHDRAW", "测试课程")
+        self.client.set_token(self.user)
+
+    def make_file(self, status="approved", owner=None):
+        mat = create_material(self.course, owner or self.user, review_status=status)
+        mat.file_path = f"{self.course.code}/{mat.id}.pdf"
+        mat.teacher = "测试教师"
+        mat.description = "资料简介"
+        mat.material_type = self.type_pdf
+        mat.file_type = "pdf"
+        mat.save()
+        path = Path(settings.MEDIA_ROOT) / mat.file_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"test file")
+        return mat, path
+
+    def delete_file(self, mat, user=None):
+        self.client.set_token(user or self.user)
+        response = self.client.delete_json(f"/api/files/{mat.id}/delete/")
+        self.assertEqual(response.status_code, 200)
+        return DeletionRecord.objects.get(material_id=mat.id)
+
+    def test_withdraw_pending_and_guards(self):
+        from ..models import Notification
+        mat, path = self.make_file("pending")
+        before = Notification.objects.count()
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post_json(f"/api/files/{mat.id}/withdraw/")
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(path.exists())
+        self.assertFalse(Material.objects.filter(id=mat.id).exists())
+        self.assertFalse(DeletionRecord.objects.filter(material_id=mat.id).exists())
+        self.assertEqual(Notification.objects.count(), before)
+        for status in ("approved", "rejected"):
+            mat, _ = self.make_file(status)
+            response = self.client.post_json(f"/api/files/{mat.id}/withdraw/")
+            self.assertEqual(response.status_code, 409)
+        other, _ = self.make_file("pending", self.mod)
+        self.assertEqual(self.client.post_json(f"/api/files/{other.id}/withdraw/").status_code, 403)
+
+    def test_unpublished_delete_and_batch_cleanup(self):
+        for status in ("pending", "rejected"):
+            mat, path = self.make_file(status)
+            with self.captureOnCommitCallbacks(execute=True):
+                self.assertEqual(self.client.delete_json(f"/api/files/{mat.id}/delete/").status_code, 200)
+            self.assertFalse(path.exists())
+            self.assertFalse(DeletionRecord.objects.filter(material_id=mat.id).exists())
+        mat, path = self.make_file("pending")
+        self.client.set_token(self.admin)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.client.post_json('/api/files/batch-delete/', {'file_ids': [mat.id]}).status_code, 200)
+        self.assertFalse(path.exists())
+        self.assertFalse(DeletionRecord.objects.filter(material_id=mat.id).exists())
+
+    def test_snapshot_and_self_restore(self):
+        mat, path = self.make_file()
+        dr = self.delete_file(mat)
+        self.assertEqual((dr.uploader, dr.original_review_status, dr.teacher, dr.description, dr.material_type, dr.file_type),
+                         (self.user, 'approved', '测试教师', '资料简介', self.type_pdf, 'pdf'))
+        listing = self.client.get_json('/api/user/deletions/').json()['data']['items']
+        self.assertTrue(listing[0]['can_restore'])
+        response = self.client.post_json(f'/api/user/deletions/{dr.id}/restore/')
+        self.assertEqual(response.status_code, 200)
+        restored = Material.objects.get(id=response.json()['data']['material_id'])
+        self.assertEqual((restored.uploader, restored.teacher, restored.description, restored.material_type, restored.file_type),
+                         (self.user, '测试教师', '资料简介', self.type_pdf, 'pdf'))
+        self.assertTrue((Path(settings.MEDIA_ROOT) / restored.file_path).is_file())
+        self.assertEqual(self.client.post_json(f'/api/user/deletions/{dr.id}/restore/').status_code, 400)
+
+    def test_permissions_and_admin_listing(self):
+        mine, _ = self.make_file()
+        other, _ = self.make_file(owner=self.mod)
+        admin_own, _ = self.make_file(owner=self.admin)
+        admin_deleted = self.delete_file(mine, self.admin)
+        other_dr = self.delete_file(other, self.mod)
+        own_dr = self.delete_file(admin_own, self.admin)
+        admin_items = self.client.get_json('/api/user/deletions/').json()['data']['items']
+        self.assertIn(own_dr.id, [r['id'] for r in admin_items])
+        self.assertNotIn(admin_deleted.id, [r['id'] for r in admin_items])
+        self.client.set_token(self.user)
+        items = self.client.get_json('/api/user/deletions/').json()['data']['items']
+        item = next(r for r in items if r['id'] == admin_deleted.id)
+        self.assertTrue(item['deleted_by_admin'])
+        self.assertFalse(item['can_restore'])
+        self.assertEqual(self.client.post_json(f'/api/user/deletions/{admin_deleted.id}/restore/').status_code, 403)
+        self.assertNotIn(other_dr.id, [r['id'] for r in items])
+        self.assertEqual(self.client.post_json(f'/api/user/deletions/{other_dr.id}/restore/').status_code, 403)
+
+    def test_expiry_and_unapproved_snapshots(self):
+        mat, _ = self.make_file()
+        dr = self.delete_file(mat)
+        DeletionRecord.objects.filter(id=dr.id).update(deleted_at=timezone.now() - timedelta(hours=49))
+        self.assertEqual(self.client.post_json(f'/api/user/deletions/{dr.id}/restore/').status_code, 400)
+        DeletionRecord.objects.filter(id=dr.id).update(deleted_at=timezone.now(), original_review_status='pending')
+        self.assertEqual(self.client.post_json(f'/api/user/deletions/{dr.id}/restore/').status_code, 400)
+        self.client.set_token(self.admin)
+        self.assertEqual(self.client.post_json(f'/api/moderation/deletions/{dr.id}/restore/').status_code, 400)
+
+    def test_legacy_ownership_does_not_leak_to_admin(self):
+        mat, _ = self.make_file()
+        dr = self.delete_file(mat, self.admin)
+        DeletionRecord.objects.filter(id=dr.id).update(uploader=None)
+        self.client.set_token(self.admin)
+        self.assertFalse(any(r['id'] == dr.id for r in self.client.get_json('/api/user/deletions/').json()['data']['items']))
+        self.assertEqual(self.client.post_json(f'/api/user/deletions/{dr.id}/restore/').status_code, 403)
+
+    def test_attached_upload_metadata_withdraw_and_cancel(self):
+        from ..models import CourseCreationRequest
+        req = CourseCreationRequest.objects.create(user=self.user, course_type='general', course_name='申请课程', course_code='GEN-NEW')
+        mat, path = self.make_file('pending')
+        mat.course = None
+        mat.creation_request = req
+        mat.save()
+        data = self.client.get_json('/api/user/uploads/').json()['data']
+        item = next(m for m in data if m['id'] == mat.id)
+        self.assertEqual((item['course_id'], item['creation_request_id'], item['creation_request_status']), (None, req.id, 'pending'))
+        detail = self.client.get_json(f'/api/files/{mat.id}/').json()['data']
+        self.assertEqual((detail['creation_request_id'], detail['creation_request_status']), (req.id, 'pending'))
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.client.post_json(f'/api/files/{mat.id}/withdraw/').status_code, 200)
+        self.assertTrue(CourseCreationRequest.objects.filter(id=req.id).exists())
+        mat2, path2 = self.make_file('pending')
+        mat2.course = None
+        mat2.creation_request = req
+        mat2.save()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.client.delete_json(f'/api/courses/request/{req.id}/').status_code, 200)
+        self.assertFalse(CourseCreationRequest.objects.filter(id=req.id).exists())
+        self.assertFalse(Material.objects.filter(id=mat2.id).exists())
+        self.assertFalse(path2.exists())
+
+    def test_restore_collision_and_database_failure_leave_staged_file(self):
+        from unittest.mock import patch
+        mat, _ = self.make_file()
+        dr = self.delete_file(mat)
+        staged = Path(settings.MEDIA_ROOT) / dr.trash_path
+        dest = Path(settings.MEDIA_ROOT) / self.course.code / staged.name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(b'existing')
+        self.assertEqual(self.client.post_json(f'/api/user/deletions/{dr.id}/restore/').status_code, 409)
+        self.assertEqual(dest.read_bytes(), b'existing')
+        dest.unlink()
+        with patch('materials.views.operations_records.Material.objects.create', side_effect=RuntimeError('fail')):
+            self.assertEqual(self.client.post_json(f'/api/user/deletions/{dr.id}/restore/').status_code, 500)
+        dr.refresh_from_db()
+        self.assertFalse(dr.is_restored)
+        self.assertTrue(staged.is_file())
+        self.assertFalse(dest.exists())
+
+    def test_cleanup_rejects_outside_media_path(self):
+        from ..views.utils_trash import _safe_delete_media_file
+        with tempfile.TemporaryDirectory() as other:
+            target = Path(other) / 'outside.pdf'
+            target.write_bytes(b'outside')
+            _safe_delete_media_file(str(target))
+            self.assertTrue(target.exists())
+
+    def test_old_uploaded_file_gets_full_retention_window(self):
+        from ..views.utils_trash import _purge_expired_trash
+        mat, path = self.make_file()
+        old = time.time() - 7 * 24 * 3600
+        os.utime(path, (old, old))
+        dr = self.delete_file(mat)
+        staged = Path(settings.MEDIA_ROOT) / dr.trash_path
+        _purge_expired_trash()
+        self.assertTrue(staged.exists())
+        self.assertEqual(self.client.post_json(f'/api/user/deletions/{dr.id}/restore/').status_code, 200)

@@ -9,7 +9,7 @@ from django.views.decorators.csrf import csrf_exempt
 from ..models import Material, UserProfile, Notification
 from .utils import (
     _err, _ok, _get_or_create_profile, _check_moderator_access,
-    _create_notification, _perform_soft_delete, _purge_expired_trash,
+    _create_notification, _perform_soft_delete, _perform_hard_cleanup, _purge_expired_trash,
     TrashStageError,
     require_login, require_role,
 )
@@ -58,7 +58,10 @@ def api_file_batch_delete(request):
                 "course_code": course.code if course else "",
                 "course_name": course.name if course else "",
             }
-            _perform_soft_delete(m, request.user, delete_reason=reason)
+            if m.review_status == "approved":
+                _perform_soft_delete(m, request.user, delete_reason=reason)
+            else:
+                _perform_hard_cleanup(m)
             deleted += 1
             if reason and uploader and uploader.id != request.user.id:
                 uploader_snapshots.setdefault(uploader.id, snapshot)

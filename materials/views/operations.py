@@ -44,7 +44,7 @@ from .operations_folder import (
 )
 from .operations_records import (
     api_operations, _folder_has_materials, api_folder_restore,
-    api_restore_deletion,
+    api_restore_deletion, api_my_deletion_restore,
 )
 from .operations_batch import (
     api_file_batch_delete, api_file_batch_edit,

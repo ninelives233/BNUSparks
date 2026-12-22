@@ -21,7 +21,7 @@ from .utils import (
     _get_category_preload, require_login, require_role,
     _sanitize_filename_part, _safe_dir_name, _blocked_upload_ext,
     _find_existing_course, _find_leaf_under_parent, _follow_merge,
-    _normalize_course_code, _normalized_course_code_expression,
+    _normalize_course_code, _normalized_course_code_expression, _safe_delete_media_file,
 )
 from ..monitoring_events import record_request_event
 from ..services.course_codes import placeholder_code, is_placeholder, normalized_course_name, PREFIX
@@ -852,15 +852,17 @@ def api_course_request_delete(request, request_id):
     if req.status != CourseCreationRequest.Status.PENDING:
         return _err("申请已处理，无法取消")
 
-    for m in req.materials.all():
-        try:
-            p = Path(settings.MEDIA_ROOT) / m.file_path
-            if p.exists():
-                p.unlink()
-        except Exception:
-            pass
-        m.delete()
-    req.delete()
+    with transaction.atomic():
+        claimed = CourseCreationRequest.objects.filter(
+            id=req.id, user=request.user, status=CourseCreationRequest.Status.PENDING,
+        ).update(status=CourseCreationRequest.Status.REJECTED)
+        if not claimed:
+            return _err("申请已处理，无法取消")
+        for m in req.materials.all():
+            file_path = m.file_path
+            m.delete()
+            transaction.on_commit(lambda path=file_path: _safe_delete_media_file(path))
+        req.delete()
     return _ok({"message": "已取消"})
 
 

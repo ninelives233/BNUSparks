@@ -315,6 +315,7 @@
       t.setAttribute('aria-pressed', String(active));
     });
 
+    if (_myUploadTab === 'deleted') { renderMyDeletedTab(list); return; }
     api('/api/user/uploads/').then(function(uploads) {
       if (!uploads || !uploads.length) {
         list.innerHTML = _pcEmpty('还没有上传过资料', '去课程目录上传你的第一份课程资料，管理员审核通过后即可发布。',
@@ -346,6 +347,14 @@
           actions = '<button class="reupload-btn" onclick="event.stopPropagation();showReUploadDialog(' + m.id + ',\'' + escJs(m.course_code) + '\',\'' + escJs(m.course_name) + '\',\'' + escJs(m.title) + '\',\'' + escJs(m.review_notes||'') + '\',\'' + escJs(m.teacher||'') + '\')">↻ 重新上传</button>' +
             '<button class="delete-rejected-btn" onclick="event.stopPropagation();deleteRejected(' + m.id + ', this)">' + iconSvg('trash') + ' 删除记录</button>';
         }
+        if (m.review_status === 'pending') {
+          var attached = !m.course_id && m.creation_request_id && m.creation_request_status === 'pending';
+          if (attached) badgeHtml += '<span class="review-badge review-badge-pending">随新建课程申请</span>';
+          actions = '<button class="mu-action" onclick="event.stopPropagation();withdrawMyUpload(' + m.id + ',this)">' + (attached ? '撤回文件' : '撤回上传') + '</button>';
+          if (attached) actions += '<button class="mu-action" onclick="event.stopPropagation();cancelMyCourseRequest(' + m.creation_request_id + ',\'' + escJs(m.course_name || '') + '\',this)">取消开课申请</button>';
+        } else if (m.review_status === 'approved') {
+          actions = '<button class="mu-action" onclick="event.stopPropagation();deleteMyUpload(' + m.id + ',this)">删除</button>';
+        }
         var ctype = m.course_type === 'general' ? '通识课' : '专业课';
         var meta = esc(m.course_name) + ' · ' + formatSize(m.file_size) + ' · ' + m.download_count + ' 次下载' +
           (m.review_status === 'rejected' && m.review_notes ? ' · <span style="color:oklch(0.5 0.12 25)">驳回原因：' + esc(m.review_notes) + '</span>' : '');
@@ -355,7 +364,7 @@
           meta,
           actions,
           esc(m.created_at),
-          'navToCourse(\'' + escJs(ctype) + '\',\'' + escJs(m.course_code) + '\',\'' + escJs(m.course_name || '') + '\')'
+          m.review_status === 'rejected' ? (m.course_id ? 'navToCourse(\'' + escJs(ctype) + '\',\'' + escJs(m.course_code) + '\',\'' + escJs(m.course_name || '') + '\')' : '') : 'navToMaterial(' + m.id + ',\'' + escJs(m.course_code || '') + '\',\'' + escJs(m.course_name || '') + '\')'
         );
       });
       list.innerHTML = html;
@@ -543,54 +552,60 @@
   }
 
   function renderMyDeletedTab(listEl) {
-
-    // 从删除记录 API 加载当前用户相关的删除记录
-    api('/api/moderation/deletions/?page=1&per_page=100').then(function(data) {
+    api('/api/user/deletions/?page=1&per_page=100').then(function(data) {
       if (!data.items || !data.items.length) {
         listEl.innerHTML = _pcEmpty('暂无已删除的记录');
         return;
       }
-      // 只显示当前用户自己的删除记录
-      var mine = data.items.filter(function(r) { return r.deleted_by_id === (currentUser ? currentUser.id : -1); });
-      if (!mine.length) {
-        listEl.innerHTML = _pcEmpty('暂无已删除的记录');
-        return;
-      }
-      var html = '';
-      mine.forEach(function(r) {
-        var canRestore = r.can_restore && !r.is_restored;
-        var titleHtml = esc(r.title) + (r.is_restored
-          ? ' <span class="review-badge review-badge-approved">已恢复</span>'
-          : ' <span class="review-badge review-badge-rejected">已删除</span>');
-        var actions = canRestore
-          ? '<button class="admin-btn admin-btn-approve" onclick="restoreMyDeletion(' + r.id + ', this)">' + iconSvg('reply') + ' 撤销删除</button>'
-          : '';
-        var side = (!canRestore && !r.is_restored) ? '已过期' : '';
-        html += _pcItem(
-          '<span class="pc-glyph pc-glyph-dead">✕</span>',
-          titleHtml,
-          esc(r.course_name) + ' · ' + formatSize(r.file_size) + ' · 删除于 ' + esc(r.deleted_at),
-          actions,
-          side
-        );
-      });
-      listEl.innerHTML = html;
-    }).catch(function() {
-      listEl.innerHTML = _pcEmpty('加载失败');
-    });
+      listEl.innerHTML = data.items.map(function(r) {
+        var label = r.is_restored ? '已恢复' : (r.deleted_by_admin ? '管理员删除' : '已删除');
+        var badge = '<span class="review-badge ' + (r.is_restored ? 'review-badge-approved' : 'review-badge-rejected') + '">' + label + '</span>';
+        var actions = r.can_restore ? '<button class="mu-action" onclick="event.stopPropagation();restoreMyDeletion(' + r.id + ',this)">撤销删除</button>' : '';
+        var meta = esc(r.course_name) + ' · ' + formatSize(r.file_size) + ' · 删除于 ' + esc(r.deleted_at);
+        if (r.deleted_by_admin && r.delete_reason) meta += ' · 删除理由：' + esc(r.delete_reason);
+        if (r.can_restore) meta += ' · 可恢复至 ' + esc(r.expires_at);
+        var side = !r.is_restored && !r.deleted_by_admin && !r.can_restore ? '已过期或文件不可用' : '';
+        return _pcItem('<span class="pc-glyph pc-glyph-dead">✕</span>', esc(r.title) + badge, meta, actions, side);
+      }).join('');
+    }).catch(function() { listEl.innerHTML = _pcEmpty('加载失败'); });
   }
 
-  async function restoreMyDeletion(delId, btn) {
-    var reason = '';
+  function _refreshMyUploadsCaches(fileId) {
+    if (window._fileLookup && fileId) delete window._fileLookup[fileId];
+    if (typeof clearUserPublicCache === 'function') clearUserPublicCache();
+    if (typeof refreshCourseTree === 'function') refreshCourseTree();
+    renderMyUploadsPage();
+  }
+  async function withdrawMyUpload(id, btn) {
+    if (!confirm('确认撤回此待审核文件？撤回后将从审核队列移除，如需提交请重新上传。')) return;
     if (btn) btn.disabled = true;
     try {
-      await api('/api/moderation/deletions/' + delId + '/restore/', { method: 'POST', body: { reason: reason } });
-      alert('文件已恢复');
-      renderMyUploadsPage();
-    } catch(err) {
-      alert('恢复失败：' + err.message);
-      if (btn) btn.disabled = false;
-    }
+      await api('/api/files/' + id + '/withdraw/', {method:'POST'});
+      _refreshMyUploadsCaches(id); showToast('已撤回上传');
+    } catch (err) { alert(err.message || '撤回失败'); renderMyUploadsPage(); }
+  }
+  async function deleteMyUpload(id, btn) {
+    if (!confirm('确认删除此文件？删除后 48 小时内可在「我的上传 → 已删除」中撤销恢复。')) return;
+    if (btn) btn.disabled = true;
+    try {
+      await api('/api/files/' + id + '/delete/', {method:'DELETE'});
+      _refreshMyUploadsCaches(id); showToast('文件已删除，48 小时内可在「已删除」中撤销恢复');
+    } catch (err) { alert(err.message || '删除失败'); if (btn) btn.disabled = false; }
+  }
+  async function cancelMyCourseRequest(id, name, btn) {
+    if (!confirm('确认取消「' + name + '」的开课申请？随申请提交的文件也会被清理。')) return;
+    if (btn) btn.disabled = true;
+    try {
+      await api('/api/courses/request/' + id + '/', {method:'DELETE'});
+      _refreshMyUploadsCaches(); showToast('已取消开课申请');
+    } catch (err) { alert(err.message || '取消失败'); if (btn) btn.disabled = false; }
+  }
+  async function restoreMyDeletion(delId, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      await api('/api/user/deletions/' + delId + '/restore/', {method:'POST'});
+      _refreshMyUploadsCaches(); showToast('文件已恢复');
+    } catch(err) { alert('恢复失败：' + err.message); if (btn) btn.disabled = false; }
   }
 
   // ── 删除驳回记录 ──

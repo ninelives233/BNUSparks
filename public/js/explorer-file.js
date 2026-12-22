@@ -57,7 +57,7 @@
             (currentUser
               ? '<button class="fi-preview-btn" onclick="event.stopPropagation();showPreview(' + file.id + ')">预览文件</button><button class="fi-download-btn" onclick="handleDownloadClick(' + file.id + ',this,event)">' + iconSvg('arrow-down') + ' 下载文件</button>'
               : '<button class="fi-download-btn" onclick="event.stopPropagation();handleDownloadClick(' + file.id + ',this,event)">' + iconSvg('arrow-down') + ' 下载文件</button>') +
-            (file.can_delete && !_civilianMode ? '<button class="admin-btn admin-btn-reject" onclick="deleteFileConfirm(' + file.id + ',this)">' + iconSvg('trash') + ' 删除此资料</button>' : '') +
+            (file.review_status === 'pending' && file.is_uploader ? '<button class="admin-btn admin-btn-reject" onclick="withdrawFileConfirm(' + file.id + ',this)">撤回上传</button>' : file.can_delete && !_civilianMode ? '<button class="admin-btn admin-btn-reject" onclick="deleteFileConfirm(' + file.id + ',this)">' + iconSvg('trash') + ' 删除此资料</button>' : '') +
           '</div>' +
         '</div>' +
       '</div>';
@@ -548,6 +548,7 @@
       var titleHtml = canEdit
         ? '<span class="fd-editable" data-field="title" data-fid="' + (file.id || 0) + '">' + esc(file.title || '') + '</span>' + penIcon
         : esc(file.title || '');
+      if (file.review_status === 'pending') titleHtml += ' <span class="review-badge review-badge-pending">审核中</span>';
       if (file.is_pinned) titleHtml += ' <span class="file-pin-badge" title="已置顶">' + iconSvg('pin') + '</span>';
       titleEl.innerHTML = titleHtml;
     }
@@ -634,7 +635,9 @@
         var mRepBtn = currentUser
           ? '<button class="fd-btn fd-btn-secondary fd-btn-report fdm-icon-btn" id="fdRepBtn" aria-label="举报" title="举报资料问题" onclick="openReportModal(' + (file.id || 0) + ',' + (file.uploader_id || 0) + ')">' + FD_ICONS.report + '</button>'
           : '';
-        var mDelBtn = (file.can_delete && !_civilianMode)
+        var mDelBtn = file.review_status === 'pending' && file.is_uploader
+          ? '<button class="fd-btn fd-btn-danger fdm-icon-btn" aria-label="撤回上传" title="撤回上传" onclick="withdrawFileConfirm(' + (file.id || 0) + ',this)">' + FD_ICONS.trash + '</button>'
+          : (file.can_delete && !_civilianMode)
           ? '<button class="fd-btn fd-btn-danger fdm-icon-btn" aria-label="删除" onclick="deleteFileConfirm(' + (file.id || 0) + ',this)">' + FD_ICONS.trash + '</button>'
           : '';
         actionsEl.innerHTML = '<div class="fd-actions-inner">' + mDlBtn + mFavBtn + mRepBtn + mDelBtn + '</div>';
@@ -648,7 +651,9 @@
         var repBtn = currentUser
           ? '<button class="fd-btn fd-btn-secondary fd-btn-report" id="fdRepBtn" aria-label="举报" onclick="openReportModal(' + (file.id || 0) + ', ' + (file.uploader_id || 0) + ')" title="举报资料问题">' + FD_ICONS.report + ' 举报</button>'
           : '';
-        var delBtn = (file.can_delete && !_civilianMode)
+        var delBtn = file.review_status === 'pending' && file.is_uploader
+          ? '<button class="fd-btn fd-btn-danger" onclick="withdrawFileConfirm(' + (file.id || 0) + ',this)">' + FD_ICONS.trash + ' 撤回上传</button>'
+          : (file.can_delete && !_civilianMode)
           ? '<button class="fd-btn fd-btn-danger" aria-label="删除" onclick="deleteFileConfirm(' + (file.id || 0) + ',this)">' + FD_ICONS.trash + ' 删除</button>'
           : '';
         actionsEl.innerHTML = '<div class="fd-actions-inner">' + dlBtn + favBtn + repBtn + delBtn + '</div>';

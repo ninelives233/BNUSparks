@@ -38,7 +38,7 @@ from .utils_course_tree import (
     _unique_college_names, course_display_names, course_display_meta,
 )
 from .utils_trash import (
-    TRASH_RETENTION, TrashStageError, _perform_soft_delete, _purge_expired_trash,
+    TRASH_RETENTION, TrashStageError, _perform_soft_delete, _perform_hard_cleanup, _safe_delete_media_file, _purge_expired_trash,
     _restore_staged_file, _stage_file_to_trash, _trash_dir,
 )
 from .utils_quota import (

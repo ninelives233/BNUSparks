@@ -2012,3 +2012,11 @@ html[data-bnu-theme="dark"] .reupload-info {
   #notifView .notif-msg-body { font-size: .9rem; }
 }
 @media (prefers-reduced-motion: reduce) { #notifView *, #notifDrawer, #notifDrawer * { transition: none !important; animation: none !important; } }
+
+/* 我的上传操作 */
+#myUploadsView .mu-action { border: 1px solid var(--border, #d8cdc3); background: transparent; color: var(--ink, #302923); border-radius: 4px; padding: 6px 10px; cursor: pointer; font: inherit; font-size: .82rem; }
+#myUploadsView .mu-action:hover { color: var(--copper, #a44e36); border-color: var(--copper, #a44e36); }
+#myUploadsView .mu-action:focus-visible { outline: 2px solid var(--copper, #a44e36); outline-offset: 3px; }
+html[data-bnu-theme="dark"] #myUploadsView .mu-action { color: var(--ink); border-color: var(--border); }
+@media (max-width: 768px) { #myUploadsView .mu-action { min-height: 40px; } #myUploadsView .pc-item-actions { flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) { .up-toast, #myUploadsView .mu-action { transition: none; } }

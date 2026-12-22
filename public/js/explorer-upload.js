@@ -249,7 +249,7 @@
     }
 
     fill.style.width = '100%';
-    text.textContent = '完成！成功 ' + successCount + ' 个' + (failCount > 0 ? '，失败 ' + failCount + ' 个' : '');
+    text.textContent = '完成！成功 ' + successCount + ' 个' + (failCount > 0 ? '，失败 ' + failCount + ' 个' : '') + '（传错可在「我的上传」中撤回或删除）';
     // 全部失败时不自动关闭弹窗，让用户看到失败原因
     if (successCount > 0) {
       setTimeout(function() { closeUploadModal(); refreshCourseTree(); }, 1500);

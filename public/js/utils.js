@@ -414,14 +414,68 @@
     }
   }
 
+  function showToast(msg) {
+    var toast = document.createElement('div');
+    toast.className = 'up-toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    toast.textContent = msg;
+    document.body.appendChild(toast);
+    requestAnimationFrame(function() { toast.classList.add('show'); });
+    setTimeout(function() { toast.remove(); }, 3500);
+  }
+  window.showToast = showToast;
+
+  function _finishFileRemoval(fileId, btn, tab, message) {
+    if (window._fileLookup) delete window._fileLookup[fileId];
+    if (typeof clearUserPublicCache === 'function') clearUserPublicCache();
+    if (typeof refreshCourseTree === 'function') refreshCourseTree();
+    var detail = document.getElementById('fileDetailView');
+    if (detail && detail.classList.contains('active') &&
+        ((typeof _currentDetailFile !== 'undefined' && _currentDetailFile && _currentDetailFile.id === fileId) || (btn && btn.closest('#fileDetailView')))) {
+      var prevDetail = typeof _currentDetailFile !== 'undefined' ? _currentDetailFile : null;
+      if (typeof _currentDetailFile !== 'undefined') _currentDetailFile = null;
+      showToast(message);
+      if (prevDetail && !prevDetail.is_uploader && prevDetail.course_code && typeof navToCourse === 'function') {
+        var ctype = prevDetail.course_type === 'general' ? '通识课' : '专业课';
+        navToCourse(ctype, prevDetail.course_code, prevDetail.course_name || '');
+      } else if (typeof showMyUploadsPage === 'function') {
+        showMyUploadsPage(tab);
+      } else if (typeof showHome === 'function') {
+        showHome();
+      }
+    }
+  }
+
+  function withdrawFileConfirm(fileId, btn) {
+    if (!confirm('确认撤回此待审核文件？撤回后将从审核队列移除，如需提交请重新上传。')) return;
+    if (btn) btn.disabled = true;
+    api('/api/files/' + fileId + '/withdraw/', { method: 'POST' }).then(function() {
+      var overlay = btn && btn.closest('.file-info-overlay');
+      if (overlay && typeof closeFileInfoModal === 'function') closeFileInfoModal();
+      var row = btn && btn.closest('tr, .mf-row');
+      if (row) row.remove();
+      _finishFileRemoval(fileId, btn, 'pending', '已撤回上传');
+    }).catch(function(err) {
+      alert(err.message || '撤回失败');
+      if (btn) btn.disabled = false;
+      var detail = document.getElementById('fileDetailView');
+      if (detail && detail.classList.contains('active') && typeof showFileDetail === 'function') {
+        if (window._fileLookup) delete window._fileLookup[fileId];
+        showFileDetail({id: fileId});
+      }
+    });
+  }
+  window.withdrawFileConfirm = withdrawFileConfirm;
+
   // 跨页面共享：课程浏览器和管理后台都能生成删除按钮，不能放在 admin-pending。
   function deleteFileConfirm(fileId, btn) {
-    if (!confirm('确认删除此文件？此操作将在48小时内可撤销。')) return;
+    if (!confirm('确认删除此文件？删除后 48 小时内可在「我的上传 → 已删除」中撤销恢复。')) return;
+    if (btn) btn.disabled = true;
     var overlay = btn && btn.closest('.file-info-overlay');
     api('/api/files/' + fileId + '/delete/', { method: 'DELETE' }).then(function() {
-      if (overlay) overlay.remove();
-      if (typeof clearUserPublicCache === 'function') clearUserPublicCache();
-      if (typeof refreshCourseTree === 'function') refreshCourseTree();
+      if (overlay && typeof closeFileInfoModal === 'function') closeFileInfoModal();
+      _finishFileRemoval(fileId, btn, 'approved', '文件已删除，48 小时内可在「我的上传 → 已删除」中恢复');
       var tbody = document.getElementById('fileTableBody');
       if (tbody) {
         var row = tbody.querySelector('tr[data-file-id="' + fileId + '"]');
@@ -464,6 +518,7 @@
       }
     }).catch(function(err) {
       alert('删除失败：' + err.message);
+      if (btn) btn.disabled = false;
     });
   }
 

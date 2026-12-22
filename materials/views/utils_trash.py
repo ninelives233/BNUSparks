@@ -47,6 +47,8 @@ def _stage_file_to_trash(material):
     name = f"{material.id}_{uuid.uuid4().hex[:8]}_{src.name}"
     dst = _trash_dir() / name
     try:
+        # 暂存期限从删除时开始；在移动前更新时间，避免移动后设置失败需补偿。
+        src.touch()
         shutil.move(str(src), str(dst))
     except OSError as exc:
         raise TrashStageError("文件无法移入暂存区") from exc
@@ -102,6 +104,9 @@ def _perform_soft_delete(material, deleted_by, delete_reason=""):
                 course_name=material.course.name if material.course else "",
                 college_id=material.course.college_id if material.course and material.course.college else None,
                 uploader_name=material.uploader_name or (material.uploader.first_name if material.uploader else "匿名"),
+                uploader=material.uploader, original_review_status=material.review_status or "approved",
+                teacher=material.teacher or "", description=material.description or "",
+                material_type=material.material_type, file_type=material.file_type or "",
                 deleted_by=deleted_by,
                 delete_reason=delete_reason,
             )
@@ -118,3 +123,27 @@ def _perform_soft_delete(material, deleted_by, delete_reason=""):
                 pass
         raise
     return dr, trash_rel
+
+
+def _safe_delete_media_file(file_path):
+    """只删除媒体目录内的普通文件；空路径、越界路径及缺失文件均跳过。"""
+    if not file_path:
+        return
+    try:
+        root = Path(settings.MEDIA_ROOT).resolve()
+        path = (root / file_path).resolve()
+        if path != root and path.is_relative_to(root) and path.is_file():
+            path.unlink()
+    except (OSError, ValueError):
+        pass
+
+
+def _perform_hard_cleanup(material):
+    with transaction.atomic():
+        file_path = material.file_path
+        deleted, _ = type(material).objects.filter(
+            id=material.id, review_status=material.review_status,
+        ).delete()
+        if not deleted:
+            raise ValueError("资料状态已改变")
+        transaction.on_commit(lambda: _safe_delete_media_file(file_path))

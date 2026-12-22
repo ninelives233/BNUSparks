@@ -21,7 +21,7 @@ from ..models import (
 from .utils import (
     _err, _ok, _get_or_create_profile, _create_notification,
     _safe_int, _safe_dir_name, _get_visible_deletion_records,
-    _purge_expired_trash, require_role,
+    _purge_expired_trash, TRASH_RETENTION, require_role, require_login,
 )
 from .operations_helpers import _managed_college_subtree_ids
 from ..services.accelerator import queue_public_to_campus
@@ -144,97 +144,123 @@ def api_folder_restore(request, operation_id):
     return _ok({"message": "操作已撤销"})
 
 
+def _execute_deletion_restore(dr, actor):
+    """抢占恢复记录并在数据库失败时补偿移动的文件。返回 (material, error)。"""
+    if dr.original_review_status != "approved":
+        return None, _err("仅已发布资料支持恢复", 400)
+    if dr.is_restored:
+        return None, _err("该文件已恢复", 400)
+    if timezone.now() - dr.deleted_at > TRASH_RETENTION:
+        return None, _err("已超过48小时，无法恢复", 400)
+    course = Course.objects.filter(code=dr.course_code).first()
+    if not course:
+        return None, _err("原课程已不存在，无法恢复", 400)
+    root = Path(settings.MEDIA_ROOT).resolve()
+    staged = (root / dr.trash_path).resolve() if dr.trash_path else root
+    if staged == root or not staged.is_relative_to(root) or not staged.is_file():
+        return None, _err("原文件已被物理清除，无法恢复", 400)
+    course_dir = _safe_dir_name(course.code)
+    dest = (root / course_dir / staged.name).resolve()
+    if not dest.is_relative_to(root):
+        return None, _err("恢复路径无效", 400)
+    if dest.exists():
+        return None, _err("恢复目标已存在同名文件，请联系管理员处理", 409)
+    rel_path = f"{course_dir}/{staged.name}"
+    moved = False
+    try:
+        with transaction.atomic():
+            claimed = DeletionRecord.objects.filter(id=dr.id, is_restored=False).update(
+                is_restored=True, restored_at=timezone.now(), restored_by=actor)
+            if not claimed:
+                return None, _err("该文件已恢复", 400)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            # 不覆盖已有文件：独占创建后移动，失败时清理占位。
+            with dest.open("xb"):
+                pass
+            try:
+                shutil.move(str(staged), str(dest))
+                moved = True
+            except Exception:
+                dest.unlink(missing_ok=True)
+                raise
+            uploader = dr.uploader or User.objects.filter(username=dr.uploader_name).first()
+            material = Material.objects.create(
+                course=course, title=dr.title, file_name=dr.file_name,
+                file_size=dr.file_size, file_path=rel_path,
+                uploader=uploader, uploader_name=dr.uploader_name,
+                teacher=dr.teacher, description=dr.description,
+                material_type=dr.material_type, file_type=dr.file_type,
+                review_status="approved", is_approved=True, reviewed_by=dr.deleted_by,
+            )
+            def after_commit():
+                try:
+                    from git_storage import commit_file
+                    commit_file(rel_path)
+                except Exception:
+                    pass
+                try:
+                    queue_public_to_campus(material)
+                except Exception:
+                    pass
+            transaction.on_commit(after_commit)
+    except Exception as exc:
+        try:
+            if moved and dest.is_file():
+                staged.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(dest), str(staged))
+        except OSError:
+            pass
+        if isinstance(exc, FileExistsError) and not moved:
+            return None, _err("恢复目标已存在同名文件，请联系管理员处理", 409)
+        return None, _err("恢复失败，暂存文件与删除记录已保留", 500)
+    return material, None
+
+
+@csrf_exempt
+@require_login
+def api_my_deletion_restore(request, deletion_id):
+    if request.method != "POST":
+        return _err("仅支持 POST", 405)
+    _purge_expired_trash()
+    dr = get_object_or_404(DeletionRecord, id=deletion_id)
+    user = request.user
+    if dr.uploader_id is not None:
+        allowed = dr.uploader_id == user.id
+    else:
+        profile = _get_or_create_profile(user)
+        allowed = dr.deleted_by_id == user.id and (
+            profile.role == UserProfile.Role.USER or dr.uploader_name in {user.username, user.first_name})
+    if not allowed:
+        return _err("无权恢复该记录", 403)
+    if dr.deleted_by_id != user.id:
+        return _err("由管理员删除的资料不支持自行恢复", 403)
+    material, error = _execute_deletion_restore(dr, user)
+    if error:
+        return error
+    return _ok({"message": "文件已恢复", "material_id": material.id})
+
+
 @csrf_exempt
 @require_role(UserProfile.Role.SUB_MODERATOR, UserProfile.Role.MODERATOR, UserProfile.Role.SUPER_ADMIN)
 def api_restore_deletion(request, deletion_id):
-    """POST /api/moderation/deletions/<id>/restore/ — 恢复已删除文件（从暂存区取回物理文件）"""
     if request.method != "POST":
         return _err("仅支持 POST", 405)
-    _purge_expired_trash()  # 顺带清理超期暂存文件
+    _purge_expired_trash()
     dr = get_object_or_404(DeletionRecord, id=deletion_id)
-    if dr.is_restored:
-        return _err("该文件已恢复", 400)
-    if timezone.now() - dr.deleted_at > timedelta(hours=48):
-        return _err("已超过48小时，无法恢复", 400)
-    # 作用域校验：与列表端 _get_visible_deletion_records 一致，防止越权恢复管辖外记录
     profile = _get_or_create_profile(request.user)
     if profile.role != UserProfile.Role.SUPER_ADMIN:
-        visible_ids = set(_get_visible_deletion_records(request.user).values_list("id", flat=True))
-        if dr.id not in visible_ids:
+        if not _get_visible_deletion_records(request.user).filter(id=dr.id).exists():
             return _err("无权恢复该记录", 403)
     try:
         body = json.loads(request.body) if request.body else {}
     except Exception:
         body = {}
     reason = body.get("reason", "")
+    material, error = _execute_deletion_restore(dr, request.user)
+    if error:
+        return error
 
-    course = Course.objects.filter(code=dr.course_code).first()
-    if not course:
-        return _err("原课程已不存在，无法恢复", 400)
-
-    # v=167 从暂存区取回物理文件：移回课程目录并填真实 file_path，杜绝旧版 file_path=""
-    # 的幽灵记录（下载直接 500/404）。暂存文件不存在（历史记录或已超期硬删）→ 拒绝恢复。
-    rel_path = ""
-    staged = None
-    dest = None
-    if dr.trash_path:
-        staged = Path(settings.MEDIA_ROOT) / dr.trash_path
-        if staged.is_file():
-            course_dir = _safe_dir_name(course.code)
-            new_dir = Path(settings.MEDIA_ROOT) / course_dir
-            new_dir.mkdir(parents=True, exist_ok=True)
-            dest = new_dir / staged.name
-            if dest.exists():
-                return _err("恢复目标已存在同名文件，请联系管理员处理", 409)
-            try:
-                shutil.move(str(staged), str(dest))
-                rel_path = f"{course_dir}/{staged.name}"
-            except OSError:
-                return _err("文件恢复失败（暂存文件不可用）", 400)
-    if not rel_path:
-        return _err("原文件已被物理清除，无法恢复", 400)
-
-    try:
-        with transaction.atomic():
-            material = Material.objects.create(
-                course=course, title=dr.title, file_name=dr.file_name,
-                file_size=dr.file_size, file_path=rel_path,
-                uploader_name=dr.uploader_name,
-                review_status="approved", is_approved=True,
-                reviewed_by=dr.deleted_by,
-            )
-
-            dr.is_restored = True
-            dr.restored_at = timezone.now()
-            dr.restored_by = request.user
-            dr.save(update_fields=["is_restored", "restored_at", "restored_by"])
-
-            def _commit_restored_file():
-                try:
-                    from git_storage import commit_file
-                    commit_file(rel_path)
-                except Exception:
-                    pass
-            transaction.on_commit(_commit_restored_file)
-
-            def _queue_mirror():
-                try:
-                    queue_public_to_campus(material)
-                except Exception:
-                    pass
-            # 恢复会新建 approved 的 Material 行，提交后重新排队镜像。
-            transaction.on_commit(_queue_mirror)
-    except Exception:
-        # Material/DeletionRecord 回滚时，物理文件也必须回到 trash。
-        try:
-            if dest and dest.is_file() and staged:
-                staged.parent.mkdir(parents=True, exist_ok=True)
-                shutil.move(str(dest), str(staged))
-        except OSError:
-            pass
-        return _err("恢复失败，暂存文件与删除记录已保留", 500)
-
-    original_uploader = User.objects.filter(username=dr.uploader_name).first()
+    original_uploader = dr.uploader or User.objects.filter(username=dr.uploader_name).first()
     try:
         if original_uploader and original_uploader != request.user:
             _create_notification(
