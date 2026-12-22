@@ -173,6 +173,29 @@ class SeedMajorsTest(TestCase):
         # 2023 版的「信息与通信工程」硕士一级点在 2025 版已撤销
         self.assertFalse(Major.objects.filter(name="信息与通信工程").exists())
 
+    def test_graduate_tree_directories_not_seeded_as_undergrad_majors(self):
+        """课程树中带硕士/博士/研究生层次标记的学科目录不应被同步成北京本科专业。"""
+        lit_node = CourseCategory.objects.get(name="文学院", parent__name="专业课")
+        grad_major = CourseCategory.objects.create(
+            name="中文创意写作", parent=lit_node, education_level="硕士",
+        )
+        CourseCategory.objects.create(name="创意写作研讨", parent=grad_major)
+        shared_major = CourseCategory.objects.create(
+            name="中国语言文学", parent=lit_node, education_level="研究生",
+        )
+        CourseCategory.objects.create(name="文献学专题", parent=shared_major)
+
+        _seed_apply()
+        self.assertFalse(Major.objects.filter(
+            college__name="文学院", name="中文创意写作", level="本科",
+        ).exists())
+        self.assertFalse(Major.objects.filter(
+            college__name="文学院", name="中国语言文学", level="本科",
+        ).exists())
+        self.assertTrue(Major.objects.filter(
+            college__name="文学院", name="汉语言文学", level="本科",
+        ).exists())
+
 
 class ApiMajorsTest(TestCase):
     def setUp(self):

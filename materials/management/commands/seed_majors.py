@@ -19,6 +19,7 @@ from ...models import College, CourseCategory, Major
 from ...majors_catalog import (
     GRAD_MAJORS, NEW_COLLEGES, ZHUHAI_COLLEGES, ZHUHAI_MAJORS,
 )
+from ...services.course_visibility import visible_category_ids
 from ...views.majors import MAJORS_CATALOG_CACHE_KEY
 
 TRACK_LABEL = {"academic": "学硕/学博", "professional": "专硕/专博"}
@@ -28,20 +29,24 @@ ZHUHAI_COLLEGE_NAMES = {e["name"] for e in ZHUHAI_COLLEGES}
 def _undergrad_majors_from_tree():
     """按前端 fillIdentityMajors 同样的口径从课程树提取 本科专业：{学院名: [专业名]}。
 
-    fillIdentityMajors 只抓「专业课」分支下学院节点的非 divider 父节点（有子目录）。
+    fillIdentityMajors 只抓「专业课」分支下本科可见学院节点的非 divider 父节点（有子目录），
+    排除带有硕士/博士/研究生层次标记的研究生学科目录。
     """
     nodes = list(CourseCategory.objects.all().values(
-        "id", "name", "parent_id", "is_divider",
+        "id", "name", "parent_id", "is_divider", "education_level",
     ))
+    allowed_ids = visible_category_ids(nodes, "本科")
     by_parent = {}
     for node in nodes:
+        if node["id"] not in allowed_ids:
+            continue
         by_parent.setdefault(node["parent_id"], []).append(node)
 
     def _has_children(node):
         kids = by_parent.get(node["id"], [])
         return any(not kid["is_divider"] for kid in kids)
 
-    roots = {node["name"]: node for node in nodes if node["parent_id"] is None}
+    roots = {node["name"]: node for node in nodes if node["parent_id"] is None and node["id"] in allowed_ids}
     tree_root = roots.get("专业课")
     if not tree_root:
         return {}
