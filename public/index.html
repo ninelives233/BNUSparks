@@ -61,7 +61,7 @@
   }
 </script>
 <link rel="stylesheet" href="/static/css/tokens.css?v=461">
-<link rel="stylesheet" href="/static/css/base.css?v=461">
+<link rel="stylesheet" href="/static/css/base.css?v=465">
 <link rel="stylesheet" href="/static/css/user.css?v=465">
 <link rel="stylesheet" href="/static/css/files.css?v=461">
 <link rel="stylesheet" href="/static/css/announcement.css?v=461">
@@ -1586,7 +1586,7 @@
                 <option value="其他">其他</option>
               </select>
               <select id="regCollege" class="mf-input" aria-label="所属学院" required onchange="onRegCollegeChange()"></select>
-              <select id="regMajor" class="mf-input" aria-label="专业" required onchange="syncRegisterIdentityHint()"></select>
+              <select id="regMajor" class="mf-input" aria-label="专业" required onchange="onRegMajorChange()"></select>
             </div>
           </div>
           <div class="mf-group">
@@ -1650,6 +1650,19 @@
           <a href="mailto:bnusparks@163.com?subject=校外人员访问申请" class="external-access-btn" onclick="return confirm('考虑到潜在的知识产权风险，此入口的可用性会受到较大局限，我们可能将不再受理以“获取资料”为目的的访问申请。');">校外人员访问申请 →</a>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Zhuhai Campus Notice Modal ═══ -->
+<div class="modal-overlay zhuhai-notice-overlay" id="zhuhaiSiteModal" role="dialog" aria-modal="true" aria-labelledby="zhuhaiSiteModalTitle" aria-describedby="zhuhaiSiteModalDesc" style="display:none" onclick="if(event.target===this)closeZhuhaiSiteModal()">
+  <div class="modal-card zhuhai-notice-card">
+    <button type="button" class="modal-close" aria-label="关闭珠海站点提示" onclick="closeZhuhaiSiteModal()">✕</button>
+    <h2 class="modal-title" id="zhuhaiSiteModalTitle">珠海校区提示</h2>
+    <p class="zhuhai-notice-text" id="zhuhaiSiteModalDesc">珠海站点为<a href="https://zh.bnusparks.cn" target="_blank" rel="noopener noreferrer" class="zhuhai-notice-link">zh.bnusparks.cn</a>，正在建设中，请多支持。</p>
+    <div class="zhuhai-notice-actions">
+      <a href="https://zh.bnusparks.cn" target="_blank" rel="noopener noreferrer" class="mf-btn zhuhai-notice-visit">访问珠海站点</a>
+      <button type="button" class="mf-btn zhuhai-notice-confirm" onclick="closeZhuhaiSiteModal()">知道了</button>
     </div>
   </div>
 </div>
@@ -1826,7 +1839,7 @@
 <script src="/static/js/utils.js?v=465" defer></script>
 <script src="/static/js/monitoring-events.js?v=388" defer></script>
 <script src="/static/js/appearance.js?v=15" defer></script>
-<script src="/static/js/auth.js?v=433" defer></script>
+<script src="/static/js/auth.js?v=465" defer></script>
 <script src="/static/js/profile.js?v=465" defer></script>
 <script src="/static/js/notifications.js?v=463" defer></script>
 <script src="/static/js/admin-core.js?v=429" defer></script>
@@ -1837,7 +1850,7 @@
 <script src="/static/js/explorer-preview.js?v=414" defer></script>
 <script src="/static/js/home.js?v=459" defer></script>
 <script src="/static/js/feature-loader.js?v=465" defer></script>
-<script src="/static/js/app.js?v=459" defer></script>
+<script src="/static/js/app.js?v=465" defer></script>
 
 </body>
 </html>

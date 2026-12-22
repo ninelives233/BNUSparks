@@ -214,3 +214,35 @@ class IdentityMeTest(TestCase):
         self.assertEqual(d["identity_college"], "文学院")
         self.assertEqual(d["identity_major"], "汉语言文学")
         self.assertTrue(d["identity_can_edit"])
+
+
+class ZhuhaiRegisterNoticeContractTest(TestCase):
+    def test_api_colleges_includes_campus_and_frontend_covers_zhuhai_colleges(self):
+        from pathlib import Path
+        import re
+        from django.conf import settings
+        from django.core.cache import cache
+        from ..majors_catalog import ZHUHAI_COLLEGES
+        from ..models import College
+
+        College.objects.create(name="文学院", slug="lit-test", campus=College.Campus.BEIJING)
+        College.objects.create(name="文理学院", slug="fas-test", campus=College.Campus.ZHUHAI)
+        cache.delete("api_colleges_data")
+
+        res = self.client.get("/api/colleges/")
+        self.assertEqual(res.status_code, 200)
+        by_name = {c["name"]: c for c in res.json()["data"]}
+        self.assertEqual(by_name["文学院"]["campus"], "北京")
+        self.assertEqual(by_name["文理学院"]["campus"], "珠海")
+
+        root = Path(settings.BASE_DIR)
+        auth_js = (root / "public/js/auth.js").read_text(encoding="utf-8")
+        html = (root / "public/index.html").read_text(encoding="utf-8")
+
+        for entry in ZHUHAI_COLLEGES:
+            self.assertIn(f"'{entry['name']}'", auth_js)
+
+        self.assertIn('onchange="onRegMajorChange()"', html)
+        self.assertIn('id="zhuhaiSiteModal"', html)
+        plain_html = re.sub(r"<[^>]+>", "", html)
+        self.assertIn("珠海站点为zh.bnusparks.cn，正在建设中，请多支持。", plain_html)

@@ -4,14 +4,14 @@
 // 登录用户（currentUser 非空）完全不受影响。capture 阶段拦截，优先于各视图的冒泡 handler。
 document.addEventListener('click', function(e) {
   if (currentUser) return;
-  var authWallOpen = ['loginModal', 'registerModal', 'forgotPwdModal', 'resetPwdModal'].some(function(id) {
+  var authWallOpen = ['loginModal', 'registerModal', 'zhuhaiSiteModal', 'forgotPwdModal', 'resetPwdModal'].some(function(id) {
     var el = document.getElementById(id);
     return el && el.style.display === 'flex';
   });
   if (authWallOpen) return; // 认证门禁墙已开：不重复拦截其交互
   var t = e.target;
   if (t.closest('.side-nav a, .login-btn, '
-      + '#loginModal, #registerModal, #forgotPwdModal, #resetPwdModal, .site-footer a, '
+      + '#loginModal, #registerModal, #zhuhaiSiteModal, #forgotPwdModal, #resetPwdModal, .site-footer a, '
       + '.header-logo-area, .hl-burger, #navDrawer, .home-nav-card, .hc-more, #qaView, #plazaView, .plaza-overlay, .plaza-switch-bar, .explorer-plaza-link, #courseNavBar, #mobileBottomNav, #otherView, #notifDrawer, .appearance-panel, '
       + '.guest-tutorial, .guest-tabs button, [data-guest-course], #guestCatalogStack, .campus-more-overlay, #compactTopPanel, .guest-appearance-trigger, .compact-campus-link, .compact-campus-more, .compact-announcement-link, '
       + '.compact-recommend-more, .recommendations-page, .h8-carousel, .h8-carousel-ticks button, '

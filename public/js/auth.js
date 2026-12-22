@@ -237,6 +237,8 @@
   function showRegister(options) {
     options = options || {};
     document.getElementById('loginModal').style.display = 'none';
+    _hideZhuhaiSiteModal();
+    _zhuhaiNoticeShown = false;
     var modal = document.getElementById('registerModal');
     modal.style.display = 'flex';
     _resetEmailSuffixDefaults();
@@ -264,6 +266,8 @@
   }
   function showLogin(options) {
     document.getElementById('registerModal').style.display = 'none';
+    _hideZhuhaiSiteModal();
+    _zhuhaiNoticeShown = false;
     var modal = document.getElementById('loginModal');
     modal.style.display = 'flex';
     _resetEmailSuffixDefaults();
@@ -283,6 +287,8 @@
   }
 
   function _resetAuthModalFieldsOnly() {
+    _hideZhuhaiSiteModal();
+    _zhuhaiNoticeShown = false;
     document.getElementById('loginModal').style.display = 'none';
     document.getElementById('registerModal').style.display = 'none';
     document.getElementById('loginError').style.display = 'none';
@@ -345,6 +351,69 @@
   }
   window.closeAuthModalAndGoHome = closeAuthModalAndGoHome;
 
+  // 珠海校区学院集合：与 backend College.Campus.ZHUHAI / majors_catalog.ZHUHAI_COLLEGES 对齐；
+  // 若走 /api/colleges/ 兜底路径，也会同步吸收 campus === '珠海' 的条目。
+  var _ZHUHAI_COLLEGES = {
+    '文理学院': true,
+    '未来教育学院': true,
+    '湾区国际商学院': true,
+    '未来设计学院': true,
+    '国家安全与应急管理学院': true,
+    '未来技术学院': true,
+  };
+  var _zhuhaiNoticeShown = false;
+
+  function _isZhuhaiCollege(collegeName) {
+    return !!(collegeName && Object.prototype.hasOwnProperty.call(_ZHUHAI_COLLEGES, collegeName));
+  }
+
+  function _hideZhuhaiSiteModal() {
+    var modal = document.getElementById('zhuhaiSiteModal');
+    if (modal) modal.style.display = 'none';
+  }
+
+  function showZhuhaiSiteModal() {
+    var modal = document.getElementById('zhuhaiSiteModal');
+    if (!modal) {
+      alert('珠海站点为zh.bnusparks.cn，正在建设中，请多支持。');
+      return;
+    }
+    modal.style.display = 'flex';
+    if (typeof activateDialog === 'function') activateDialog(modal);
+  }
+
+  function closeZhuhaiSiteModal() {
+    var modal = document.getElementById('zhuhaiSiteModal');
+    _hideZhuhaiSiteModal();
+    var regModal = document.getElementById('registerModal');
+    if (regModal && regModal.style.display !== 'none') {
+      if (typeof activateDialog === 'function') activateDialog(regModal);
+      var majorEl = document.getElementById('regMajor');
+      if (majorEl && !majorEl.disabled) {
+        requestAnimationFrame(function() { majorEl.focus(); });
+      }
+    } else if (typeof deactivateDialog === 'function') {
+      deactivateDialog(modal);
+    }
+  }
+  window.closeZhuhaiSiteModal = closeZhuhaiSiteModal;
+
+  function checkRegisterZhuhaiPrompt() {
+    var collegeEl = document.getElementById('regCollege');
+    var majorEl = document.getElementById('regMajor');
+    var college = collegeEl ? collegeEl.value : '';
+    var major = majorEl ? majorEl.value : '';
+    if (!_isZhuhaiCollege(college)) {
+      _zhuhaiNoticeShown = false;
+      return false;
+    }
+    if (!major) return false;
+    if (_zhuhaiNoticeShown) return false;
+    _zhuhaiNoticeShown = true;
+    showZhuhaiSiteModal();
+    return true;
+  }
+
   // ── 身份标签三级联动（v245）：培养层次 → 学院 → 专业 ──
   // 数据源 /api/majors/（Major 专业库）：本科=课程树同步（文理学院等带系建制），
   // 硕博=学位授权点目录。硕博专业按 学硕/专硕（学博/专博）optgroup 分组；
@@ -400,6 +469,9 @@
       // 本科目录不可用：回退旧的 /api/colleges/ 逻辑
       let colleges = [];
       try { colleges = await api('/api/colleges/'); } catch(e) { /* 拉取失败则只有「其他」 */ }
+      colleges.forEach(function(c) {
+        if (c && c.campus === '珠海' && c.name) _ZHUHAI_COLLEGES[c.name] = true;
+      });
       ordered = colleges.map(function(c) { return c.name; }).sort(function(a, b) {
         var aEc = /经济与工商/.test(a);
         var bEc = /经济与工商/.test(b);
@@ -515,6 +587,7 @@
 
   // 培养层次切换：清空已选学院/专业，重灌该层次的学院列表（注册表单）
   function onRegEducationChange() {
+    _zhuhaiNoticeShown = false;
     _resetIdentityCollegeMajor('regCollege', 'regMajor');
     return populateIdentitySelects('regCollege', 'regMajor', {}, 'regEducation').then(syncRegisterIdentityHint);
   }
@@ -537,8 +610,21 @@
   }
 
   function onRegCollegeChange() {
-    return fillIdentityMajors('regCollege', 'regMajor', '', 'regEducation').then(syncRegisterIdentityHint);
+    var collegeEl = document.getElementById('regCollege');
+    if (!collegeEl || !_isZhuhaiCollege(collegeEl.value)) {
+      _zhuhaiNoticeShown = false;
+    }
+    return fillIdentityMajors('regCollege', 'regMajor', '', 'regEducation').then(function() {
+      syncRegisterIdentityHint();
+      checkRegisterZhuhaiPrompt();
+    });
   }
+
+  function onRegMajorChange() {
+    syncRegisterIdentityHint();
+    checkRegisterZhuhaiPrompt();
+  }
+  window.onRegMajorChange = onRegMajorChange;
 
   function syncRegisterIdentityHint() {
     var education = document.getElementById('regEducation');
@@ -597,6 +683,8 @@
     var hadAuthModal = ['loginModal', 'registerModal'].some(function(id) {
       return document.getElementById(id).style.display !== 'none';
     });
+    _hideZhuhaiSiteModal();
+    _zhuhaiNoticeShown = false;
     document.getElementById('loginModal').style.display = 'none';
     document.getElementById('registerModal').style.display = 'none';
     var modal = document.getElementById('forgotPwdModal');

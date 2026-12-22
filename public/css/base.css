@@ -1586,6 +1586,41 @@
 
   .mf-textarea-lg { min-height: 200px; }
 
+  .zhuhai-notice-overlay { z-index: 10010; }
+  .zhuhai-notice-card { max-width: 360px; }
+  .zhuhai-notice-text {
+    margin-bottom: var(--space-md);
+    font-size: 0.94rem;
+    line-height: 1.7;
+    color: var(--ink-soft);
+  }
+  .zhuhai-notice-link {
+    color: var(--primary);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .zhuhai-notice-link:hover { color: var(--primary-dark); }
+  .zhuhai-notice-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .zhuhai-notice-actions .mf-btn { margin-top: 0; }
+  .zhuhai-notice-actions .zhuhai-notice-visit {
+    background: var(--surface);
+    color: var(--primary);
+    border: 1.5px solid var(--border);
+  }
+  .zhuhai-notice-actions .zhuhai-notice-visit:hover {
+    background: var(--primary-surface);
+    border-color: var(--primary-light);
+  }
+  .zhuhai-notice-actions .zhuhai-notice-confirm { color: var(--on-primary); }
+  @media (max-width: 400px) {
+    .zhuhai-notice-actions { grid-template-columns: 1fr; }
+  }
+
   /* ── Register Success ───────────────────── */
   .mf-success {
     text-align: center; padding: var(--space-md) 0;

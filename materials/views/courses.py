@@ -734,6 +734,7 @@ def api_colleges(request):
         "name": c.name,
         "short_name": c.short_name,
         "slug": c.slug,
+        "campus": c.campus,
     } for c in colleges]
     cache.set(CACHE_KEY, result, 600)
     return _ok(result)
