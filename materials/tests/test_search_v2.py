@@ -248,16 +248,62 @@ class SearchV2CourseTest(SearchV2Base):
         self.assertEqual(data["total"], 2)
         self.assertEqual({i["id"] for i in data["items"]}, {c1.id, c2.id})
 
-    def test_same_code_unmerged_kept_separate(self):
-        """同码遗留行不能仅因代码相等被误判为别名。"""
-        c1 = self.make_course("V2DUPCODE", "同码遗留一", self.college)
-        c2 = self.make_course("V2DUPCODE", "同码遗留二", self.college)
+    def test_same_code_unmerged_converged_into_single_result(self):
+        """同码遗留未合并课程共享同一文件目录：搜索应收敛为单条并合并路径、资料与学院筛选。"""
+        c1 = self.make_course("STA02001", "概率论与数理统计", self.college, course_type="general")
+        c2 = self.make_course("sta-02001", "概率论与数理统计", self.general_college, course_type="major")
+        self.make_tree(["通识课", "数学类", "概率论与数理统计"], course=c1)
         self.mount("搜索学院", "专业一", c1)
-        self.mount("搜索学院", "专业二", c2)
+        self.mount("通识学院", "专业二", c2)
+        self.make_material(c1, "概统讲义一", teacher="席伟")
+        self.make_material(c1, "概统讲义二", teacher="通用")
+
+        base = {"v": 2, "type": "course", "q": "概率论"}
+        data = self.client.get("/api/search/", base).json()["data"]
+        self.assertEqual(data["total"], 1)
+        item = data["items"][0]
+        self.assertEqual(item["id"], c1.id)
+        self.assertEqual(item["codes"], ["STA02001"])
+        self.assertEqual(item["approved_material_count"], 2)
+        self.assertEqual(item["teachers"], ["席伟", "通用"])
+        self.assertEqual(len(item["paths"]), 3)
+        # 跨类型/跨学院同码课程：两个类型与两个学院筛选均能命中共建组
+        self.assertEqual(
+            self.client.get("/api/search/", dict(base, course_type="general")).json()["data"]["total"], 1)
+        self.assertEqual(
+            self.client.get("/api/search/", dict(base, course_type="major")).json()["data"]["total"], 1)
+        self.assertEqual(
+            self.client.get("/api/search/", dict(base, college=self.general_college.id)).json()["data"]["total"], 1)
+        self.assertEqual(
+            {c["id"] for c in data["facets"]["colleges"]},
+            {self.college.id, self.general_college.id})
+
+        # 无代码课程不能因空串相等被误合并
+        e1 = self.make_course("", "无码独立甲", self.college)
+        e2 = self.make_course("", "无码独立乙", self.college)
+        self.mount("搜索学院", "专业一", e1)
+        self.mount("搜索学院", "专业二", e2)
+        empty_data = self.client.get(
+            "/api/search/", {"v": 2, "type": "course", "q": "无码独立"}).json()["data"]
+        self.assertEqual(empty_data["total"], 2)
+        self.assertEqual({i["id"] for i in empty_data["items"]}, {e1.id, e2.id})
+
+    def test_same_name_different_codes_grouped_adjacent_in_relevance(self):
+        """同名不同码课程在相关度排序中应相邻，且有资料者靠前，不被其他课插队拆散。"""
+        mat = self.make_course("MAT00101", "概率论与数理统计", self.college)
+        psy = self.make_course("PSY01001", "概率论与随机过程", self.college)
+        sta = self.make_course("STA02001", "概率论与数理统计", self.college)
+        self.mount("搜索学院", "专业一", mat)
+        self.mount("搜索学院", "专业二", psy)
+        self.mount("搜索学院", "专业三", sta)
+        self.make_material(sta, "概统期末汇总")
+
         data = self.client.get(
-            "/api/search/", {"v": 2, "type": "course", "q": "V2DUPCODE"}).json()["data"]
-        self.assertEqual(data["total"], 2)
-        self.assertEqual({i["id"] for i in data["items"]}, {c1.id, c2.id})
+            "/api/search/", {"v": 2, "type": "course", "q": "概率论"}).json()["data"]
+        self.assertEqual(
+            [i["code"] for i in data["items"]],
+            ["STA02001", "MAT00101", "PSY01001"],
+        )
 
     def test_orphan_course_excluded(self):
         orphan = self.make_course("V2ORPH01", "孤儿课程", self.college)

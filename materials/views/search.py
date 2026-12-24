@@ -153,6 +153,22 @@ def _course_topology(request=None):
     for cat in cats:
         child_map.setdefault(cat.parent_id, []).append(cat)
 
+    courses = list(Course.objects.order_by("id").only(
+        "id", "code", "name", "course_type", "college_id", "merged_into_id"))
+    by_id = {c.id: c for c in courses}
+
+    # 先按显式 merged_into 链解析主课程（用于同层隐藏别名叶子，与 _build_tree_node 一致）
+    merged_primary_of = {}
+    for course in courses:
+        seen = {course.id}
+        current = course
+        while (current.merged_into_id
+               and current.merged_into_id not in seen
+               and current.merged_into_id in by_id):
+            seen.add(current.merged_into_id)
+            current = by_id[current.merged_into_id]
+        merged_primary_of[course.id] = current.id
+
     # course_text 前缀解析（与 _build_tree_node 同语义：无 * 时唯一命中才成真实叶子）
     text_patterns = []
     for cat in cats:
@@ -163,7 +179,7 @@ def _course_topology(request=None):
                 text_patterns.append((cat, stripped))
     text_match = {}
     if text_patterns:
-        for course in Course.objects.order_by("id").only("id", "code"):
+        for course in courses:
             code = course.code or ""
             if not code:
                 continue
@@ -174,15 +190,24 @@ def _course_topology(request=None):
     mounts = {}
     display = {}
 
-    def walk(cat, segments):
+    def walk(cat, segments, sibling_course_ids):
         if cat.is_divider:
             return
         children = child_map.get(cat.id)
         if children:
+            child_course_ids = {c.course_id for c in children if c.course_id}
             for child in children:
-                walk(child, segments + [child.name])
+                walk(child, segments + [child.name], child_course_ids)
             return
         if cat.course_id:
+            course_obj = by_id.get(cat.course_id)
+            primary_id = merged_primary_of.get(cat.course_id, cat.course_id)
+            if (course_obj is not None
+                    and course_obj.merged_into_id
+                    and primary_id != cat.course_id
+                    and primary_id in sibling_course_ids):
+                # 同层已有主课程叶子时，课程树会隐藏别名叶子，此处不产出失效路径
+                return
             mounts.setdefault(cat.course_id, []).append(
                 _CourseMount(cat.id, cat.name, segments))
             display.setdefault(cat.course_id, cat.name)
@@ -193,26 +218,68 @@ def _course_topology(request=None):
                     _CourseMount(cat.id, cat.name, segments))
                 display.setdefault(matched[0], cat.name)
 
-    for root_cat in child_map.get(None, []):
-        walk(root_cat, [root_cat.name])
+    root_cats = child_map.get(None, [])
+    root_course_ids = {c.course_id for c in root_cats if c.course_id}
+    for root_cat in root_cats:
+        walk(root_cat, [root_cat.name], root_course_ids)
 
-    courses = list(Course.objects.order_by("id").only(
-        "id", "code", "name", "course_type", "college_id", "merged_into_id"))
-    by_id = {c.id: c for c in courses}
+    approved_counts = dict(
+        Material.objects.filter(
+            review_status="approved", course_id__isnull=False,
+        ).values_list("course_id").annotate(n=Count("id"))
+    )
+
+    # 逻辑课程收敛：显式 merged_into 链 + 非空归一化课程代码共享同一文件目录
+    parent_uf = {c.id: c.id for c in courses}
+
+    def uf_find(cid):
+        while parent_uf[cid] != cid:
+            parent_uf[cid] = parent_uf[parent_uf[cid]]
+            cid = parent_uf[cid]
+        return cid
+
+    def uf_union(a, b):
+        ra, rb = uf_find(a), uf_find(b)
+        if ra != rb:
+            parent_uf[rb] = ra
+
+    for course in courses:
+        if course.merged_into_id and course.merged_into_id in by_id:
+            uf_union(course.id, course.merged_into_id)
+
+    first_by_norm_code = {}
+    for course in courses:
+        norm = _normalize_course_code(course.code)
+        if not norm:
+            continue
+        first_id = first_by_norm_code.get(norm)
+        if first_id is None:
+            first_by_norm_code[norm] = course.id
+        else:
+            uf_union(first_id, course.id)
+
+    components = {}
+    for course in courses:
+        components.setdefault(uf_find(course.id), []).append(course)
+
     root_of = {}
-    for course in courses:
-        seen = {course.id}
-        current = course
-        while (current.merged_into_id
-               and current.merged_into_id not in seen
-               and current.merged_into_id in by_id):
-            seen.add(current.merged_into_id)
-            current = by_id[current.merged_into_id]
-        root_of[course.id] = current.id
     aliases = {}
-    for course in courses:
-        if course.merged_into_id:
-            aliases.setdefault(root_of[course.id], []).append(course)
+    for comp_members in components.values():
+        root = min(
+            comp_members,
+            key=lambda c: (
+                1 if (c.merged_into_id and c.merged_into_id in by_id) else 0,
+                0 if approved_counts.get(c.id, 0) > 0 else 1,
+                -approved_counts.get(c.id, 0),
+                0 if c.id in mounts else 1,
+                c.id,
+            ),
+        )
+        for member in comp_members:
+            root_of[member.id] = root.id
+        others = [m for m in comp_members if m.id != root.id]
+        if others:
+            aliases[root.id] = others
 
     colleges = {
         col.id: col
@@ -225,6 +292,7 @@ def _course_topology(request=None):
         "aliases": aliases,
         "mounts": mounts,
         "display": display,
+        "approved_counts": approved_counts,
         "colleges": colleges,
     }
 
@@ -286,6 +354,11 @@ def _search_courses_v2(request, query, page, page_size):
     def members_of(group):
         return [group["root"]] + topo["aliases"].get(group["root"].id, [])
 
+    def mounted_members_of(group):
+        members = members_of(group)
+        mounted = [m for m in members if m.id in topo["mounts"]]
+        return mounted or [group["root"]]
+
     # 有效课程来源与树一致：根与别名都没有有效挂载的组（孤儿课程）排除；
     # 根本身没挂目录但有效别名挂树时仍返回（路径取别名挂载点）。
     pre_filter = [
@@ -295,18 +368,26 @@ def _search_courses_v2(request, query, page, page_size):
     visible_groups = list(pre_filter)
     keyword_total = len(pre_filter)
 
-    # 2) 过滤（作用于根课程字段）
+    # 2) 过滤（同码收敛组内任一有效成员命中即保留）
     if course_type:
-        pre_filter = [g for g in pre_filter if g["root"].course_type == course_type]
+        pre_filter = [
+            g for g in pre_filter
+            if g["root"].course_type == course_type
+            or any(m.course_type == course_type for m in mounted_members_of(g))
+        ]
     if college_id is not None:
-        pre_filter = [g for g in pre_filter if g["root"].college_id == college_id]
+        pre_filter = [
+            g for g in pre_filter
+            if g["root"].college_id == college_id
+            or any(m.college_id == college_id for m in mounted_members_of(g))
+        ]
     total = len(pre_filter)
     # 页码超过末页时返回末页（前端负责 replace 修正 URL）
     total_pages = max(1, -(-total // page_size))
     if page > total_pages:
         page = total_pages
 
-    # 3) 排序（相关度分层 → 代码、根 ID；名称按显示名、根 ID）
+    # 3) 排序（相关度分层 → 同名课程相邻且有资料优先 → 代码、根 ID；名称按显示名、根 ID）
     def primary_display(group):
         for member in members_of(group):
             name = topo["display"].get(member.id)
@@ -332,29 +413,38 @@ def _search_courses_v2(request, query, page, page_size):
             tier = 4
         group["tier"] = tier
         group["display_name"] = primary_display(group)
+        group["approved_count"] = sum(
+            topo["approved_counts"].get(member.id, 0) for member in members
+        )
 
     if sort == "name":
         pre_filter.sort(key=lambda g: (g["display_name"], g["root"].id))
     else:
-        pre_filter.sort(key=lambda g: (g["tier"], g["root"].code or "", g["root"].id))
+        name_best_count = {}
+        for group in pre_filter:
+            key = (group["tier"], group["display_name"])
+            cnt = group["approved_count"]
+            if cnt > name_best_count.get(key, -1):
+                name_best_count[key] = cnt
+        pre_filter.sort(key=lambda g: (
+            g["tier"],
+            0 if name_best_count[(g["tier"], g["display_name"])] > 0 else 1,
+            g["display_name"],
+            -g["approved_count"],
+            g["root"].code or "",
+            g["root"].id,
+        ))
 
     start = (page - 1) * page_size
     page_groups = pre_filter[start:start + page_size]
 
-    # 4) 分页后批量补齐：别名代码、有效路径、公开资料计数
+    # 4) 分页后批量补齐：别名代码、有效路径、任课教师
     count_ids = set()
     for group in page_groups:
         for member in members_of(group):
             count_ids.add(member.id)
-    count_map = {}
     teacher_map = {}
     if count_ids:
-        count_map = {
-            row["course_id"]: row["n"]
-            for row in Material.objects.filter(
-                course_id__in=count_ids, review_status="approved",
-            ).values("course_id").annotate(n=Count("id"))
-        }
         for course_id, teacher in Material.objects.filter(
             course_id__in=count_ids, review_status="approved",
         ).exclude(teacher="").values_list("course_id", "teacher").distinct().order_by("course_id", "teacher"):
@@ -365,18 +455,29 @@ def _search_courses_v2(request, query, page, page_size):
         root = group["root"]
         members = members_of(group)
         codes = []
+        seen_norm_codes = set()
         for member in members:
-            if member.code and member.code not in codes:
-                codes.append(member.code)
+            raw_code = (member.code or "").strip()
+            if not raw_code:
+                continue
+            code_key = _normalize_course_code(raw_code) or raw_code
+            if code_key not in seen_norm_codes:
+                seen_norm_codes.add(code_key)
+                codes.append(raw_code)
         paths = []
+        seen_paths = set()
         for member in members:
             for mount in topo["mounts"].get(member.id, ()):
+                seg_key = tuple(mount.segments)
+                if seg_key in seen_paths:
+                    continue
+                seen_paths.add(seg_key)
                 paths.append({
                     "category_id": mount.category_id,
                     "segments": list(mount.segments),
                 })
         paths.sort(key=lambda p: (len(p["segments"]), p["segments"]))
-        count = sum(count_map.get(member.id, 0) for member in members)
+        count = group["approved_count"]
         matched = []
         if group["code_hit"]:
             matched.append("code")
@@ -401,11 +502,14 @@ def _search_courses_v2(request, query, page, page_size):
     facet_colleges = []
     seen = set()
     for group in visible_groups:
-        cid = group["root"].college_id
-        if cid and cid not in seen and cid in topo["colleges"]:
-            seen.add(cid)
-            col = topo["colleges"][cid]
-            facet_colleges.append({"id": col.id, "name": col.short_name or col.name})
+        candidate_cids = [group["root"].college_id] + [
+            m.college_id for m in mounted_members_of(group)
+        ]
+        for cid in candidate_cids:
+            if cid and cid not in seen and cid in topo["colleges"]:
+                seen.add(cid)
+                col = topo["colleges"][cid]
+                facet_colleges.append({"id": col.id, "name": col.short_name or col.name})
     facet_colleges.sort(key=lambda c: c["id"])
     return keyword_total, total, page, items, {"colleges": facet_colleges}
 

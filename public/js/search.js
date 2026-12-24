@@ -1296,6 +1296,29 @@
         handleQaClick(qaLink);
         return;
       }
+      // 整张结果卡片可点击（排除交互子元素、「更多目录」区域及划词选择）
+      var itemRow = e.target.closest('.sr-item');
+      if (itemRow && !e.target.closest('a, button, input, select, textarea, .sr-paths')) {
+        if (e.button !== 0) return;
+        var sel = window.getSelection ? String(window.getSelection()) : '';
+        if (sel) return;
+        var primary = itemRow.querySelector('.sr-item-title');
+        if (!primary) return;
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) {
+          if (primary.href && primary.href.indexOf('javascript:') !== 0) {
+            window.open(primary.href, '_blank', 'noopener');
+          }
+          return;
+        }
+        if (primary.hasAttribute('data-sr-path')) {
+          handleCourseClick(primary);
+        } else if (primary.hasAttribute('data-sr-file')) {
+          handleFileClick(primary);
+        } else if (primary.hasAttribute('data-sr-qa')) {
+          handleQaClick(primary);
+        }
+        return;
+      }
     });
   }
 
@@ -1363,6 +1386,8 @@
     }).then(function () {
       if (!guardValid(guard)) return;
       if (typeof navToCoursePath !== 'function') return;
+      var courseId = link.getAttribute('data-sr-course');
+      if (courseId) saveSearchFocus('course:' + courseId);
       navToCoursePath(segments).then(function (ok) {
         if (ok) return;
         if (!guardValid(guard)) return;

@@ -272,10 +272,13 @@
   gap: var(--space-sm);
   padding: 16px var(--space-md);
   border-bottom: 1px solid var(--line);
+  cursor: pointer;
 }
 
 @media (hover: hover) {
   .sr-item:hover { background: var(--muted); }
+  .sr-item:hover .sr-item-title { color: var(--link); }
+  .sr-item:has(.sr-paths:hover) .sr-item-title { color: var(--heading); }
 }
 @media (min-width: 960px) {
   [data-sr-group="course"] .sr-group-body,
@@ -393,6 +396,7 @@ html[data-bnu-theme="dark"] .sr-mark {
 /* 多归属展开 */
 .sr-paths {
   margin-top: 6px;
+  cursor: default;
 }
 
 .sr-paths-toggle {
@@ -414,6 +418,10 @@ html[data-bnu-theme="dark"] .sr-mark {
   border-left: 2px solid var(--line);
 }
 
+.sr-paths-list[hidden] {
+  display: none;
+}
+
 .sr-path-link {
   color: var(--body);
   font-size: var(--fs-sm);
@@ -421,6 +429,7 @@ html[data-bnu-theme="dark"] .sr-mark {
   overflow-wrap: anywhere;
   border-radius: var(--radius-sm);
   padding: 2px 4px;
+  cursor: pointer;
 }
 
 .sr-path-link:hover {

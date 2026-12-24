@@ -274,6 +274,34 @@ class SearchPageBrowserTest(StaticLiveServerTestCase):
         self.assertEqual(self.page.evaluate('history.state.searchQuery'), '搜索学导论')
         self.assertEqual(self.page.evaluate('history.state.searchType'), 'all')
 
+    def test_search_card_clickable_and_more_paths_collapsed(self):
+        """整张结果卡片可点击，「更多目录」默认折叠且可正常展开/收起。"""
+        def add_second_mount():
+            extra_major = CourseCategory.objects.create(name='第二专业', parent=self.college_cat)
+            CourseCategory.objects.create(name=self.course.name, parent=extra_major, course=self.course)
+        self.db_call(add_second_mount)
+        self._login()
+        self.page.evaluate("setAppearance('material_browse_mode', 'directory')")
+        self._search_from_top('搜索学')
+        self.page.wait_for_selector('[data-sr-group="course"] .sr-paths-toggle')
+        # 「更多目录」默认折叠，不被 display:flex 覆盖
+        self.assertFalse(self.page.locator('[data-sr-group="course"] .sr-paths-list').is_visible())
+        self.page.click('[data-sr-group="course"] .sr-paths-toggle')
+        self.assertTrue(self.page.locator('[data-sr-group="course"] .sr-paths-list').is_visible())
+        self.page.click('[data-sr-group="course"] .sr-paths-toggle')
+        self.assertFalse(self.page.locator('[data-sr-group="course"] .sr-paths-list').is_visible())
+        # 点击卡片元信息区域（非标题 <a>）应直接进入课程目录
+        course_card = self.page.locator('[data-sr-group="course"] .sr-item--course', has_text='搜索学导论')
+        course_card.locator('.sr-item-meta').click()
+        self.page.wait_for_selector('#explorerView.active')
+        self.page.wait_for_function('expPath && expPath[expPath.length - 1] === "搜索学导论"')
+        self.page.go_back()
+        self.page.wait_for_selector('#searchView.active')
+        # 资料结果点击箭头区域也可打开详情
+        self.page.wait_for_selector('[data-sr-group="material"] .sr-item--material .sr-item-arrow')
+        self.page.click('[data-sr-group="material"] .sr-item--material .sr-item-arrow')
+        self.page.wait_for_selector('#fileDetailView.active')
+
     def test_course_result_respects_plaza_preference(self):
         self._login()
         self.page.evaluate("setAppearance('material_browse_mode', 'plaza')")
