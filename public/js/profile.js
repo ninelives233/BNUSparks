@@ -32,7 +32,7 @@
       // 头像：有真实图片则显示 img，否则首字母
       var initial = (data.nickname || '').charAt(0);
       if (data.avatar_url) {
-        avatarEl.innerHTML = '<img src="' + esc(data.avatar_url) + '" alt="avatar" style="width:80px;height:80px;border-radius:50%;object-fit:cover">';
+        avatarEl.innerHTML = '<img src="' + esc(data.avatar_url) + '" alt="avatar" style="width:100%;height:100%;border-radius:50%;object-fit:cover">';
       } else {
         if (initial) avatarEl.textContent = initial;
         else avatarEl.innerHTML = iconSvg('user');

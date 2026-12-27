@@ -1750,36 +1750,142 @@ html[data-bnu-theme="dark"] .reupload-info {
 #rankingsView .rankings-trending-bar button.is-active { color: var(--heading); border-bottom-color: var(--copper); font-weight: 600; }
 #rankingsView .rankings-trending-bar button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 :is(#rankingsView, #recentAllView) .rankings-item, #leaderboardView .lb-list { background: var(--sheet); border-color: var(--line); }
-@media (max-width: 767px) {
-  #profileView .profile-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  #profileView .user-stats-row { gap: 8px; }
-  #profileView .user-stat-card { min-width: 0; padding: 12px 6px; }
-  #profileView .profile-row { flex-wrap: wrap; }
-}
 @media (prefers-reduced-motion: reduce) {
   #profileView *, #notifView *, #rankingsView *, #leaderboardView * { transition-duration: 0s !important; animation-duration: 0s !important; }
 }
 
 /* R3: 个人资料和排行榜纸面账册。 */
-#profileView .profile-page-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:20px; }
-#profileView .profile-section-title { margin:0; padding:0; border:0; font-weight:700; }
-#profileView .profile-public-link { border:1px solid var(--line); background:var(--sheet); color:var(--link); border-radius:5px; padding:9px 12px; cursor:pointer; }
-#profileView .user-stats-row { gap:0; background:var(--sheet); border:1px solid var(--line); border-radius:var(--radius-md); padding:20px 0; }
-#profileView .user-stat-card { border:0; border-radius:0; padding:4px 8px; background:transparent; }
-#profileView .user-stat-card + .user-stat-card { border-left:1px solid var(--line); }
-#profileView .user-stat-card .usc-value { font:400 36px/1.1 var(--serif); font-variant-numeric:tabular-nums; }
-#profileView .usc-label { display:flex; align-items:center; justify-content:center; gap:6px; }
-#profileView .usc-label .ui-icon { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.6; }
-#profileView .profile-layout { grid-template-columns:minmax(0,1.8fr) minmax(0,1fr); gap:20px; align-items:stretch; margin-bottom:var(--space-xl); }
-#profileView .profile-layout > :is(.profile-card, .profile-public-card) { margin:0; height:100%; }
-#profileView .profile-card { display:grid; grid-template-columns:80px minmax(0,1fr); grid-template-rows:auto 1fr; align-items:start; gap:16px; }
-#profileView .profile-card-title { grid-column:1/-1; margin:0; font:600 20px/1.4 var(--serif); color:var(--heading); }
-#profileView .profile-info { gap:0; height:100%; }
-#profileView .profile-row, #profileView .dm-toggle-row { border-top:1px solid var(--line); padding:11px 0; min-height:48px; }
-#profileView .profile-actions { margin-top:auto; padding-top:12px; border-top:1px solid var(--line); }
-#profileView .profile-edit-btn, #profileView .profile-action-btn { background:transparent; border:0; color:var(--link); box-shadow:none; }
-#profileView .profile-public-card { min-width:0; display:flex; flex-direction:column; }
-#profileView .profile-public-card .ppc-save-btn { margin-top:auto; align-self:flex-start; }
+#profileView .about-page > .container { max-width: 1180px; }
+#profileView .profile-page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+#profileView .profile-section-title { margin: 0; padding: 0; border: 0; font-weight: 700; }
+#profileView .profile-public-link {
+  border: 1px solid var(--card-border); background: var(--card-bg); color: var(--link);
+  border-radius: var(--radius-sm); padding: 8px 14px; font-size: 0.86rem; font-weight: 500; cursor: pointer;
+  transition: border-color var(--t-fast), background-color var(--t-fast), color var(--t-fast);
+}
+#profileView .profile-public-link:hover { border-color: var(--edge); background: var(--card-bg-hover); }
+#profileView .user-stats-row {
+  gap: 0; background: var(--card-bg); border: 1px solid var(--card-border);
+  border-radius: var(--radius-md); box-shadow: var(--card-shadow); padding: 18px 0; margin-bottom: 22px;
+}
+#profileView .user-stat-card { border: 0; border-radius: 0; padding: 4px 12px; background: transparent; }
+#profileView .user-stat-card + .user-stat-card { border-left: 1px solid var(--line); }
+#profileView .user-stat-card .usc-value { font: 400 34px/1.1 var(--serif); font-variant-numeric: tabular-nums; }
+#profileView .usc-label { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; color: var(--subtle); }
+#profileView .usc-label .ui-icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+
+#profileView .profile-layout {
+  display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 24px; align-items: stretch; margin-bottom: var(--space-xl);
+}
+#profileView .profile-layout > :is(.profile-card, .profile-public-card) {
+  margin: 0; height: 100%; min-width: 0;
+  padding: clamp(22px, 2.2vw, 28px) clamp(20px, 2.4vw, 30px);
+  background: var(--card-bg); border: 1px solid var(--card-border);
+  border-radius: var(--radius-md); box-shadow: var(--card-shadow);
+  display: flex; flex-direction: column; align-items: stretch; gap: 0;
+}
+#profileView .profile-card-title,
+#profileView .profile-public-card .ppc-title {
+  margin: 0; font: 600 1.2rem/1.35 var(--serif); color: var(--heading); letter-spacing: 0.01em;
+}
+#profileView .profile-avatar-strip {
+  display: flex; align-items: center; gap: 16px; padding: 18px 0 20px;
+}
+#profileView .profile-avatar-circle {
+  width: 68px; height: 68px; font-size: 1.75rem; color: var(--heading);
+  border: 1px solid var(--card-border); overflow: hidden;
+}
+#profileView .profile-avatar-circle img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#profileView .profile-avatar-upload {
+  width: 28px; height: 28px; bottom: -2px; right: -2px;
+  background: var(--sheet); border: 1px solid var(--edge); color: var(--body); box-shadow: var(--shadow-xs);
+}
+#profileView .profile-avatar-upload:hover { transform: scale(1.08); background: var(--navy-surface); color: var(--link); border-color: var(--link); }
+#profileView .profile-avatar-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+#profileView .profile-avatar-trigger-btn {
+  padding: 0; border: 0; background: transparent; color: var(--link);
+  font: 500 0.88rem/1.4 var(--sans); cursor: pointer;
+}
+#profileView .profile-avatar-trigger-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+#profileView .profile-avatar-hint { font-size: 0.78rem; color: var(--subtle); line-height: 1.45; }
+
+#profileView .profile-info { flex: 1; display: flex; flex-direction: column; gap: 0; min-width: 0; }
+#profileView .profile-row {
+  display: flex; align-items: center; gap: 16px; padding: 15px 0; min-height: 50px;
+  border-top: 1px solid var(--line); border-bottom: 0;
+}
+#profileView .profile-label {
+  width: 72px; min-width: 72px; flex-shrink: 0; font-size: 0.85rem; color: var(--subtle); font-weight: 500;
+}
+#profileView .profile-value {
+  flex: 1; min-width: 0; font-size: 0.94rem; color: var(--heading); font-weight: 500;
+  line-height: 1.5; overflow-wrap: anywhere;
+}
+#profileView .profile-edit-btn {
+  margin-left: auto; flex-shrink: 0; gap: 4px; padding: 5px 8px;
+  border: 0; border-radius: var(--radius-xs); background: transparent; color: var(--link);
+  font-size: 0.84rem; font-weight: 500; box-shadow: none;
+}
+#profileView .profile-edit-btn:hover { background: var(--navy-surface); }
+#profileView .profile-actions { margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line); }
+#profileView .profile-action-btn {
+  padding: 8px 16px; border: 1px solid var(--edge); border-radius: var(--radius-sm);
+  background: var(--sheet); color: var(--body); font-size: 0.86rem; font-weight: 500; box-shadow: none;
+}
+#profileView .profile-action-btn:hover { border-color: var(--link); color: var(--link); background: var(--navy-surface); }
+
+#profileView .profile-public-card .ppc-hint {
+  margin: 8px 0 16px; font-size: 0.84rem; color: var(--subtle); line-height: 1.65;
+}
+#profileView .profile-public-card .ppc-toggles {
+  border-bottom: 1px solid var(--line); margin-bottom: 18px;
+}
+#profileView .dm-toggle-row {
+  padding: 12px 0; min-height: 48px; gap: 16px; border-top: 1px solid var(--line);
+}
+#profileView .dm-toggle-label { font-size: 0.88rem; color: var(--body); line-height: 1.45; }
+#profileView .profile-public-card .ppc-fields {
+  display: flex; flex-direction: column; gap: 14px; margin-bottom: 18px;
+}
+#profileView .profile-public-card .ppc-field { margin-bottom: 0; }
+#profileView .profile-public-card .ppc-field label {
+  display: block; font-size: 0.84rem; font-weight: 500; color: var(--body); margin-bottom: 6px;
+}
+#profileView .profile-public-card .ppc-field input,
+#profileView .profile-public-card .ppc-field textarea {
+  width: 100%; padding: 10px 13px; border: 1px solid var(--edge); border-radius: var(--radius-sm);
+  font-size: 0.9rem; line-height: 1.5; background: var(--sheet); color: var(--heading);
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+#profileView .profile-public-card .ppc-field :is(input, textarea)::placeholder {
+  color: var(--subtle); opacity: 0.82;
+}
+#profileView .profile-public-card .ppc-field input:focus,
+#profileView .profile-public-card .ppc-field textarea:focus {
+  outline: none; border-color: var(--focus); box-shadow: var(--focus-ring);
+}
+#profileView .profile-public-card .ppc-field textarea { min-height: 84px; line-height: 1.6; }
+#profileView .profile-public-card .ppc-char-count { margin-top: 4px; font-size: 0.76rem; color: var(--subtle); }
+#profileView .profile-public-card .ppc-actions {
+  display: flex; align-items: center; gap: 12px; margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line);
+}
+#profileView .profile-public-card .ppc-save-btn {
+  margin-top: 0; padding: 9px 22px; border-radius: var(--radius-sm); font-size: 0.88rem; font-weight: 500;
+}
+html[data-bnu-theme="dark"] #profileView .profile-public-card .ppc-field :is(input, textarea) {
+  background: var(--muted); border-color: var(--line); color: var(--heading);
+}
+html[data-bnu-theme="dark"] #profileView .profile-public-card .ppc-field :is(input, textarea):focus {
+  border-color: var(--focus);
+}
+html[data-bnu-theme="dark"] #profileView .profile-action-btn {
+  background: var(--muted); border-color: var(--line); color: var(--body);
+}
+html[data-bnu-theme="dark"] #profileView .profile-action-btn:hover {
+  border-color: var(--link); color: var(--link); background: var(--navy-surface);
+}
+#profileView :is(button, a):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 :is(#rankingsView, #recentAllView) .ranking-paper, #leaderboardView .lb-list { background:var(--sheet); border:1px solid var(--line); border-radius:var(--radius-md); overflow:hidden; box-shadow:none; }
 :is(#rankingsView, #recentAllView) .ranking-paper .rankings-item { margin:0; border:0; border-radius:0; border-bottom:1px solid var(--line); background:transparent; }
 :is(#rankingsView, #recentAllView) .ranking-paper .rankings-item:last-child { border-bottom:0; }
@@ -1800,14 +1906,23 @@ html[data-bnu-theme="dark"] .reupload-info {
   #leaderboardView .leaderboard-tabs { gap:14px; }
   #leaderboardView .leaderboard-tabs .lb-tab { font-size:0.8rem; gap:4px; }
 }
-@media (max-width:767px) {
-  #profileView .profile-layout { grid-template-columns:minmax(0,1fr); gap:16px; }
+@media (max-width:1040px) {
+  #profileView .profile-layout { grid-template-columns:minmax(0,1fr); gap:20px; }
   #profileView .profile-layout > :is(.profile-card, .profile-public-card) { height:auto; }
-  #profileView .user-stats-row { gap:0; }
+}
+@media (max-width:767px) {
+  #profileView .user-stats-row { gap:0; padding:14px 0; }
+  #profileView .user-stat-card { padding:4px 6px; }
   #profileView .user-stat-card .usc-value { font-size:28px; }
-  #profileView .profile-card { grid-template-columns:minmax(0,1fr); }
-  #profileView .profile-row { flex-wrap:wrap; }
   :is(#rankingsView, #recentAllView) .ri-stat { font-size:1rem; }
+}
+@media (max-width:640px) {
+  #profileView .profile-layout > :is(.profile-card, .profile-public-card) { padding:20px 18px; }
+  #profileView .profile-avatar-circle { width:60px; height:60px; font-size:1.55rem; }
+  #profileView .profile-row { flex-wrap:nowrap; align-items:flex-start; gap:12px; padding:12px 0; }
+  #profileView .profile-label { width:64px; min-width:64px; padding-top:2px; font-size:0.82rem; }
+  #profileView .profile-value { font-size:0.9rem; overflow:visible; text-overflow:clip; }
+  #profileView .profile-edit-btn { margin-left:auto; margin-top:-2px; padding:3px 8px; width:auto; text-align:left; }
 }
 :is(#rankingsView, #recentAllView) .ri-stat { display:flex; flex-direction:column; align-items:flex-end; line-height:1.2; }
 :is(#rankingsView, #recentAllView) .ri-stat b { font:400 25px/1.1 var(--serif); }
@@ -1928,7 +2043,6 @@ html[data-bnu-theme="dark"] .reupload-info {
 #userPublicView .pc-item:hover { background: var(--card-bg-hover); border-color: var(--edge); transform: translateY(-1px); }
 #userPublicView .pc-item-title { color: var(--heading); }
 
-#profileView :is(.profile-card, .profile-public-card, .user-stats-row) { border-radius: 4px; background: transparent; box-shadow: none; }
 #qaComposeView .qa-l1-chip { border-radius: 4px; }
 #qaComposeView .qa-compose-card { border-radius: 4px; box-shadow: none; }
 :is(#aboutView, #rankingsView, #recentAllView, #myUploadsView, #myFavoritesView, #userPublicView, #notifView) :is(button, a):focus-visible {

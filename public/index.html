@@ -62,7 +62,7 @@
 </script>
 <link rel="stylesheet" href="/static/css/tokens.css?v=461">
 <link rel="stylesheet" href="/static/css/base.css?v=465">
-<link rel="stylesheet" href="/static/css/user.css?v=465">
+<link rel="stylesheet" href="/static/css/user.css?v=468">
 <link rel="stylesheet" href="/static/css/files.css?v=461">
 <link rel="stylesheet" href="/static/css/announcement.css?v=461">
 <link rel="stylesheet" href="/static/css/components.css?v=440">
@@ -923,10 +923,16 @@
       <!-- 现有资料卡片 -->
       <div class="profile-card">
         <h3 class="profile-card-title">个人资料</h3>
-        <div class="profile-avatar">
-          <div class="profile-avatar-circle" id="profileAvatar"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ui-icon-user"></use></svg></div>
-          <button type="button" class="profile-avatar-upload" onclick="triggerAvatarUpload()" title="更换头像" aria-label="更换头像"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ui-icon-camera"></use></svg></button>
-          <input type="file" id="avatarUploadInput" accept="image/jpeg,image/png,image/gif,image/webp" style="display:none" onchange="handleAvatarUpload(event)">
+        <div class="profile-avatar-strip">
+          <div class="profile-avatar">
+            <div class="profile-avatar-circle" id="profileAvatar"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ui-icon-user"></use></svg></div>
+            <button type="button" class="profile-avatar-upload" onclick="triggerAvatarUpload()" title="更换头像" aria-label="更换头像"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ui-icon-camera"></use></svg></button>
+            <input type="file" id="avatarUploadInput" accept="image/jpeg,image/png,image/gif,image/webp" style="display:none" onchange="handleAvatarUpload(event)">
+          </div>
+          <div class="profile-avatar-meta">
+            <button type="button" class="profile-avatar-trigger-btn" onclick="triggerAvatarUpload()">更换头像</button>
+            <span class="profile-avatar-hint">支持 JPG、PNG、GIF、WebP，不超过 2MB</span>
+          </div>
         </div>
         <div class="profile-info">
           <div class="profile-row">
@@ -1025,33 +1031,39 @@
       <div class="profile-public-card">
         <div class="ppc-title">公开资料</div>
         <p class="ppc-hint">身份标签默认公开显示，可分别隐藏培养层次、学院或专业。您上传的文件列表也在展示范围内。</p>
-        <div class="dm-toggle-row">
-          <span class="dm-toggle-label">在公开资料中显示培养层次</span>
-          <button type="button" class="ios-toggle" id="toggleShowEducation" aria-label="在公开资料中显示培养层次" aria-pressed="false" onclick="toggleIdentityPublic('education')"><span class="ios-toggle-knob"></span></button>
+        <div class="ppc-toggles">
+          <div class="dm-toggle-row">
+            <span class="dm-toggle-label">在公开资料中显示培养层次</span>
+            <button type="button" class="ios-toggle" id="toggleShowEducation" aria-label="在公开资料中显示培养层次" aria-pressed="false" onclick="toggleIdentityPublic('education')"><span class="ios-toggle-knob"></span></button>
+          </div>
+          <div class="dm-toggle-row">
+            <span class="dm-toggle-label">在公开资料中显示学院</span>
+            <button type="button" class="ios-toggle" id="toggleShowCollege" aria-label="在公开资料中显示学院" aria-pressed="false" onclick="toggleIdentityPublic('college')"><span class="ios-toggle-knob"></span></button>
+          </div>
+          <div class="dm-toggle-row">
+            <span class="dm-toggle-label">在公开资料中显示专业</span>
+            <button type="button" class="ios-toggle" id="toggleShowMajor" aria-label="在公开资料中显示专业" aria-pressed="false" onclick="toggleIdentityPublic('major')"><span class="ios-toggle-knob"></span></button>
+          </div>
         </div>
-        <div class="dm-toggle-row">
-          <span class="dm-toggle-label">在公开资料中显示学院</span>
-          <button type="button" class="ios-toggle" id="toggleShowCollege" aria-label="在公开资料中显示学院" aria-pressed="false" onclick="toggleIdentityPublic('college')"><span class="ios-toggle-knob"></span></button>
+        <div class="ppc-fields">
+          <div class="ppc-field">
+            <label for="pubContactEmail">联系邮箱</label>
+            <input type="email" id="pubContactEmail" placeholder="不填写则视为不可见">
+          </div>
+          <div class="ppc-field">
+            <label for="pubContactWay">联系方式</label>
+            <input type="text" id="pubContactWay" placeholder="不填写则视为不可见">
+          </div>
+          <div class="ppc-field">
+            <label for="pubBio">个人简介（200字以内）</label>
+            <textarea id="pubBio" maxlength="200" placeholder="介绍你自己…"></textarea>
+            <div class="ppc-char-count"><span id="pubBioCount">0</span>/200</div>
+          </div>
         </div>
-        <div class="dm-toggle-row">
-          <span class="dm-toggle-label">在公开资料中显示专业</span>
-          <button type="button" class="ios-toggle" id="toggleShowMajor" aria-label="在公开资料中显示专业" aria-pressed="false" onclick="toggleIdentityPublic('major')"><span class="ios-toggle-knob"></span></button>
+        <div class="ppc-actions">
+          <button class="ppc-save-btn" onclick="savePublicProfile()">保存公开资料</button>
+          <div id="pubProfileMsg" style="font-size:0.84rem;color:var(--success);display:none">已保存</div>
         </div>
-        <div class="ppc-field">
-          <label for="pubContactEmail">联系邮箱</label>
-          <input type="email" id="pubContactEmail" placeholder="不填写则视为不可见">
-        </div>
-        <div class="ppc-field">
-          <label for="pubContactWay">联系方式</label>
-          <input type="text" id="pubContactWay" placeholder="不填写则视为不可见">
-        </div>
-        <div class="ppc-field">
-          <label for="pubBio">个人简介（200字以内）</label>
-          <textarea id="pubBio" maxlength="200" placeholder="介绍你自己…"></textarea>
-          <div class="ppc-char-count"><span id="pubBioCount">0</span>/200</div>
-        </div>
-        <button class="ppc-save-btn" onclick="savePublicProfile()">保存公开资料</button>
-        <div id="pubProfileMsg" style="font-size:0.82rem;color:var(--success);margin-top:6px;display:none">已保存</div>
       </div>
       </div>
     </div>
@@ -1840,7 +1852,7 @@
 <script src="/static/js/monitoring-events.js?v=388" defer></script>
 <script src="/static/js/appearance.js?v=15" defer></script>
 <script src="/static/js/auth.js?v=465" defer></script>
-<script src="/static/js/profile.js?v=466" defer></script>
+<script src="/static/js/profile.js?v=468" defer></script>
 <script src="/static/js/notifications.js?v=466" defer></script>
 <script src="/static/js/admin-core.js?v=429" defer></script>
 <script src="/static/js/views.js?v=466" defer></script>
