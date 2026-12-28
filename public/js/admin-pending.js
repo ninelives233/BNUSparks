@@ -352,7 +352,7 @@
   // ── 新建课程申请（v=142，v=145 改版：分段控制器「课程创建」分类下展示）──
   // 卡片随后端「卡片消失规则」：pending 一直显示；approved 且随附文件仍在待审 → 等待态
   function _courseRequestsSectionHtml(requests) {
-    var approvable = requests.filter(function(r) { return r.status === 'pending' && !r.is_own; });
+    var approvable = requests.filter(function(r) { return r.status === 'pending' && (!r.is_own || r.can_self_review); });
     var html = '';
     if (approvable.length) {
       html += '<div class="cr-batch-bar"><button class="admin-btn admin-btn-approve" onclick="batchApproveCourseRequests(this)">' + iconSvg('bolt') + ' 一键通过全部申请</button></div>';
@@ -409,7 +409,7 @@
     }
 
     var actions = '';
-    if (req.is_own) {
+    if (req.is_own && !req.can_self_review) {
       actions = '<div class="pc-own">你的申请，等待其他审核员处理</div>';
     } else if (req.status === 'pending') {
       // v=165：will_link → 批准后为壳节点（链接到既有课程），按钮文案同步

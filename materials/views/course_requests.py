@@ -5,13 +5,16 @@ BNU Sparks · 木铎星火 — 新建课程申请 API
 - 管理端：待审列表（卡片消失规则）、批准（建课程文件夹→操作记录）、驳回、分段一键过审
 """
 import json
+import logging
+import random
 import shutil
+import time
 from pathlib import Path
 from uuid import uuid4
 
 from django.conf import settings
 from django.contrib.auth.models import User
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, OperationalError, transaction
 from django.db.models import Count, Max, Q
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
@@ -34,6 +37,10 @@ from ..models import (
     College, Course, CourseCategory, CourseCreationRequest, CourseFavorite,
     UserProfile, Material, MaterialType, Notification, FolderOperation,
 )
+
+
+logger = logging.getLogger(__name__)
+_AUTO_APPROVE_MAX_ATTEMPTS = 4
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -385,6 +392,18 @@ def _can_review_request(user, req):
     return _category_covered(profile, req.target_category)
 
 
+def _can_self_review_request(user, req):
+    """本人提交的建课申请仅在具备目标位置直接建课权限时允许自审（如总管理员或辖区内版主）。"""
+    if req.user_id != user.id:
+        return True
+    target = (
+        req.general_category
+        if req.course_type == CourseCreationRequest.Type.GENERAL
+        else req.target_category
+    )
+    return target is not None and _can_create_under(user, target)
+
+
 def _request_covered_by_subordinate(req, sub_cat_ids):
     """申请目标位置是否落在任一下级版主（小版主）管辖板块内。
 
@@ -705,12 +724,26 @@ def api_course_request_create(request):
     )
 
     if is_auto:
-        try:
-            with transaction.atomic():
-                new_cat, err = _approve_request(req, request.user)
-            if err is not None:
-                raise RuntimeError("auto-approve failed")
-        except Exception:
+        new_cat = None
+        last_exc = None
+        for attempt in range(_AUTO_APPROVE_MAX_ATTEMPTS):
+            try:
+                with transaction.atomic():
+                    new_cat, err = _approve_request(req, request.user)
+                if err is not None:
+                    raise RuntimeError("auto-approve failed")
+                last_exc = None
+                break
+            except OperationalError as exc:
+                last_exc = exc
+                if attempt + 1 < _AUTO_APPROVE_MAX_ATTEMPTS:
+                    time.sleep(random.uniform(0.05, 0.15) * (attempt + 1))
+                    continue
+            except Exception as exc:
+                last_exc = exc
+                break
+        if last_exc is not None or new_cat is None:
+            logger.exception("auto-approve course creation request %s failed", req.id)
             # 自动建课失败（目标位置异常/课程代码冲突）→ 回退为普通待审申请
             is_auto = False
             req.auto_approved = False
@@ -999,6 +1032,9 @@ def api_moderation_course_requests(request):
                 req.assigned_moderator.first_name or req.assigned_moderator.username
             ) if req.assigned_moderator_id else None,
             "is_own": req.user_id == request.user.id,
+            "can_self_review": bool(
+                req.user_id == request.user.id and _can_self_review_request(request.user, req)
+            ),
             "will_link": linked_course is not None,
             "existing_course_name": linked_course.name if linked_course else "",
             "materials": mats,
@@ -1152,6 +1188,8 @@ def api_moderation_course_request_approve(request, request_id):
         return _err("申请不存在", 404)
     if not _can_review_request(request.user, req):
         return _err("无权操作该申请", 403)
+    if not _can_self_review_request(request.user, req):
+        return _err("无权审核自己提交的跨辖区课程申请", 403)
     if req.status == CourseCreationRequest.Status.APPROVED:
         return _err("该申请已通过", 409)
     if req.status == CourseCreationRequest.Status.REJECTED:
@@ -1195,6 +1233,8 @@ def api_moderation_course_request_reject(request, request_id):
         return _err("申请不存在", 404)
     if not _can_review_request(request.user, req):
         return _err("无权操作该申请", 403)
+    if not _can_self_review_request(request.user, req):
+        return _err("无权审核自己提交的跨辖区课程申请", 403)
     if req.status != CourseCreationRequest.Status.PENDING:
         return _err("该申请已处理，无法驳回", 409)
     try:
@@ -1266,6 +1306,7 @@ def api_moderation_course_requests_batch_approve(request):
     pending = [
         r for r in qs
         if _can_review_request(request.user, r)
+        and _can_self_review_request(request.user, r)
         and r.status == CourseCreationRequest.Status.PENDING
         and (include_subordinate or not _request_covered_by_subordinate(r, sub_cat_ids))
     ]

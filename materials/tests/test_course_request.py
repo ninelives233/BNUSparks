@@ -614,3 +614,84 @@ class CourseRequestApproveTest(BnuTestCase):
             "course_type": "general", "course_name": "越层课", "course_code": "GEN02997",
             "general_category_id": self.gen.id,
         }).status_code, 403)
+
+
+class CourseRequestSelfReviewAndAutoRetryTest(BnuTestCase):
+    """总管理员/辖区内管理员的自审权限与 SQLite 瞬态锁自动建课重试。"""
+
+    def setUp(self):
+        super().setUp()
+        self.root, self.gen, self.leaf = _build_general_tree()
+
+    def test_super_admin_can_self_approve_own_pending_course_request(self):
+        req = CourseCreationRequest.objects.create(
+            user=self.admin,
+            course_type=CourseCreationRequest.Type.GENERAL,
+            course_name="天体欣赏",
+            course_code="GEN04538",
+            general_category=self.gen,
+            status=CourseCreationRequest.Status.PENDING,
+            auto_approved=False,
+        )
+        self.client.set_token(self.admin)
+        items = self.client.get_json("/api/moderation/course-requests/").json()["data"]
+        item = next(r for r in items if r["id"] == req.id)
+        self.assertTrue(item["is_own"])
+        self.assertTrue(item["can_self_review"])
+
+        resp = self.client.post_json(f"/api/moderation/course-requests/{req.id}/approve/")
+        self.assertEqual(resp.status_code, 200)
+        req.refresh_from_db()
+        self.assertEqual(req.status, CourseCreationRequest.Status.APPROVED)
+        self.assertTrue(CourseCategory.objects.filter(parent=self.gen, course__code="GEN04538").exists())
+
+    def test_moderator_outside_create_scope_cannot_self_approve(self):
+        req = CourseCreationRequest.objects.create(
+            user=self.mod,
+            course_type=CourseCreationRequest.Type.GENERAL,
+            course_name="越权自审课",
+            course_code="GEN04539",
+            general_category=self.gen,
+            assigned_moderator=self.mod,
+            status=CourseCreationRequest.Status.PENDING,
+        )
+        self.client.set_token(self.mod)
+        items = self.client.get_json("/api/moderation/course-requests/").json()["data"]
+        item = next(r for r in items if r["id"] == req.id)
+        self.assertTrue(item["is_own"])
+        self.assertFalse(item["can_self_review"])
+
+        resp = self.client.post_json(f"/api/moderation/course-requests/{req.id}/approve/")
+        self.assertEqual(resp.status_code, 403)
+        batch = self.client.post_json("/api/moderation/course-requests/batch-approve/").json()["data"]
+        self.assertEqual(batch["approved_count"], 0)
+
+    def test_auto_approve_retries_transient_sqlite_operational_error(self):
+        from unittest.mock import patch
+        from django.db import OperationalError
+        from ..views import course_requests as cr
+
+        real_approve = cr._approve_request
+        calls = {"n": 0}
+
+        def flaky_approve(req, reviewer):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise OperationalError("database is locked")
+            return real_approve(req, reviewer)
+
+        self.client.set_token(self.admin)
+        with patch.object(cr, "_approve_request", side_effect=flaky_approve), \
+             patch.object(cr.time, "sleep"):
+            resp = self.client.post_json("/api/courses/request/", {
+                "course_type": "general",
+                "course_name": "天体欣赏重演",
+                "course_code": "GEN04540",
+                "general_category_id": self.gen.id,
+            })
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()["data"]
+        self.assertTrue(data["auto_approved"])
+        self.assertEqual(calls["n"], 2)
+        req = CourseCreationRequest.objects.get(id=data["id"])
+        self.assertEqual(req.status, CourseCreationRequest.Status.APPROVED)

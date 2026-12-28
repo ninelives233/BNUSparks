@@ -2978,50 +2978,55 @@ function ttApplyImport(parsed, requests) {
   ttCloseModal();
   ttRenderAll();
   ttLoadCourseCounts();
-  ttSyncUpload(importEvent);
+  var syncJob = Promise.resolve(ttSyncUpload(importEvent)).catch(function () {});
   if (!requests.length) {
     ttRefreshRequestStatuses(true);
     return;
   }
   var direct = 0, sent = 0, failed = 0, mergedN = 0, treeDirty = false;
-  var jobs = requests.map(function (r) {
-    return api('/api/courses/request/', { method: 'POST', body: r.body })
-      .then(function (res) {
-        if (generation !== ttSyncGeneration || !ttOwnsState() || ttState.data !== parsed) return;
-        if (res && res.merged) {
-          mergedN++;
-          treeDirty = true;
-          delete ttState.requestStatuses[ttRequestCode(r.code)];
-          ttSaveRequestState(parsed, r.code, null);
-          return;
-        }
-        if (res && res.auto_approved) {
-          direct++;
-          treeDirty = true;
-          delete ttState.requestStatuses[ttRequestCode(r.code)];
-          ttSaveRequestState(parsed, r.code, null);
-          return;
-        }
-        sent++;
-        var pendingState = { status: 'pending', id: res && res.id, payload: r.body };
-        ttState.requestStatuses[ttRequestCode(r.code)] = pendingState;
-        ttSaveRequestState(parsed, r.code, pendingState);
-      })
-      .catch(function (err) {
-        if (generation !== ttSyncGeneration || !ttOwnsState() || ttState.data !== parsed) return;
-        // 「已在目标位置」= 缓存过期导致的重复申请，课程其实已建好
-        if (err && err.message && err.message.indexOf('已在') >= 0) {
-          direct++;
-          treeDirty = true;
-          delete ttState.requestStatuses[ttRequestCode(r.code)];
-          ttSaveRequestState(parsed, r.code, null);
-          return;
-        }
-        // 409 代表已经存在一条待审申请，随后从服务端刷新其真实状态。
-        failed++;
-      });
+  // 等课表同步落库后再串行提交建课申请，避免与 PUT /api/user/timetable/ 并发撞 SQLite 写锁
+  var chain = syncJob;
+  requests.forEach(function (r) {
+    chain = chain.then(function () {
+      if (generation !== ttSyncGeneration || !ttOwnsState() || ttState.data !== parsed) return;
+      return api('/api/courses/request/', { method: 'POST', body: r.body })
+        .then(function (res) {
+          if (generation !== ttSyncGeneration || !ttOwnsState() || ttState.data !== parsed) return;
+          if (res && res.merged) {
+            mergedN++;
+            treeDirty = true;
+            delete ttState.requestStatuses[ttRequestCode(r.code)];
+            ttSaveRequestState(parsed, r.code, null);
+            return;
+          }
+          if (res && res.auto_approved) {
+            direct++;
+            treeDirty = true;
+            delete ttState.requestStatuses[ttRequestCode(r.code)];
+            ttSaveRequestState(parsed, r.code, null);
+            return;
+          }
+          sent++;
+          var pendingState = { status: 'pending', id: res && res.id, payload: r.body };
+          ttState.requestStatuses[ttRequestCode(r.code)] = pendingState;
+          ttSaveRequestState(parsed, r.code, pendingState);
+        })
+        .catch(function (err) {
+          if (generation !== ttSyncGeneration || !ttOwnsState() || ttState.data !== parsed) return;
+          // 「已在目标位置」= 缓存过期导致的重复申请，课程其实已建好
+          if (err && err.message && err.message.indexOf('已在') >= 0) {
+            direct++;
+            treeDirty = true;
+            delete ttState.requestStatuses[ttRequestCode(r.code)];
+            ttSaveRequestState(parsed, r.code, null);
+            return;
+          }
+          // 409 代表已经存在一条待审申请，随后从服务端刷新其真实状态。
+          failed++;
+        });
+    });
   });
-  Promise.all(jobs).then(function () {
+  chain.then(function () {
     if (generation !== ttSyncGeneration || !ttOwnsState() || ttState.data !== parsed) return;
     ttSaveStore(parsed);
     ttSyncUpload();
