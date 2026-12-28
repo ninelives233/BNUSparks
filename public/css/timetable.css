@@ -820,7 +820,25 @@
 
 /* ── 使用教程弹层 ───────────────────────────────────── */
 .tt-modal.tt-tut { width: min(680px, 100%); }
-.tt-tut .tt-mbody { padding-top: var(--space-md); }
+.tt-tut .tt-mbody { padding-top: var(--space-sm); }
+.tt-tut-tabs {
+  display: flex; align-items: center; gap: 20px; flex-wrap: nowrap; overflow-x: auto;
+  border-bottom: 1px solid var(--line); margin-bottom: var(--space-md);
+}
+.tt-tut-tab {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 42px; padding: 8px 2px; border: 0; border-bottom: 2.5px solid transparent;
+  background: transparent; color: var(--subtle); font: inherit; font-size: var(--fs-sm); font-weight: 500;
+  white-space: nowrap; cursor: pointer; transition: color var(--t-fast), border-color var(--t-fast);
+}
+.tt-tut-tab:hover { color: var(--heading); }
+.tt-tut-tab.is-active { color: var(--heading); font-weight: 600; border-bottom-color: var(--copper); }
+.tt-tut-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 3px; }
+.tt-tut-badge {
+  display: inline-flex; align-items: center; padding: 1px 6px; border-radius: var(--radius-xs);
+  background: var(--tint); color: var(--copper); font-size: 0.7rem; font-weight: 600; line-height: 1.4;
+}
+.tt-tut-panel[hidden] { display: none; }
 .tt-steps { margin: 0; padding-left: 20px; }
 .tt-steps li { padding-bottom: var(--space-md); }
 .tt-steps li::marker { font-family: var(--serif); font-weight: 700; color: var(--link); }

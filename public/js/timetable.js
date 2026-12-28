@@ -180,6 +180,12 @@ var TT_NOISE_NAME = /^(?:[\[【]?课程号[\]】]?课程名|课程名称?|课程
 
 // 一行数据（cells 按列号取文本）→ course 对象；无课程名或命中噪声标签的行返回 null。
 // 珠海格式课程代码独立成列，北京格式从名称方括号里取，两者取并。
+function ttCleanTeachers(raw) {
+  return String(raw || '').split(/[;；,，、]/).map(function (s) {
+    return s.replace(/\s*(?:\[[^\]]*\]|【[^】]*】)\s*$/, '').trim();
+  }).filter(function (s, i, all) { return s && all.indexOf(s) === i; });
+}
+
 function ttCourseRow(cells, idx) {
   if (!idx || idx.name === undefined || !cells[idx.name]) return null;
   var rawName = String(cells[idx.name]).trim();
@@ -195,7 +201,7 @@ function ttCourseRow(cells, idx) {
   return {
     code: pick(idx.code) || parsed.code,
     name: parsed.name,
-    teachers: pick(idx.teachers).split(/[;；,，、]/).map(function (s) { return s.trim(); }).filter(Boolean),
+    teachers: ttCleanTeachers(pick(idx.teachers)),
     hours: pick(idx.hours),
     credits: pick(idx.credits),
     classNo: pick(idx.classNo),
@@ -338,7 +344,19 @@ function ttGridCourses(grid, meta) {
     if (ttGridIsHeaderRow(grid[r2])) continue;
     var cells = ttGridTexts(grid[r2]);
     var course = ttCourseRow(cells, idx);
-    if (!course) continue;
+    if (!course) {
+      var empty = function (key) { return idx[key] === undefined || !String(cells[idx[key]] || '').trim(); };
+      var teacher = idx.teachers === undefined ? '' : cells[idx.teachers] || '';
+      var time = idx.time === undefined ? '' : cells[idx.time] || '';
+      if (courses.length && empty('name') && empty('code') && empty('credits') && empty('hours') &&
+          !cells.some(function (v) { return TT_NOISE_NAME.test(String(v || '').trim()); }) && (teacher || time)) {
+        var last = courses[courses.length - 1];
+        last.teachers = ttCleanTeachers(last.teachers.concat(ttCleanTeachers(teacher)).join(';'));
+        if (time) last.timeRaw = [last.timeRaw, time].filter(Boolean).join(',');
+        last.meetings = ttMergeMeetings(ttParseMeetings(last.timeRaw));
+      }
+      continue;
+    }
     courses.push(course);
     if (meta) {
       ['studentId', 'studentName', 'className'].forEach(function (key) {
@@ -369,6 +387,44 @@ function ttParseGridImport(grid) {
   if (!meta.courseCount) meta.courseCount = found.courses.length;
   meta.sourceFormat = 'detail-table-xls';
   return { meta: meta, courses: found.courses, noLink: true };
+}
+
+function ttIsPdf(buffer, file) {
+  var bytes = new Uint8Array(buffer || new ArrayBuffer(0));
+  for (var i = 0; i + 5 <= Math.min(bytes.length, 16); i++) {
+    if (bytes[i] === 37 && bytes[i+1] === 80 && bytes[i+2] === 68 && bytes[i+3] === 70 && bytes[i+4] === 45) return true;
+  }
+  return !!(file && (/\.pdf$/i.test(file.name || '') || (file.type || '').toLowerCase() === 'application/pdf'));
+}
+
+function ttParsePdfPayload(payload) {
+  var meta = ttEmptyMeta();
+  ttReadMetaText(String(payload.metaText || ''), meta);
+  var grid = [];
+  (payload.tables || []).forEach(function (table) {
+    (table || []).forEach(function (row) {
+      grid.push((row || []).map(function (cell) { return { t: String(cell || '').trim() }; }));
+    });
+  });
+  if (ttGridIsWeekLayout(grid)) return { meta: meta, courses: [], rejected: 'grid' };
+  var found = ttGridCourses(grid, meta);
+  var courses = found ? found.courses : [];
+  var credits = courses.reduce(function (sum, c) { var n = parseFloat(c.credits); return sum + (isFinite(n) ? n : 0); }, 0);
+  if (!meta.credits && courses.some(function (c) { return c.credits && isFinite(parseFloat(c.credits)); })) {
+    var roundedCredits = Math.round(credits * 100) / 100;
+    meta.credits = (Math.round(roundedCredits * 100) % 10 === 0) ? roundedCredits.toFixed(1) : String(roundedCredits);
+  }
+  if (!meta.courseCount) meta.courseCount = courses.length;
+  meta.sourceFormat = 'detail-table-pdf';
+  var result = { meta: meta, courses: courses };
+  if (meta.campus === '珠海') result.noLink = true;
+  return result;
+}
+
+function ttParsePdfFile(file) {
+  var fd = new FormData();
+  fd.append('file', file);
+  return api('/api/user/timetable/parse-pdf/', { method: 'POST', body: fd }).then(ttParsePdfPayload);
 }
 
 // 二进制 Excel 检测：BIFF 复合文档（.xls）或 zip 容器（.xlsx）魔数。
@@ -456,7 +512,7 @@ function ttParseMeetings(raw) {
   var s = String(raw || '').replace(/\s+/g, '');
   if (!s) return [];
   var marks = [], m;
-  var re = /(\d{1,2}(?:[-—~－]\d{1,2})?(?:[，,、]\d{1,2})*)周(?:[（(](单|双)[）)])?/g;
+  var re = /(\d{1,2}(?:[-—~－]\d{1,2})?(?:[，,、]\d{1,2}(?:[-—~－]\d{1,2})?)*)周(?:[（(](单|双)[）)])?/g;
   while ((m = re.exec(s))) {
     marks.push({ i: m.index, weeks: m[1], parity: m[2] === '单' ? 1 : m[2] === '双' ? 2 : 0 });
   }
@@ -479,18 +535,14 @@ function ttParseMeetings(raw) {
 // 周次标记（「1-16」「9,10」「2,3,5,8,12,16」「7」）→ 连续周区间列表；
 // 离散列表先按单双周过滤，奇偶步长为 2 的相邻周归入同区间
 function ttExpandWeekToken(weeks, parity) {
-  var m = weeks.match(/^(\d{1,2})(?:[-—~－](\d{1,2}))?((?:[，,、]\d{1,2})*)$/);
-  if (!m) return [];
-  var a = parseInt(m[1], 10), b = m[2] !== undefined ? parseInt(m[2], 10) : a;
-  if (b < a) { var t = a; a = b; b = t; }
   var nums = [];
-  for (var w = a; w <= b && nums.length < 60; w++) nums.push(w);
-  if (m[3]) {
-    m[3].split(/[，,、]/).forEach(function (x) {
-      var n = parseInt(x, 10);
-      if (n >= 1 && n <= 60 && nums.indexOf(n) < 0) nums.push(n);
-    });
-  }
+  weeks.split(/[，,、]/).forEach(function (part) {
+    var m = part.match(/^(\d{1,2})(?:[-—~－](\d{1,2}))?$/);
+    if (!m) return;
+    var a = parseInt(m[1], 10), b = m[2] ? parseInt(m[2], 10) : a;
+    if (b < a) { var tmp = a; a = b; b = tmp; }
+    for (var w = Math.max(1, a); w <= Math.min(60, b); w++) if (nums.indexOf(w) < 0) nums.push(w);
+  });
   if (parity === 1) nums = nums.filter(function (v) { return v % 2 === 1; });
   else if (parity === 2) nums = nums.filter(function (v) { return v % 2 === 0; });
   nums.sort(function (p, q) { return p - q; });
@@ -507,7 +559,7 @@ function ttExpandWeekToken(weeks, parity) {
 // 单段：周次标记之后的部分 → 星期 + [起-止节] + 教室(容量)；run 为该段周区间。
 // 星期紧跟周次标记（可带周/星期前缀），避免把教室名里的数字误当星期。
 function ttParseMeetingSeg(seg, parity, run) {
-  var rest = seg.replace(/^\d{1,2}(?:[-—~－]\d{1,2})?(?:[，,、]\d{1,2})*周(?:[（(](单|双)[）)])?/, '');
+  var rest = seg.replace(/^\d{1,2}(?:[-—~－]\d{1,2})?(?:[，,、]\d{1,2}(?:[-—~－]\d{1,2})?)*周(?:[（(](单|双)[）)])?/, '');
   var m;
   var mt = { ws: run.ws, we: run.we, parity: parity, day: 0, ps: 0, pe: 0, room: '' };
   if ((m = rest.match(/^(?:周|星期)?([一二三四五六日天])/))) {
@@ -516,13 +568,13 @@ function ttParseMeetingSeg(seg, parity, run) {
   } else return null;
   rest = rest.slice(m[0].length);
   // 节次：[7-8] / [5] / [9-11]
-  if ((m = rest.match(/^\[(\d{1,2})(?:-(\d{1,2}))?\]/))) {
+  if ((m = rest.match(/^[\[【](\d{1,2})(?:[-—~－](\d{1,2}))?节?[\]】]/))) {
     mt.ps = parseInt(m[1], 10);
     mt.pe = m[2] !== undefined ? parseInt(m[2], 10) : mt.ps;
     if (mt.pe < mt.ps) { var t2 = mt.ps; mt.ps = mt.pe; mt.pe = t2; }
   }
   // 教室：] 之后的部分，剥掉段尾分隔逗号与尾部容量括号 (60)
-  var ri = rest.indexOf(']');
+  var ri = rest.search(/[\]】]/);
   if (ri >= 0) {
     mt.room = rest.slice(ri + 1).replace(/[，,;；]+$/, '').replace(/[（(]\d+[）)]$/, '');
   }
@@ -1272,7 +1324,7 @@ function ttInitShell(viewerUserId) {
       '</div>' +
     '</div>' +
     '<div id="ttBody"></div>' +
-    '<input type="file" id="ttFileInput" accept=".xls,.xlsx,.html,.htm" hidden />';
+    '<input type="file" id="ttFileInput" accept=".xls,.xlsx,.html,.htm,.pdf" hidden />';
 
   document.getElementById('ttHeaderAdd').addEventListener('click', function () { ttOpenCourseEditor(null); });
   document.getElementById('ttManageBtn').addEventListener('click', function (e) {
@@ -2027,11 +2079,11 @@ function ttRenderEmpty(body) {
     '<div class="tt-empty">' +
       '<div class="glyph">课</div>' +
       '<h2>导入你的选课课表</h2>' +
-      '<p>从教务系统「学生选课」导出课程表文件（.xls），在这里生成整学期的周课表。文件仅在浏览器本地解析，课表数据会同步到你的账号，默认仅自己可见。</p>' +
+      '<p>从教务系统「学生选课」导出课程表文件（.xls / .pdf），在这里生成整学期的周课表。.xls 在浏览器本地解析；.pdf 上传后在服务器内存中解析，不保存原文件。课表数据会同步到你的账号，默认仅自己可见。</p>' +
       '<p class="tt-empty-sub">研究生如教务系统导出格式不同，也可直接手动添加课程或导入后补充课程代码。</p>' +
       '<div class="steps">' +
-        '<span class="step"><b>①</b> 教务系统 → 选课 → 个人课表</span>' +
-        '<span class="step"><b>②</b> 导出 / 另存为「学生选课课程表」</span>' +
+        '<span class="step"><b>①</b> 进入教务 / 新选课系统 → 我的课表</span>' +
+        '<span class="step"><b>②</b> 选「列表形式」下载 PDF 或导出 XLS</span>' +
         '<span class="step"><b>③</b> 在这里选择该文件</span>' +
       '</div>' +
       '<button type="button" class="tt-btn primary" id="ttImportBtn">选择教务导出文件</button>' +
@@ -2057,7 +2109,7 @@ function ttOnFilePicked(ev) {
   reader.onload = function () {
     if (generation !== ttSyncGeneration || !ttOwnsState()) return;
     // 真二进制 Excel（珠海校区 .xls）走 SheetJS；其余仍是 GBK HTML 伪装 .xls
-    var pending = ttIsBinaryExcel(reader.result)
+    var pending = ttIsPdf(reader.result, file) ? ttParsePdfFile(file) : ttIsBinaryExcel(reader.result)
       ? ttParseBinaryExcel(reader.result).catch(function (err) {
           ttShowImportError('课表文件解析失败：' + (err && err.message || '请稍后重试。'));
           return null;
@@ -2075,6 +2127,8 @@ function ttOnFilePicked(ev) {
         return;
       }
       ttShowConfirmModal(parsed);
+    }).catch(function (err) {
+      if (generation === ttSyncGeneration && ttOwnsState()) ttShowImportError('课表文件解析失败：' + (err && err.message || '请稍后重试。'));
     });
   };
   reader.onerror = function () { if (generation === ttSyncGeneration && ttOwnsState()) ttShowImportError('文件读取失败，请重试。'); };
@@ -4388,12 +4442,12 @@ function ttRenderList(body, animate) {
   list.classList.add('swap');
 }
 
-// ── 使用教程弹层（图文步骤，链接可点；图片仅在本弹层打开时加载） ──
+// ── 使用教程弹层（新旧两版切换；图片仅在本弹层打开时懒加载） ──
 // reason==='grid'：用户刚上传了被拒收的网格课表，顶部先给拒收原因，再教正确导出方式
 function ttShowTutorial(reason) {
   var existing = ttModalOverlay();
-  var img = function (n, alt) {
-    return '<img src="/static/tt_tutorial/step' + n + '.webp?v=254" alt="' + alt + '" loading="lazy" />';
+  var img = function (file, alt) {
+    return '<img src="/static/tt_tutorial/' + file + '" alt="' + alt + '" loading="lazy" />';
   };
   existing.innerHTML =
     '<div class="tt-modal tt-tut" role="dialog" aria-modal="true" aria-label="课表导入教程">' +
@@ -4402,27 +4456,89 @@ function ttShowTutorial(reason) {
         (reason === 'grid'
           ? '<div class="tt-code-note is-danger" role="alert"><span class="tt-code-note-mark">!</span><div>' +
             '<strong>这份网格课表无法导入</strong>' +
-            '<p>这是「按周方式显示」的网格文件：不带课程代码，同一格还堆着多个教学班，解析不出准确的课程列表。请回到教务系统「我的课表」，切到「按列表方式显示」再点「导出」，上传新导出的文件。</p>' +
+            '<p>这是网格形式的课表文件：不带课程代码，同一格还可能堆着多个教学班，解析不出准确的课程列表。新版选课系统请在「我的课表 → 列表形式」下载 PDF；旧版教务系统请切到「按列表方式显示」导出 XLS，再重新上传。</p>' +
             '</div></div>'
           : '') +
-        '<ol class="tt-steps">' +
-          '<li>' +
-            '<p>访问数字京师 <a href="https://one.bnu.edu.cn" target="_blank" rel="noopener noreferrer">one.bnu.edu.cn</a>（或 <a href="https://one.bnuzh.edu.cn" target="_blank" rel="noopener noreferrer">one.bnuzh.edu.cn</a>），登录自己的账号，来到教务管理系统。</p>' +
-            img(1, '数字京师登录页') +
-          '</li>' +
-          '<li>' +
-            '<p>在「网上选课」里找到「我的课表」。</p>' +
-            img(2, '网上选课中的我的课表入口') +
-          '</li>' +
-          '<li>' +
-            '<p>在「按列表方式显示」下点击「导出」，将生成的 xls 文件在本站上传，解析成功后自动生成你的课表；重新导入会覆盖现有课表。「按周方式显示」的网格文件无法解析，请勿使用。</p>' +
-            img(3, '我的课表导出按钮') +
-          '</li>' +
-        '</ol>' +
-        '<p class="tt-tut-note">本地解析，课表默认仅自己可见：教务导出文件仅在你的浏览器里解析；只有解析出的课表数据会同步到你的账号，换设备登录同账号即可查看。</p>' +
+        '<div class="tt-tut-tabs" role="tablist" aria-label="教务系统版本">' +
+          '<button type="button" class="tt-tut-tab is-active" id="ttTutTabNew" role="tab" aria-selected="true" aria-controls="ttTutPanelNew" data-tut-ver="new" tabindex="0">新版选课系统（PDF）<span class="tt-tut-badge">推荐</span></button>' +
+          '<button type="button" class="tt-tut-tab" id="ttTutTabOld" role="tab" aria-selected="false" aria-controls="ttTutPanelOld" data-tut-ver="old" tabindex="-1">旧版教务系统（XLS）</button>' +
+        '</div>' +
+        '<div class="tt-tut-panel" id="ttTutPanelNew" role="tabpanel" aria-labelledby="ttTutTabNew">' +
+          '<ol class="tt-steps">' +
+            '<li>' +
+              '<p>在木铎星火首页右侧「校园入口」点击「新选课系统」（也可以从数字京师 <a href="https://one.bnu.edu.cn" target="_blank" rel="noopener noreferrer">one.bnu.edu.cn</a> 进入本研一体化教务管理系统）。</p>' +
+              img('new_step1.webp?v=469', '首页校园入口中的新选课系统') +
+            '</li>' +
+            '<li>' +
+              '<p>在左侧「课程服务 → 网上选课」页面中，找到对应学期的选课批次卡片，点击「立即进入 →」。</p>' +
+              img('new_step2.webp?v=469', '网上选课页面点击立即进入') +
+            '</li>' +
+            '<li>' +
+              '<p>进入选课系统后，在左侧菜单最下方「我的课表」里点击「列表形式」。请勿选择「课表形式」（网格形式缺少课程代码且无法准确拆分合班）。</p>' +
+              img('new_step3.webp?v=469', '左侧我的课表选择列表形式') +
+            '</li>' +
+            '<li>' +
+              '<p>点击「列表形式」页面上方的「下载」保存 PDF 文件，回到本站上传即可自动生成整学期周课表；重新导入会覆盖当前课表。</p>' +
+              img('new_step4.webp?v=469', '列表形式页面点击下载 PDF 课表') +
+            '</li>' +
+          '</ol>' +
+        '</div>' +
+        '<div class="tt-tut-panel" id="ttTutPanelOld" role="tabpanel" aria-labelledby="ttTutTabOld" hidden>' +
+          '<ol class="tt-steps">' +
+            '<li>' +
+              '<p>访问数字京师 <a href="https://one.bnu.edu.cn" target="_blank" rel="noopener noreferrer">one.bnu.edu.cn</a>（或 <a href="https://one.bnuzh.edu.cn" target="_blank" rel="noopener noreferrer">one.bnuzh.edu.cn</a>），登录自己的账号，来到旧版教务管理系统。</p>' +
+              img('step1.webp?v=254', '数字京师登录页') +
+            '</li>' +
+            '<li>' +
+              '<p>在「网上选课」里找到「我的课表」。</p>' +
+              img('step2.webp?v=254', '网上选课中的我的课表入口') +
+            '</li>' +
+            '<li>' +
+              '<p>切到「按列表方式显示」后点击「导出」，将生成的 .xls 文件在本站上传，解析成功后自动生成你的课表；重新导入会覆盖现有课表。「按周方式显示」的网格文件无法解析，请勿使用。</p>' +
+              img('step3.webp?v=254', '我的课表导出按钮') +
+            '</li>' +
+          '</ol>' +
+        '</div>' +
+        '<p class="tt-tut-note">隐私说明：.xls 在浏览器本地解析；.pdf 上传到服务器内存实时解析，不保存原文件。只有解析出的课表数据会同步到你的账号，默认仅自己可见。</p>' +
       '</div>' +
       '<footer><button type="button" class="tt-btn primary" data-close>知道了</button></footer>' +
     '</div>';
+
+  var tabs = Array.prototype.slice.call(existing.querySelectorAll('.tt-tut-tab'));
+  var panels = {
+    new: existing.querySelector('#ttTutPanelNew'),
+    old: existing.querySelector('#ttTutPanelOld')
+  };
+  var bodyEl = existing.querySelector('.tt-mbody');
+  var activateTab = function (ver, focusTab) {
+    tabs.forEach(function (tab) {
+      var active = tab.getAttribute('data-tut-ver') === ver;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', active ? 'true' : 'false');
+      tab.tabIndex = active ? 0 : -1;
+      if (active && focusTab) tab.focus();
+    });
+    Object.keys(panels).forEach(function (k) {
+      if (panels[k]) panels[k].hidden = (k !== ver);
+    });
+    if (bodyEl) bodyEl.scrollTop = 0;
+  };
+  tabs.forEach(function (tab, idx) {
+    tab.addEventListener('click', function () {
+      activateTab(tab.getAttribute('data-tut-ver'), false);
+    });
+    tab.addEventListener('keydown', function (e) {
+      var next = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = tabs.length - 1;
+      if (next !== null) {
+        e.preventDefault();
+        activateTab(tabs[next].getAttribute('data-tut-ver'), true);
+      }
+    });
+  });
 
   existing.querySelectorAll('[data-close]').forEach(function (b) {
     b.addEventListener('click', function () { ttCloseModal(existing); });

@@ -26,6 +26,7 @@ from django.test import SimpleTestCase
 from materials.models import Course
 from materials.services.course_codes import placeholder_code
 from .helpers import AuthClient, _make_jwt, create_category, create_college, create_course, create_material, create_user
+from .test_timetable_pdf import synthetic_pdf
 
 ROOT = Path(settings.BASE_DIR)
 
@@ -119,6 +120,12 @@ class TimetableParserSourceContractTest(SimpleTestCase):
             self.assertIn(token, src)
         self.assertNotIn("'thead td, thead th'", src)
         self.assertNotIn("'tbody tr'", src)
+
+    def test_pdf_source_contract(self):
+        src = (ROOT / 'public/js/timetable.js').read_text(encoding='utf-8')
+        for token in ('function ttCleanTeachers(', 'function ttIsPdf(', 'function ttParsePdfPayload(',
+                      'function ttParsePdfFile(', '/api/user/timetable/parse-pdf/', '.htm,.pdf'):
+            self.assertIn(token, src)
 
     def test_graduate_linkage_symbols_and_asset_version(self):
         src = (ROOT / 'public/js/timetable.js').read_text(encoding='utf-8')
@@ -274,6 +281,20 @@ class GraduateTimetableLinkageBrowserTest(StaticLiveServerTestCase):
         self.assertEqual(self.page.locator('#ncMName').input_value(), '计量经济学')
         self.assertEqual(self.page.locator('#ncMCode').input_value(), 'ECON2999')
 
+    def test_pdf_upload_through_import_modal(self):
+        with self.page.expect_response(lambda response: '/api/user/timetable/parse-pdf/' in response.url) as response:
+            self.page.locator('#ttFileInput').set_input_files({
+                'name': 'synthetic.pdf', 'mimeType': 'application/pdf', 'buffer': synthetic_pdf(),
+            })
+        self.assertEqual(response.value.status, 200)
+        self.page.locator('[aria-label="确认导入课表"]').wait_for()
+        self.page.locator('#ttConfirmImport').click()
+        self.page.wait_for_function('ttState.data && ttState.data.courses.length === 1')
+        course = self.page.evaluate('ttState.data.courses[0]')
+        self.assertEqual(course['name'], '示例课程')
+        self.assertEqual(course['teachers'], ['教师甲', '教师乙'])
+        self.assertEqual(len(course['meetings']), 3)
+
     def test_binary_excel_no_link_stays_local(self):
         self.page.add_script_tag(path=str(ROOT / 'public/js/xlsx.full.min.js'))
         payload = self.page.evaluate("""html => {
@@ -295,6 +316,24 @@ class GraduateTimetableLinkageBrowserTest(StaticLiveServerTestCase):
         self.assertEqual(self.page.locator('#explorerView.active, #plazaView.active, #newCourseView.active').count(), 0)
         self.assertEqual(self.page.get_by_text('关联补码').count(), 0)
         self.assertEqual(self.page.get_by_text('去建课').count(), 0)
+
+    def test_tutorial_modal_switches_new_and_old_versions(self):
+        self.page.evaluate('ttShowTutorial()')
+        dialog = self.page.locator('[aria-label="课表导入教程"]')
+        dialog.wait_for()
+        self.assertTrue(dialog.locator('#ttTutPanelNew').is_visible())
+        self.assertTrue(dialog.locator('#ttTutPanelOld').is_hidden())
+        self.assertEqual(dialog.locator('#ttTutPanelNew img').count(), 4)
+        self.assertIn('new_step1.webp', dialog.locator('#ttTutPanelNew img').first.get_attribute('src'))
+
+        dialog.locator('#ttTutTabNew').focus()
+        self.page.keyboard.press('ArrowRight')
+        self.assertTrue(dialog.locator('#ttTutPanelOld').is_visible())
+        self.assertTrue(dialog.locator('#ttTutPanelNew').is_hidden())
+        self.assertEqual(dialog.locator('#ttTutPanelOld img').count(), 3)
+
+        dialog.locator('#ttTutTabNew').click()
+        self.assertTrue(dialog.locator('#ttTutPanelNew').is_visible())
 
 
 @unittest.skipUnless(os.environ.get('BNU_BROWSER_TESTS') == '1' and importlib.util.find_spec('playwright'),
@@ -431,6 +470,41 @@ class TimetableImportParserBrowserTest(SimpleTestCase):
         baseline = self.course_rows(self.parse_html(original_export_html()))
         parsed = self.parse_as_excel(wps_resaved_html(), drop_merges=True)
         self.assertEqual(self.course_rows(parsed), baseline)
+
+    def test_pdf_continuation_ranges_and_campus(self):
+        header = ['[课程号]课程名', '总学时', '学分', '任课教师', '上课时间、地点']
+        first = ['[ECO12004]示例课程', '48', '3.0', '教师甲[经管]', '1-8,10-16周 二[3-4节] 七304(80)']
+        continuation = ['', '', '', '教师甲【经管】;教师乙[水科院]', '1-16周 五【5—7节】 七304(80)']
+        page2 = ['', '', '', '教师丙【政管】', '1-16周 三[5-6节] 九103(114)']
+        payload = {'metaText': '（2026-2027学年第二学期）学号：209911900001 姓名：示例同学',
+                   'tables': [[header, first, continuation], [page2, header]]}
+        parsed = self.page.evaluate('p => ttParsePdfPayload(p)', payload)
+        self.assertNotIn('noLink', parsed)
+        self.assertEqual(parsed['meta']['credits'], '3.0')
+        self.assertEqual(parsed['meta']['courseCount'], 1)
+        course = parsed['courses'][0]
+        self.assertEqual(course['teachers'], ['教师甲', '教师乙', '教师丙'])
+        self.assertEqual([(m['ws'], m['we'], m['day'], m['ps'], m['pe'], m['room']) for m in course['meetings']],
+                         [(1, 8, 2, 3, 4, '七304'), (10, 16, 2, 3, 4, '七304'),
+                          (1, 16, 3, 5, 6, '九103'), (1, 16, 5, 5, 7, '七304')])
+        payload['metaText'] += ' 珠海'
+        self.assertTrue(self.page.evaluate('p => ttParsePdfPayload(p)', payload)['noLink'])
+
+    def test_pdf_fractional_credits_preserve_two_decimals(self):
+        header = ['[课程号]课程名', '总学时', '学分', '任课教师', '上课时间地点']
+        rows = [
+            header,
+            ['[ECO12004]示例课程', '32', '2', '教师甲[经管]', '1-16周 二[3-4节] 七304(80)'],
+            ['[GEN09004]形势与政策4', '10', '0.25', '教师乙[政管]', '9周 三[5-6节] 九103(114)'],
+        ]
+        parsed = self.page.evaluate('p => ttParsePdfPayload(p)', {'metaText': '', 'tables': [rows]})
+        self.assertEqual(parsed['meta']['credits'], '2.25')
+
+    def test_pdf_week_grid_rejected(self):
+        payload = {'metaText': '', 'tables': [[['', '星期一', '星期二', '星期三', '星期四', '星期五']]]}
+        parsed = self.page.evaluate('p => ttParsePdfPayload(p)', payload)
+        self.assertEqual(parsed['rejected'], 'grid')
+        self.assertEqual(parsed['courses'], [])
 
     def test_degenerate_inputs(self):
         for html in ('', 'hello', '<table><tr><td>a</td><td>b</td></tr></table>'):

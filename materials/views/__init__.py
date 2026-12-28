@@ -68,7 +68,7 @@ from .favorites import (
 )
 
 # 我的课表（跨设备同步）
-from .user_timetable import api_user_timetable
+from .user_timetable import api_user_timetable, api_user_timetable_parse_pdf
 
 # 审核
 from .moderation import (

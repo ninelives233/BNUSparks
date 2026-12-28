@@ -1,8 +1,8 @@
 """
 BNU Sparks · 木铎星火 — 我的课表同步 API
 
-课表数据由前端在浏览器本地解析教务导出文件后生成（JSON），此处仅做
-按用户的云端存储以支持跨设备同步；数据互相隔离，仅本人可读写。
+课表数据由前端解析教务导出文件后生成（JSON）；PDF 由服务端内存解析。
+课表按用户云端存储以支持跨设备同步；数据互相隔离，仅本人可读写。
 
 GET    /api/user/timetable/   读取（未导入时 data=null）
 PUT    /api/user/timetable/   保存/覆盖（body: {"owner_id": 当前用户 ID, "data": {...}, "event": {"type": "import", "id": "..."}}）
@@ -14,6 +14,9 @@ import random
 import time
 
 from django.db import IntegrityError, OperationalError
+from django.core.files.uploadhandler import MemoryFileUploadHandler, StopUpload
+
+from ..services.timetable_pdf import MAX_PDF_BYTES, TimetablePdfError, extract_timetable_pdf
 from django.views.decorators.csrf import csrf_exempt
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -161,3 +164,42 @@ def api_user_timetable(request):
         return _ok({"deleted": bool(deleted)})
 
     return _err("不支持的方法", 405)
+
+
+class _TimetablePdfUploadHandler(MemoryFileUploadHandler):
+    """Keep the bounded upload in memory, including when Django normally spools it."""
+    def handle_raw_input(self, input_data, META, content_length, boundary, encoding=None):
+        self.activated = True
+        self.too_large = False
+        self.received = 0
+
+    def receive_data_chunk(self, raw_data, start):
+        self.received += len(raw_data)
+        if self.received > MAX_PDF_BYTES:
+            self.too_large = True
+            raise StopUpload(connection_reset=False)
+        return super().receive_data_chunk(raw_data, start)
+
+
+@csrf_exempt
+@require_login
+def api_user_timetable_parse_pdf(request):
+    if request.method != "POST":
+        return _err("不支持的方法", 405)
+    try:
+        if (request.content_type or "").startswith("application/pdf"):
+            raw = request.read(MAX_PDF_BYTES + 1)
+        else:
+            handler = _TimetablePdfUploadHandler(request)
+            request.upload_handlers = [handler]
+            upload = request.FILES.get("file")
+            if handler.too_large:
+                raise TimetablePdfError("PDF 文件超过 5 MB 限制")
+            if upload is None:
+                raise TimetablePdfError("请选择 PDF 文件")
+            if upload.size > MAX_PDF_BYTES:
+                raise TimetablePdfError("PDF 文件超过 5 MB 限制")
+            raw = upload.read(MAX_PDF_BYTES + 1)
+        return _ok(extract_timetable_pdf(raw))
+    except TimetablePdfError as exc:
+        return _err(str(exc), 400)
