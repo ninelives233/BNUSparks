@@ -405,10 +405,11 @@
     var al = document.querySelector('.side-nav a.active');
     _fdPrevSidebar = al ? al.getAttribute('data-view') : null;
 
-    // 如果数据不完整，从 API 获取
+    // 如果数据不完整，从 API 获取（缺少 course_type 时也重新拉取，避免面包屑/目录误判）
     if (!file.file_name && file.id) {
-      if (window._fileLookup && window._fileLookup[file.id]) {
-        file = window._fileLookup[file.id];
+      var cachedLookup = window._fileLookup && window._fileLookup[file.id];
+      if (cachedLookup && cachedLookup.file_name && cachedLookup.course_type) {
+        file = cachedLookup;
       } else {
         // 异步从 API 获取完整数据
         var fid = file.id;
@@ -529,6 +530,14 @@
           _ensureCourseTreeReady().then(function() {
             if (_currentDetailFile && _currentDetailFile.id === file.id) renderCourseBreadcrumb();
           }).catch(function() {});
+        } else if ((file.category_id || file.course_code) && typeof _refreshCourseTreeOnMiss === 'function') {
+          var resolvedNode = _fdBreadcrumbPath ? getNode(_fdBreadcrumbPath) : null;
+          var resolvedLeaf = !!(resolvedNode && !resolvedNode.children && !resolvedNode.divider);
+          if (!resolvedLeaf) {
+            _refreshCourseTreeOnMiss('file:' + (file.category_id || file.course_code)).then(function(refreshed) {
+              if (refreshed && _currentDetailFile && _currentDetailFile.id === file.id) renderCourseBreadcrumb();
+            }).catch(function() {});
+          }
         }
       }
     }

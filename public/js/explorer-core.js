@@ -42,17 +42,23 @@
     // 天然避免定位被「课程目录加载中…」的异步根渲染覆盖。
     var locate = function () {
       _ensureCourseTreeReady().then(function () {
-        const path = findPathByCourseId(code);
-        if (!path) {
-          if (code && typeof showDirectCourse === 'function') {
-            showDirectCourse(expPath[0] === '通识课' ? '通识课' : '专业课', code, '', { replace: true });
+        var finish = function (path) {
+          if (!path) {
+            if (code && typeof showDirectCourse === 'function') {
+              showDirectCourse(expPath[0] === '通识课' ? '通识课' : '专业课', code, '', { replace: true });
+            }
+            return;
           }
-          return;
-        }
-        _directCourse = null;
-        expPath = path;
-        pushViewState('explorer', { expPath: [...expPath] }, true);
-        renderExplorer();
+          _directCourse = null;
+          expPath = path;
+          pushViewState('explorer', { expPath: [...expPath] }, true);
+          renderExplorer();
+        };
+        var path = findPathByCourseId(code);
+        if (path || !code) { finish(path); return; }
+        _refreshCourseTreeOnMiss('code:' + code).then(function (refreshed) {
+          finish(refreshed ? findPathByCourseId(code) : null);
+        });
       }).catch(function () {});
     };
     if (typeof ensureFeature === 'function') {
@@ -164,14 +170,24 @@
       }
       showDirectCourse(rootType, code, courseName);
     };
-    var go = function () {
-      var path = null;
-      try { path = findPathByCourseId(code); } catch (e) { path = null; }
+    var openPath = function (path) {
       if (!path) { fallback(); return; }
       _directCourse = null;
       // 排行榜等入口需要定位并高亮具体文件，沿用文件列表的定位能力。
       if (highlightFileId) showExplorerPath(path);
       else openPreferredMaterialPath(path);
+    };
+    var go = function () {
+      var path = null;
+      try { path = findPathByCourseId(code); } catch (e) { path = null; }
+      if (path || !code) { openPath(path); return; }
+      _refreshCourseTreeOnMiss('code:' + code).then(function (refreshed) {
+        var nextPath = null;
+        if (refreshed) {
+          try { nextPath = findPathByCourseId(code); } catch (e) { nextPath = null; }
+        }
+        openPath(nextPath);
+      });
     };
     // explorer-render 是懒加载模块；课程树也只在进入 explorer 时按需加载。
     // 两者都准备好后再执行 go，避免首点时 findPathByCourseId 在 null 上查询，
@@ -191,20 +207,40 @@
     if (!path || !path.length) return;
     _directCourse = null;
     expPath = path.slice(0, depth);
+    var enterExplorer = function () {
+      pushViewState('explorer', { expPath: [...expPath] }, true);
+      switchView('explorer');
+      renderExplorer();
+    };
     // 验证路径在课程树中是否存在
     var node = getNode(expPath);
     if (!node) {
       // 路径无效时，尝试通过课程代码在树中找到正确路径
       var code = _currentDetailFile && _currentDetailFile.course_code;
       var courseName = (_currentDetailFile && _currentDetailFile.course_name) || path[depth - 1] || '';
-      var rootType = path[0] === '通识课' ? '通识课' : '专业课';
+      var rootType = (_currentDetailFile && _currentDetailFile.course_type === 'general')
+        ? '通识课'
+        : (_currentDetailFile && _currentDetailFile.course_type === 'major')
+          ? '专业课'
+          : (path[0] === '通识课' ? '通识课' : '专业课');
+      var resolveFound = function (found) {
+        if (found && found.length) {
+          _fdBreadcrumbPath = found;
+          expPath = depth >= path.length ? found.slice() : found.slice(0, Math.min(depth, found.length));
+          if (getNode(expPath)) {
+            enterExplorer();
+            return true;
+          }
+        }
+        return false;
+      };
       if (code) {
-        var found = findPathByCourseId(code);
-        if (found && found.length >= depth) {
-          expPath = found.slice(0, depth);
-          node = getNode(expPath);
-        } else if (!found && depth >= 2) {
-          showDirectCourse(rootType, code, courseName, { replace: true });
+        if (resolveFound(findPathByCourseId(code))) return;
+        if (depth >= 2) {
+          _refreshCourseTreeOnMiss('fd:' + code).then(function (refreshed) {
+            if (refreshed && resolveFound(findPathByCourseId(code))) return;
+            showDirectCourse(rootType, code, courseName, { replace: true });
+          });
           return;
         }
       }
@@ -213,9 +249,7 @@
         expPath = [path[0]];
       }
     }
-    pushViewState('explorer', { expPath: [...expPath] }, true);
-    switchView('explorer');
-    renderExplorer();
+    enterExplorer();
   }
 
   /* ═══════════════════════════════════════════════════════════
@@ -490,18 +524,54 @@
 
   // 上传/删除/审核等变更后强制刷新课程树：清内存缓存 → 重新拉取 →
   // 重建同名映射 → 若浏览器视图可见则重渲染，目录「暂无资料」即时更新
-  async function refreshCourseTree() {
+  async function refreshCourseTree(options) {
     try {
       clearApiCache('/api/courses/tree/');
       var treeUrl = typeof appendPeekEduParam === 'function' ? appendPeekEduParam('/api/courses/tree/') : '/api/courses/tree/';
       courseTree = await api(treeUrl);
       if (typeof buildSameNameMap === 'function') buildSameNameMap();
       window.dispatchEvent(new CustomEvent('bnucoursetreechange'));
-      var expView = document.getElementById('explorerView');
-      if (expView && expView.classList.contains('active')) renderExplorer();
+      if (!(options && options.silent)) {
+        var expView = document.getElementById('explorerView');
+        if (expView && expView.classList.contains('active')) renderExplorer();
+      }
     } catch(e) {
       console.warn('课程树刷新失败，保留旧树', e);
     }
+  }
+
+  // 跨标签页/跨端审批新课程后，当前页内存里的 courseTree 可能滞后；
+  // 定位未命中时最多静默补拉一次（同 key 30s、全局 5s 冷却），避免跨层次课程反复刷树。
+  var _treeMissLastRefreshAt = 0;
+  var _treeMissKeys = Object.create(null);
+  var _treeMissInflight = null;
+
+  function _refreshCourseTreeOnMiss(missKey) {
+    var key = String(missKey || '');
+    var now = Date.now();
+    if (_treeMissInflight) {
+      return _treeMissInflight;
+    }
+    if (key && _treeMissKeys[key] && (now - _treeMissKeys[key]) < 30000) {
+      return Promise.resolve(false);
+    }
+    if (now - _treeMissLastRefreshAt < 5000) {
+      return Promise.resolve(false);
+    }
+    _treeMissLastRefreshAt = now;
+    if (key) _treeMissKeys[key] = now;
+    var p = Promise.resolve(refreshCourseTree({ silent: true })).then(function () {
+      return _courseTreeReady();
+    }, function () {
+      return false;
+    });
+    _treeMissInflight = p;
+    p.then(function () {
+      if (_treeMissInflight === p) _treeMissInflight = null;
+    }, function () {
+      if (_treeMissInflight === p) _treeMissInflight = null;
+    });
+    return p;
   }
 
   window.addEventListener('bnuauthchange', function () {

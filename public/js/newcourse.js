@@ -106,6 +106,7 @@
     _ncHideRejection('G');
     _ncHideRejection('M');
     _resetNewCourseSubmitButtons();
+    if (typeof onGeneralCategoryChange === 'function') onGeneralCategoryChange();
   }
 
   // ── 页头说明按实际权限区分（v=175）：不要向普通用户承诺免审核，
@@ -248,19 +249,41 @@
       opt.value = c.id;
       opt.textContent = c.name;
       opt.setAttribute('data-math', c.math ? '1' : '');
+      opt.setAttribute('data-practical', c.name === '实用文件' ? '1' : '');
       sel.appendChild(opt);
     });
     if (prevVal && Array.from(sel.options).some(function(o) { return o.value === prevVal; })) {
       sel.value = prevVal;
     }
+    onGeneralCategoryChange();
+  }
+
+  function _isPracticalGeneralCategory() {
+    var sel = _ncEl('ncGeneralCategory');
+    var opt = sel && sel.selectedOptions && sel.selectedOptions[0];
+    return !!(opt && (opt.getAttribute('data-practical') === '1' || opt.textContent.trim() === '实用文件'));
   }
 
   function onGeneralCategoryChange() {
     var sel = _ncEl('ncGeneralCategory');
     var hint = _ncEl('ncMathHint');
-    if (!hint) return;
-    var opt = sel.selectedOptions && sel.selectedOptions[0];
-    hint.style.display = (opt && opt.getAttribute('data-math') === '1') ? '' : 'none';
+    var opt = sel && sel.selectedOptions && sel.selectedOptions[0];
+    if (hint) {
+      hint.style.display = (opt && opt.getAttribute('data-math') === '1') ? '' : 'none';
+    }
+    var isPractical = _isPracticalGeneralCategory();
+    var codeInput = _ncEl('ncGeneralCode');
+    var codeHint = _ncEl('ncGeneralCodeHint');
+    if (codeInput) {
+      codeInput.placeholder = isPractical
+        ? '选填，留空将自动分配编号（如 UNB00006）'
+        : '如：GEN02201 或研究生公共课代码';
+    }
+    if (codeHint) {
+      codeHint.textContent = isPractical
+        ? '「实用文件」可留空（审批通过后自动分配 UNB 编号）；如填写代码仅允许字母和数字'
+        : '请确保课程代码无误，可在教务管理网站查询（仅允许字母和数字）';
+    }
   }
 
   // ── 专业课：学院搜索补全 ──
@@ -598,8 +621,15 @@
     if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
     var name = (_ncEl(isGeneral ? 'ncGeneralName' : 'ncMName').value || '').trim();
     var code = (_ncEl(isGeneral ? 'ncGeneralCode' : 'ncMCode').value || '').trim();
+    var normalizedCode = _ncRequestCode(code);
     if (!name) return _ncFail(errEl, '请填写课程名称');
-    if (!code && (isGeneral || !_isGraduateIdentity())) return _ncFail(errEl, '请填写课程代码（可在教务管理网站查询）');
+    var allowEmptyCode = isGeneral ? _isPracticalGeneralCategory() : _isGraduateIdentity();
+    if (!normalizedCode && !allowEmptyCode) {
+      return _ncFail(errEl, '请填写课程代码（可在教务管理网站查询）');
+    }
+    if (normalizedCode && !/^[A-Z0-9]+$/.test(normalizedCode)) {
+      return _ncFail(errEl, '课程代码仅允许字母和数字');
+    }
 
     var body = {
       course_type: isGeneral ? 'general' : 'major',
@@ -630,6 +660,7 @@
       _resetNewCourseSubmitButtons();
       _resetNewCourseForm();
       if (req && req.auto_approved) {
+        if (typeof refreshCourseTree === 'function') refreshCourseTree();
         // v=153：管理员在辖区内提交 → 直接建课免审核
         // v=165：课程已存在时自动链接为壳
         alert(req.will_link

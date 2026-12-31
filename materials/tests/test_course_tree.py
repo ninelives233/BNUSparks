@@ -257,6 +257,21 @@ class CourseTreeTest(BnuTestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(len(resp.json()["data"]), 1)
 
+    def test_course_files_includes_course_type_and_category_id(self):
+        """api_course_files 返回 course_type 和 category_id，非 GEN 开头通识目录不误判。"""
+        gen_root = create_category(name="通识课")
+        practical = create_category(name="实用文件", parent=gen_root)
+        unb = create_course("UNB00005", "通用实用文件", course_type="general")
+        leaf = create_category(name="通用实用文件", parent=practical, course=unb)
+        create_material(unb, self.user, review_status="approved")
+
+        resp = self.client.get_json("/api/courses/UNB00005/files/")
+        self.assertEqual(resp.status_code, 200)
+        files = resp.json()["data"]
+        self.assertEqual(len(files), 1)
+        self.assertEqual(files[0]["course_type"], "general")
+        self.assertEqual(files[0]["category_id"], leaf.id)
+
 
 class CourseDisplayNameContractTest(BnuTestCase):
     """课程名展示契约：所有展示端课程名以导航树叶子名为准。

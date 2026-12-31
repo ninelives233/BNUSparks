@@ -695,3 +695,122 @@ class CourseRequestSelfReviewAndAutoRetryTest(BnuTestCase):
         self.assertEqual(calls["n"], 2)
         req = CourseCreationRequest.objects.get(id=data["id"])
         self.assertEqual(req.status, CourseCreationRequest.Status.APPROVED)
+
+
+class CourseCodeValidationAndPracticalFilesTest(BnuTestCase):
+    """课程代码合法性校验与「通识课 / 实用文件」留空自动分配 UNBxxxxx。"""
+
+    def setUp(self):
+        super().setUp()
+        self.root, self.gen, self.leaf = _build_general_tree()
+        self.practical = create_category(name="实用文件", parent=self.root)
+
+    def test_rejects_non_alnum_course_code_across_categories(self):
+        self.client.set_token(self.user)
+        for bad_code in ("无", "西方哲学史", "GEN 01", "../etc", "AI@2026"):
+            for cat in (self.gen, self.practical):
+                resp = self.client.post_json("/api/courses/request/", {
+                    "course_type": "general",
+                    "course_name": "期末周测试",
+                    "course_code": bad_code,
+                    "general_category_id": cat.id,
+                })
+                self.assertEqual(resp.status_code, 400, (bad_code, cat.name))
+                self.assertIn("字母和数字", resp.json().get("error", ""))
+
+    def test_regular_general_category_still_requires_course_code(self):
+        self.client.set_token(self.user)
+        resp = self.client.post_json("/api/courses/request/", {
+            "course_type": "general",
+            "course_name": "无代码通识课",
+            "course_code": "",
+            "general_category_id": self.gen.id,
+        })
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("课程代码", resp.json().get("error", ""))
+
+    def test_practical_files_allows_empty_code_and_allocates_unique_unb_on_approve(self):
+        # 已有 UNB00005 以及一条非数字后缀 UNBABC（验证 _next_custom_code 不崩溃）
+        create_course("UNB00005", "通用实用文件", course_type="general")
+        create_course("UNBABC", "非数字测试", course_type="general")
+
+        self.client.set_token(self.user)
+        r1 = self.client.post_json("/api/courses/request/", {
+            "course_type": "general",
+            "course_name": "实用指南一",
+            "course_code": "",
+            "general_category_id": self.practical.id,
+        })
+        r2 = self.client.post_json("/api/courses/request/", {
+            "course_type": "general",
+            "course_name": "实用指南二",
+            "course_code": "   ",
+            "general_category_id": self.practical.id,
+        })
+        self.assertEqual(r1.status_code, 200, r1.content)
+        self.assertEqual(r2.status_code, 200, r2.content)
+        req1_id = r1.json()["data"]["id"]
+        req2_id = r2.json()["data"]["id"]
+
+        # 上传随附文件到第一条申请
+        up = self.client.post(
+            f"/api/courses/request/{req1_id}/files/",
+            {"title": "指南正文", "file": SimpleUploadedFile("guide.txt", b"hello")},
+        )
+        self.assertEqual(up.status_code, 200, up.content)
+
+        # 管理员依次审批：应分配 UNB00006 与 UNB00007，不撞码
+        self.client.set_token(self.admin)
+        a1 = self.client.post_json(f"/api/moderation/course-requests/{req1_id}/approve/")
+        a2 = self.client.post_json(f"/api/moderation/course-requests/{req2_id}/approve/")
+        self.assertEqual(a1.status_code, 200, a1.content)
+        self.assertEqual(a2.status_code, 200, a2.content)
+
+        req1 = CourseCreationRequest.objects.get(id=req1_id)
+        req2 = CourseCreationRequest.objects.get(id=req2_id)
+        self.assertEqual(req1.course_code, "UNB00006")
+        self.assertEqual(req2.course_code, "UNB00007")
+        self.assertTrue(CourseCategory.objects.filter(parent=self.practical, course__code="UNB00006").exists())
+        self.assertTrue(CourseCategory.objects.filter(parent=self.practical, course__code="UNB00007").exists())
+
+        mat = Material.objects.get(creation_request=req1)
+        self.assertEqual(mat.course.code, "UNB00006")
+        self.assertTrue(mat.file_path.startswith("UNB00006/"))
+
+    def test_practical_files_auto_approve_allocates_unb_and_accepts_attached_upload(self):
+        self.client.set_token(self.admin)
+        resp = self.client.post_json("/api/courses/request/", {
+            "course_type": "general",
+            "course_name": "管理员自建实用目录",
+            "course_code": "",
+            "general_category_id": self.practical.id,
+        })
+        self.assertEqual(resp.status_code, 200, resp.content)
+        data = resp.json()["data"]
+        self.assertTrue(data["auto_approved"])
+        self.assertEqual(data["course_code"], "UNB00001")
+
+        up = self.client.post(
+            f"/api/courses/request/{data['id']}/files/",
+            {"title": "管理员随附", "file": SimpleUploadedFile("adm.txt", b"ok")},
+        )
+        self.assertEqual(up.status_code, 200, up.content)
+        mat = Material.objects.get(id=up.json()["data"]["id"])
+        self.assertEqual(mat.course.code, "UNB00001")
+        self.assertTrue(mat.file_path.startswith("UNB00001/"))
+
+    def test_approve_rejects_legacy_invalid_course_code_request(self):
+        legacy = CourseCreationRequest.objects.create(
+            user=self.user,
+            course_type=CourseCreationRequest.Type.GENERAL,
+            course_name="历史异常代码课",
+            course_code="无",
+            general_category=self.practical,
+            status=CourseCreationRequest.Status.PENDING,
+        )
+        self.client.set_token(self.admin)
+        resp = self.client.post_json(f"/api/moderation/course-requests/{legacy.id}/approve/")
+        self.assertEqual(resp.status_code, 400)
+        legacy.refresh_from_db()
+        self.assertEqual(legacy.status, CourseCreationRequest.Status.PENDING)
+        self.assertFalse(Course.objects.filter(code="无").exists())

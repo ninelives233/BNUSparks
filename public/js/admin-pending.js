@@ -433,7 +433,7 @@
       '<div class="cr-head">' +
         '<span class="cr-tag ' + (isGeneral ? 'cr-tag-general' : 'cr-tag-major') + '">' + (isGeneral ? generalLabel : '专业课') + '</span>' +
         '<span class="cr-title">' + esc(req.course_name) + '</span>' +
-        '<span class="cr-code">' + esc(req.course_code) + '</span>' +
+        '<span class="cr-code">' + esc(req.course_code || '审批后自动编号') + '</span>' +
         waitingTag +
         linkTag +
       '</div>' +

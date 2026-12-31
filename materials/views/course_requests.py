@@ -7,6 +7,7 @@ BNU Sparks · 木铎星火 — 新建课程申请 API
 import json
 import logging
 import random
+import re
 import shutil
 import time
 from pathlib import Path
@@ -15,7 +16,7 @@ from uuid import uuid4
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import IntegrityError, OperationalError, transaction
-from django.db.models import Count, Max, Q
+from django.db.models import Count, F, Max, Q
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
@@ -31,6 +32,7 @@ from ..services.course_codes import placeholder_code, is_placeholder, normalized
 from ..services.course_visibility import education_for_user, visible_category_ids
 from ..services.accelerator import queue_public_to_campus
 from .operations import _can_create_under
+from .operations_helpers import _next_custom_code
 from .utils_upload import UploadTooLarge, _atomic_write_chunks, _remove_uploaded_file
 from .utils_email import send_first_upload_thanks
 from ..models import (
@@ -60,6 +62,26 @@ def _category_path(cat):
 def _normalize_request_code(value):
     """统一课程申请使用的代码格式，和创建接口保持一致。"""
     return _normalize_course_code(value)
+
+
+def _is_valid_course_code(code):
+    """课程代码仅允许 ASCII 字母和数字（既作 Course.code 又作磁盘目录名）。"""
+    return bool(code and len(code) <= 50 and re.fullmatch(r"[A-Z0-9]+", code))
+
+
+def _is_practical_files_category(category):
+    """判断目标目录是否属于「通识课 / 实用文件」（含其子目录）。"""
+    node = category
+    while node is not None:
+        if (
+            node.name == "实用文件"
+            and node.parent is not None
+            and node.parent.name == "通识课"
+            and node.parent.parent_id is None
+        ):
+            return True
+        node = node.parent
+    return False
 
 
 def _graduate_target_college(category, college_id):
@@ -613,21 +635,31 @@ def api_course_request_create(request):
     # 普通用户 / 辖区外提交仍走审核流程。
     profile = _get_or_create_profile(request.user)
     graduate_college = _graduate_target_college(target_cat, college_id)
+    is_practical_files = (
+        course_type == CourseCreationRequest.Type.GENERAL
+        and _is_practical_files_category(target_cat)
+    )
     if not course_code:
-        if graduate_college is None:
+        if is_practical_files:
+            # 「通识课 / 实用文件」允许留空代码；在审批/自动建课的写锁事务内分配唯一 UNBxxxxx
+            course_code = ""
+        elif graduate_college is None:
             return _err("请填写课程代码（可在教务管理网站查询）")
-        target_education = _target_education_level(target_cat, request.user)
-        try:
-            existing_name = _graduate_name_course(
-                graduate_college, course_name, education=target_education,
+        else:
+            target_education = _target_education_level(target_cat, request.user)
+            try:
+                existing_name = _graduate_name_course(
+                    graduate_college, course_name, education=target_education,
+                )
+            except ValueError as exc:
+                return _err(str(exc), 409)
+            course_code = existing_name.code if existing_name else placeholder_code(
+                graduate_college.id, course_name, education=target_education,
             )
-        except ValueError as exc:
-            return _err(str(exc), 409)
-        course_code = existing_name.code if existing_name else placeholder_code(
-            graduate_college.id, course_name, education=target_education,
-        )
     elif course_code.startswith(PREFIX):
         return _err("请填写教务系统中的课程代码", 400)
+    elif not _is_valid_course_code(course_code):
+        return _err("课程代码仅允许字母和数字", 400)
     is_auto = (
         profile.role != UserProfile.Role.USER
         and target_cat is not None
@@ -640,7 +672,7 @@ def api_course_request_create(request):
     # 查重经 _find_existing_course：同名合并别名代码同样命中主课程。
     will_link = False
     existing_locations = []
-    existing_course = _find_existing_course(course_code)
+    existing_course = _find_existing_course(course_code) if course_code else None
     if existing_course is not None:
         locations, in_target = _course_locations(
             existing_course.code, target_cat, allowed_ids=allowed_ids,
@@ -657,7 +689,7 @@ def api_course_request_create(request):
     # 同名同位不同码 → 自动合并显示（免审核）：新代码登记为主课程别名，
     # 不新建文件夹，资料目录跟随主课程；详情通报辖区管理员与总管理员复核。
     merged_course = None
-    if not will_link and graduate_college is None:
+    if not will_link and graduate_college is None and course_code:
         merged_course = _find_same_name_sibling(target_cat, course_name, course_code)
 
     if merged_course is not None:
@@ -767,6 +799,7 @@ def api_course_request_create(request):
             "category_id": new_cat.id,
             "parent_path": _category_path(new_cat.parent) if new_cat.parent else "",
             "course_name": new_cat.name,
+            "course_code": req.course_code,
             "will_link": will_link,
             "existing_locations": existing_locations,
         })
@@ -1053,8 +1086,20 @@ def _approve_request(req, reviewer):
     if parent is None:
         return None, _err("目标位置缺失，无法创建课程文件夹")
 
+    effective_code = _normalize_request_code(req.course_code)
+    if not effective_code:
+        if req.course_type == CourseCreationRequest.Type.GENERAL and _is_practical_files_category(parent):
+            # 在 SQLite 写锁事务内生成唯一自建编号，避免并发审批撞码
+            CourseCreationRequest.objects.filter(pk=req.pk).update(status=F("status"))
+            effective_code = _next_custom_code()
+        else:
+            return None, _err("课程代码不能为空", 400)
+    elif not _is_valid_course_code(effective_code):
+        return None, _err("课程代码仅允许字母和数字", 400)
+    req.course_code = effective_code
+
     course, err, created = _resolve_course_or_err(
-        req.course_code, req.course_name, req.course_type,
+        effective_code, req.course_name, req.course_type,
         req.college if req.course_type == CourseCreationRequest.Type.MAJOR else None,
     )
     if err:
@@ -1146,7 +1191,7 @@ def _approve_request(req, reviewer):
         req.status = CourseCreationRequest.Status.APPROVED
         req.reviewed_by = reviewer
         req.reviewed_at = timezone.now()
-        req.save(update_fields=["status", "reviewed_by", "reviewed_at"])
+        req.save(update_fields=["course_code", "status", "reviewed_by", "reviewed_at"])
 
         if linked:
             _create_notification(

@@ -214,6 +214,8 @@ def api_course_files(request, course_code):
     tree_course_name = course_display_names(
         [course.id], education=education_for_user(user, request)
     ).get(course.id) or course.name
+    from .files_delete import _detail_course_navigation
+    course_type, category_id = _detail_course_navigation(user, request, course)
 
     q_filter = Q(course=course, is_approved=True)
     if user is not None:
@@ -294,6 +296,8 @@ def api_course_files(request, course_code):
             "teacher": m.teacher, "description": m.description or "",
             "course_name": tree_course_name,
             "course_code": m.course.code if m.course else "",
+            "course_type": course_type,
+            "category_id": category_id,
             "download_count": m.download_count,
             "favorite_count": getattr(m, "favorite_count", 0),
             "created_at": m.created_at.strftime("%Y-%m-%d"),

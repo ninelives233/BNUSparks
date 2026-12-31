@@ -5,7 +5,7 @@ BNU Sparks · 木铎星火 — 文件夹管理内部辅助函数
 被 operations_* 各子模块与 course_requests 复用。
 """
 
-from django.db.models import Max
+import re
 
 from ..models import Course, CourseCategory
 from .utils import (
@@ -16,12 +16,12 @@ from .utils import (
 def _next_custom_code():
     """生成下一个自建课程代码 UNBxxxxx"""
     prefix = "UNB"
-    existing = Course.objects.filter(code__startswith=prefix)
-    if not existing.exists():
-        return f"{prefix}00001"
-    max_code = existing.aggregate(m=Max('code'))['m']
-    num = int(max_code.replace(prefix, '')) + 1
-    return f"{prefix}{num:05d}"
+    max_num = 0
+    for code in Course.objects.filter(code__startswith=prefix).values_list("code", flat=True):
+        m = re.fullmatch(r"UNB(\d+)", str(code or "").upper())
+        if m:
+            max_num = max(max_num, int(m.group(1)))
+    return f"{prefix}{max_num + 1:05d}"
 
 
 def _check_category_scope(user, cat):
